@@ -301,13 +301,43 @@ public static class FixPlanner
         Severity = group.Informational ? FindingSeverity.Info : group.Findings.Max(f => f.Severity),
         Share = group.Share,
         Primary = group.Primary,
-        Symptoms = group.Findings
-            .Where(f => !ReferenceEquals(f, group.Primary))
-            .Select(f => new Symptom(f, PlainLanguage.Title(f), Math.Min(1, f.Nodes.Distinct().Sum(facts.NodeShare))))
-            .ToList(),
+        Symptoms = ShownSymptoms(group, facts),
         Changes = changes.Where(c => c.Groups.Contains(group)).Select(c => c.Change).ToList(),
         Nodes = group.Nodes.OrderBy(n => n.NodeId).ToList(),
     };
+
+    /// <summary>
+    /// Rules whose finding restates another finding on the same operator: the cost model
+    /// disagreeing with the clock, the fat inner side of the loop that the lookup storm
+    /// already names, and the index merge the proposed index already is. They still count as
+    /// explained by the cause, but listing them makes one operator read as three problems.
+    /// </summary>
+    private static readonly HashSet<string> RestatingRules =
+        new(StringComparer.Ordinal) { "cost-model-divergence", "fat-inner-side-loop", "missing-index-merge" };
+
+    /// <summary>The order symptoms read in: the bad number, why it is bad, then what it caused.</summary>
+    private static readonly string[] ShownSymptomOrder =
+    [
+        "estimate-blowup-origin", "stale-statistics", "parameter-sniffing", "implicit-conversion",
+        "key-lookup-storm", "residual-predicate-scan", "spill-to-tempdb",
+    ];
+
+    private static List<Symptom> ShownSymptoms(FindingGroup group, PlanFacts facts)
+    {
+        var others = group.Findings.Where(f => !ReferenceEquals(f, group.Primary)).ToList();
+        var shown = others.Where(f => !RestatingRules.Contains(f.RuleId)).ToList();
+
+        // A cause made only of restatements still shows them rather than nothing.
+        if (shown.Count == 0)
+        {
+            shown = others;
+        }
+
+        return shown
+            .OrderBy(f => Array.IndexOf(ShownSymptomOrder, f.RuleId) is var i and >= 0 ? i : ShownSymptomOrder.Length)
+            .Select(f => new Symptom(f, PlainLanguage.Title(f), Math.Min(1, f.Nodes.Distinct().Sum(facts.NodeShare))))
+            .ToList();
+    }
 
     // ---------------------------------------------------------------- changes
 
