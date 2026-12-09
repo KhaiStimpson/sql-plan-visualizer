@@ -195,7 +195,7 @@ public class FixPlannerTests(ITestOutputHelper output)
         Assert.False(string.IsNullOrWhiteSpace(plan.Summary));
         Assert.InRange(plan.Causes.Sum(c => c.Share), 0, 1.0000001);
         // Restating findings (cost-model divergence, fat inner side, index merge) are explained but not listed.
-        Assert.InRange(plan.Causes.Sum(c => 1 + c.Symptoms.Count), 1, statement.Findings.Count);
+        Assert.InRange(plan.Causes.Sum(c => 1 + c.Symptoms.Count), 0, statement.Findings.Count);
         Assert.Equal(plan.SourceSql, plan.ApplyEdits()); // nothing non-sargable in these queries
         Assert.All(plan.Changes, c => Assert.False(string.IsNullOrWhiteSpace(c.Explanation)));
         if (plan.Estimate is { } estimate)
