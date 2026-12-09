@@ -67,9 +67,23 @@ public static class ExecutionSteps
 
         var orderBy = statement.AllNodes.Count(n => n.PhysicalOp == "Sort") == 1 ? TrailingOrderBy(sql) : null;
 
+        var rangeRoots = RangeSubtrees(statement.Root);
+        var folded = rangeRoots.SelectMany(r => Flatten(r).Where(n => !ReferenceEquals(n, r))).ToHashSet();
+
         var steps = new List<ExecutionStep>();
         foreach (var node in PostOrder(statement.Root))
         {
+            if (folded.Contains(node))
+            {
+                continue;
+            }
+
+            if (rangeRoots.Contains(node))
+            {
+                steps.Add(RangeStep(node, steps.Count + 1, measured, elapsed, totalCost, sql, index));
+                continue;
+            }
+
             var sentence = PlainLanguage.NodeSentence(node, sql);
             if (orderBy is not null && node.PhysicalOp == "Sort" && sentence == "Sort the rows")
             {
@@ -105,6 +119,64 @@ public static class ExecutionSteps
         }
 
         return steps;
+    }
+
+    /// <summary>The operators SQL Server uses to work out a seek range at run time.</summary>
+    private static readonly HashSet<string> RangeOperators = new(StringComparer.Ordinal)
+    {
+        "Constant Scan", "Compute Scalar", "Concatenation", "Merge Interval", "Sort", "Top N Sort",
+    };
+
+    /// <summary>
+    /// The outer side of a Nested Loops that is nothing but constants being combined into seek
+    /// ranges (a "dynamic seek"). Read operator by operator it is four or five zero-cost steps
+    /// that mean nothing to anyone; read as one step it says what it is for.
+    /// </summary>
+    private static HashSet<PlanNode> RangeSubtrees(PlanNode root)
+    {
+        var roots = new HashSet<PlanNode>();
+        Visit(root);
+        return roots;
+
+        void Visit(PlanNode node)
+        {
+            if (node.PhysicalOp == "Nested Loops" && node.Children.Count == 2
+                && node.Children[0] is { Children.Count: > 0 } outer
+                && IsRangeOnly(outer)
+                && Flatten(outer).Any(n => n.PhysicalOp == "Constant Scan"))
+            {
+                roots.Add(outer);
+            }
+
+            foreach (var child in node.Children)
+            {
+                Visit(child);
+            }
+        }
+
+        static bool IsRangeOnly(PlanNode node) => RangeOperators.Contains(node.PhysicalOp) && node.Children.All(IsRangeOnly);
+    }
+
+    private static IEnumerable<PlanNode> Flatten(PlanNode node) => PostOrder(node);
+
+    private static ExecutionStep RangeStep(PlanNode root, int number, bool measured, double? elapsed, double totalCost, string? sql, SqlAstIndex? index)
+    {
+        var nodes = Flatten(root).ToList();
+        var time = measured ? nodes.Sum(n => n.SelfTimeMs ?? 0) : (double?)null;
+        var share = measured && elapsed is > 0
+            ? Math.Clamp((time ?? 0) / elapsed.Value, 0, 1)
+            : totalCost > 0 ? Math.Clamp(nodes.Sum(n => n.EstimatedOperatorCost) / totalCost, 0, 1) : 0;
+
+        return new ExecutionStep
+        {
+            Number = number,
+            Node = root,
+            Sentence = "Work out the range of values to search for",
+            Technical = string.Join(", ", nodes.Select(n => n.PhysicalOp).Distinct()) + " (seek range)",
+            TimeMs = time,
+            Share = share,
+            Line = LineOf(sql, root, index),
+        };
     }
 
     private static IEnumerable<PlanNode> PostOrder(PlanNode node)

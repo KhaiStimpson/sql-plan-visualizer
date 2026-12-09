@@ -750,7 +750,13 @@ public static class FixPlanner
             var tableKey = $"{lookupObject.Schema}.{table}";
 
             // The clustering key comes along in every nonclustered index for free.
-            var clusterKey = PlanFacts.ComparedColumns(lookup.SeekPredicate, equalityOnly: true);
+            // A lookup seeks on the clustering key and nothing else, so every column its seek
+            // predicate names is that key. Real captures print only the value side
+            // ("[o].[OrderId]"), which has no comparison for ComparedColumns to find.
+            var clusterKey = PlanFacts.ComparedColumns(lookup.SeekPredicate, equalityOnly: true)
+                .Concat(PlanFacts.PredicateColumns(lookup.SeekPredicate, alias, table))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
             // Keys: what the outer side seeks on today. Showplan often prints only the value side
             // of a seek ("CONVERT_IMPLICIT(int,[@CustomerId],0)"), so fall back to the engine's

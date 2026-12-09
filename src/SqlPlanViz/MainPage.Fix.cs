@@ -108,6 +108,14 @@ public sealed partial class MainPage
                 }
             }
 
+            // Applying a fix starts the comparison from the plan on screen, so the cost bar and
+            // the result card both measure what the fix changed, not the distance from a .sqlplan
+            // opened earlier (possibly from another server).
+            if (connected && !fix.HasApplyBaseline)
+            {
+                ViewModel.PinBaseline();
+            }
+
             fix.RecordApplied(plan, [.. rewrites, .. (connected ? scripts : [])], textBefore, textAfter);
             UpdateTuningSurfaces();
 

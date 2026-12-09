@@ -6,7 +6,28 @@ public partial class App : Application
 {
     private Window? _window;
 
-    public App() => InitializeComponent();
+    public App()
+    {
+        InitializeComponent();
+
+        // A XAML stowed exception (0xc000027b) reaches the event log with no managed stack, so
+        // write what we can before the process goes: the only way to diagnose a field crash.
+        UnhandledException += (_, e) => WriteCrashLog(e.Exception);
+    }
+
+    private static void WriteCrashLog(Exception exception)
+    {
+        try
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SqlPlanViz");
+            Directory.CreateDirectory(folder);
+            File.AppendAllText(Path.Combine(folder, "crash.log"), $"{DateTime.Now:O}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging a crash must never be the thing that fails.
+        }
+    }
 
     /// <summary>
     /// The HWND of the main window. Unpackaged apps have to parent pickers and dialogs to

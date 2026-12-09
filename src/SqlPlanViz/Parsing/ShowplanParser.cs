@@ -123,6 +123,27 @@ public static class ShowplanParser
         };
     }
 
+    /// <summary>
+    /// SQL Server writes a lookup as <c>PhysicalOp="Clustered Index Seek"</c> (or "Index
+    /// Seek" on a heap's RID) with <c>&lt;IndexScan Lookup="1"&gt;</c>; SSMS shows it as a
+    /// Key Lookup. Without this, every rule that looks for a lookup misses real captures and
+    /// only fires on hand-edited plans that already say "Key Lookup".
+    /// </summary>
+    private static string DisplayPhysicalOp(XElement relOp, XElement? opElement)
+    {
+        var physical = relOp.Attr("PhysicalOp") ?? opElement?.Name.LocalName ?? "Unknown";
+        return IsLookup(opElement) && physical == "Clustered Index Seek" ? "Key Lookup" : physical;
+    }
+
+    private static string DisplayLogicalOp(XElement relOp, XElement? opElement)
+    {
+        var logical = relOp.Attr("LogicalOp") ?? string.Empty;
+        return IsLookup(opElement) && logical == "Clustered Index Seek" ? "Key Lookup" : logical;
+    }
+
+    private static bool IsLookup(XElement? opElement) =>
+        opElement?.Name.LocalName == "IndexScan" && opElement.Attr("Lookup") is "1" or "true";
+
     private static PlanNode ParseNode(XElement relOp, MemoryGrantInfo? memoryGrant = null)
     {
         var children = ChildRelOps(relOp).Select(c => ParseNode(c)).ToList();
@@ -139,8 +160,8 @@ public static class ShowplanParser
         return new PlanNode
         {
             NodeId = relOp.Int("NodeId"),
-            PhysicalOp = relOp.Attr("PhysicalOp") ?? opElement?.Name.LocalName ?? "Unknown",
-            LogicalOp = relOp.Attr("LogicalOp") ?? string.Empty,
+            PhysicalOp = DisplayPhysicalOp(relOp, opElement),
+            LogicalOp = DisplayLogicalOp(relOp, opElement),
             EstimatedRows = relOp.Dbl("EstimateRows"),
             EstimatedExecutions = relOp.Dbl("EstimateRebinds") + relOp.Dbl("EstimateRewinds") + 1,
             EstimatedSubtreeCost = subtreeCost,
