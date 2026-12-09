@@ -47,7 +47,8 @@ public class FixPlannerTests(ITestOutputHelper output)
         Assert.Contains("key-lookup-storm", symptoms);
         Assert.Contains("estimate-blowup-origin", symptoms);
         Assert.Contains("spill-to-tempdb", symptoms);
-        Assert.Contains("fat-inner-side-loop", symptoms);
+        Assert.DoesNotContain("fat-inner-side-loop", symptoms); // restates the lookup storm on the same operator
+        Assert.DoesNotContain("cost-model-divergence", symptoms);
         Assert.Contains("stale-statistics", symptoms);
 
         Assert.All(critical.Symptoms, s => Assert.InRange(s.Share, 0, 1));
@@ -193,7 +194,8 @@ public class FixPlannerTests(ITestOutputHelper output)
         Assert.False(string.IsNullOrWhiteSpace(plan.Verdict));
         Assert.False(string.IsNullOrWhiteSpace(plan.Summary));
         Assert.InRange(plan.Causes.Sum(c => c.Share), 0, 1.0000001);
-        Assert.Equal(statement.Findings.Count, plan.Causes.Sum(c => 1 + c.Symptoms.Count));
+        // Restating findings (cost-model divergence, fat inner side, index merge) are explained but not listed.
+        Assert.InRange(plan.Causes.Sum(c => 1 + c.Symptoms.Count), 1, statement.Findings.Count);
         Assert.Equal(plan.SourceSql, plan.ApplyEdits()); // nothing non-sargable in these queries
         Assert.All(plan.Changes, c => Assert.False(string.IsNullOrWhiteSpace(c.Explanation)));
         if (plan.Estimate is { } estimate)
