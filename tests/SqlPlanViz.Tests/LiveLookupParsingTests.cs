@@ -81,3 +81,20 @@ public class LiveAfterFixTests
         Assert.DoesNotContain(After().Findings, f => f.RuleId == "key-lookup-storm");
     }
 }
+
+public class LiveAfterFixWordingTests
+{
+    [Fact]
+    public void DynamicSeekSteps_HideInternalExpressions()
+    {
+        var statement = ShowplanParser.Parse(SampleLoader.Load("sql2019-after-fix-actual.sqlplan")).Statements
+            .OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
+        var sql = "SELECT o.OrderId, o.OrderDate, o.Total\r\nFROM dbo.Orders AS o\r\nWHERE o.CustomerId = @CustomerId\r\n  AND o.OrderDate >= '2024-01-01' AND o.OrderDate < '2025-01-01'\r\nORDER BY o.OrderDate DESC;";
+
+        var steps = ExecutionSteps.Build(statement, sql);
+
+        Assert.All(steps, s => Assert.DoesNotMatch(@"\bExpr\d+\b", s.Sentence));
+        Assert.Contains(steps, s => s.Sentence.Contains("within the range worked out in the step before"));
+        Assert.Contains(steps, s => s.Sentence.Contains("once for each range"));
+    }
+}
