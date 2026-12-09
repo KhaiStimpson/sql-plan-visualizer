@@ -74,7 +74,10 @@ public class RuleCharacterisationTests
     {
         var rule = new NonSargablePredicateRule();
         AssertTitles(rule, OrdersActual());
-        AssertTitles(rule, LookupStorm());
+
+        // Showplan writes YEAR(o.OrderDate) as datepart(YEAR,…); the rule reads that form too.
+        AssertTitles(rule, LookupStorm(),
+            "Non-sargable predicate on dbo.Orders AS o.IX_Orders_CustomerId — YEAR() wrapping a column");
     }
 
     [Fact]
