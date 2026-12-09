@@ -74,6 +74,9 @@ public static class GaugeBrushes
         });
     }
 
+    /// <summary>A severity word on an unselected surface: crit / warn / fg-2.</summary>
+    public static Brush SeverityText(FindingSeverity severity) => Severity(severity, selected: false);
+
     /// <summary>A Showplan warning's severity word: crit / warn / fg-2.</summary>
     public static Brush Warning(Model.WarningSeverity severity) => Brush(severity switch
     {
@@ -81,6 +84,32 @@ public static class GaugeBrushes
         Model.WarningSeverity.Warning => Tokens.Warn,
         _ => Tokens.Fg2,
     });
+
+    /// <summary>A proposed change's safety words: ok for query only, warn for DDL, crit for a hint.</summary>
+    public static Brush Safety(ChangeSafety safety) => Brush(safety switch
+    {
+        ChangeSafety.QueryOnly => Tokens.Ok,
+        ChangeSafety.ChangesDatabase => Tokens.Warn,
+        _ => Tokens.Crit,
+    });
+
+    /// <summary>A result-card direction or change word: ok better, crit worse, fg-2 unchanged.</summary>
+    public static Brush Outcome(OutcomeDirection direction) => Brush(direction switch
+    {
+        OutcomeDirection.Better => Tokens.Ok,
+        OutcomeDirection.Worse => Tokens.Crit,
+        _ => Tokens.Fg2,
+    });
+
+    /// <summary>A step's number circle: crit for a problem step, bg-3 otherwise.</summary>
+    public static Brush StepFill(bool problem) => problem
+        ? HighContrast ? System("SystemColorHighlightColor", Tokens.Crit) : Brush(Tokens.Crit)
+        : Brush(Tokens.Bg3);
+
+    /// <summary>The number on a step's circle: bg-0 on crit, fg-0 on bg-3.</summary>
+    public static Brush StepInk(bool problem) => problem
+        ? HighContrast ? System("SystemColorHighlightTextColor", Tokens.Bg0) : Brush(Tokens.Bg0)
+        : Brush(Tokens.Fg0);
 
     private static Brush Text(bool selected, Color normal) => !selected
         ? Brush(normal)

@@ -19,6 +19,69 @@
     Foreground="{ThemeResource GaugeFg1Brush}"
     mc:Ignorable="d">
 
+    <Page.Resources>
+        <!--  One step of "What SQL Server does": number circle, sentence, technical line, time.  -->
+        <DataTemplate x:Key="StepRowTemplate" x:DataType="vm:StepItem">
+            <Button
+                AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                AutomationProperties.Name="{x:Bind AutomationName}"
+                Click="OnStepClicked"
+                Style="{StaticResource GaugeRowButton}"
+                Tag="{x:Bind}"
+                ToolTipService.ToolTip="Select this operator and highlight its SQL">
+                <Grid
+                    Padding="14,6"
+                    BorderBrush="{ThemeResource GaugeLineBrush}"
+                    BorderThickness="0,0,0,1"
+                    ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="22" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border
+                        Width="22"
+                        Height="22"
+                        VerticalAlignment="Top"
+                        Background="{x:Bind themes:GaugeBrushes.StepFill(IsProblem)}"
+                        CornerRadius="11">
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="11.5"
+                            FontWeight="SemiBold"
+                            Foreground="{x:Bind themes:GaugeBrushes.StepInk(IsProblem)}"
+                            Text="{x:Bind Number}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="1">
+                        <TextBlock
+                            Foreground="{ThemeResource GaugeFg0Brush}"
+                            Text="{x:Bind Sentence}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{ThemeResource GaugeFg2Brush}"
+                            Text="{x:Bind Detail}"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource GaugeCritBrush}"
+                            Text="{x:Bind ProblemText}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind IsProblem, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <TextBlock
+                        Grid.Column="2"
+                        HorizontalAlignment="Right"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource GaugeFg0Brush}"
+                        Text="{x:Bind TimeText}" />
+                </Grid>
+            </Button>
+        </DataTemplate>
+    </Page.Resources>
+
     <Grid AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -196,10 +259,15 @@
                         </Button>
                     </StackPanel>
 
+                    <!--
+                        Calm (fix-first proposal 6): the plan-to-plan cluster shows only when it
+                        can do something. Every one of these stays reachable from Ctrl+K.
+                    -->
                     <Border
                         Width="1"
                         Margin="2,2"
-                        Background="{ThemeResource GaugeLine2Brush}" />
+                        Background="{ThemeResource GaugeLine2Brush}"
+                        Visibility="{x:Bind ViewModel.ShowPlanCompareCluster, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
 
                     <Button
                         x:Name="CompareButton"
@@ -207,18 +275,21 @@
                         Content="Compare"
                         IsEnabled="{x:Bind ViewModel.CanCompare, Mode=OneWay}"
                         Style="{StaticResource GaugeGhostButton}"
-                        ToolTipService.ToolTip="Compare the two latest session plans" />
+                        ToolTipService.ToolTip="Compare the two latest session plans"
+                        Visibility="{x:Bind ViewModel.ShowCompare, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                     <Button
                         Click="OnRerunAndCompare"
                         Content="Re-run"
                         IsEnabled="{x:Bind ViewModel.CanRerun, Mode=OneWay}"
                         Style="{StaticResource GaugeGhostButton}"
-                        ToolTipService.ToolTip="Re-run the last captured query and compare it with the prior plan" />
+                        ToolTipService.ToolTip="Re-run the last captured query and compare it with the prior plan"
+                        Visibility="{x:Bind ViewModel.ShowRerun, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                     <Button
                         AutomationProperties.Name="Baseline"
                         IsEnabled="{x:Bind ViewModel.CanUseRegressionBaseline, Mode=OneWay}"
                         Style="{StaticResource GaugeGhostButton}"
-                        ToolTipService.ToolTip="Save or check a regression baseline beside the plan file">
+                        ToolTipService.ToolTip="Save or check a regression baseline beside the plan file"
+                        Visibility="{x:Bind ViewModel.ShowBaselineMenu, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="Baseline" />
                             <FontIcon
@@ -350,6 +421,37 @@
                     </Grid.RowDefinitions>
                     <StackPanel Spacing="2">
                         <TextBlock Style="{StaticResource GaugeNavGroupLabel}" Text="View" />
+                    <RadioButton
+                        x:Name="RailFix"
+                        AutomationProperties.AutomationId="RailFix"
+                        AutomationProperties.Name="Fix"
+                        Checked="OnRailItemChecked"
+                        GroupName="ViewRail"
+                        Style="{StaticResource GaugeNavItem}"
+                        Tag="Fix"
+                        ToolTipService.ToolTip="What to change in your SQL, as a diff you can apply">
+                        <Grid ColumnSpacing="9">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe Fluent Icons"
+                                FontSize="15"
+                                Glyph="&#xE90F;" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="Fix"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Style="{StaticResource GaugeCount}"
+                                Text="{x:Bind ViewModel.Fix.ChangeCountText, Mode=OneWay}" />
+                        </Grid>
+                    </RadioButton>
                     <RadioButton
                         x:Name="RailTree"
                         AutomationProperties.Name="Plan tree"
@@ -564,7 +666,9 @@
                             Style="{StaticResource GaugeFacts}"
                             Text="{x:Bind ViewModel.StatementFacts, Mode=OneWay}" />
 
+                        <!--  Canvas controls: shown only in the Tree view (calm); all reachable from Ctrl+K.  -->
                         <StackPanel
+                            x:Name="CanvasControls"
                             Grid.Column="3"
                             Orientation="Horizontal"
                             Spacing="8">
@@ -888,6 +992,478 @@
                 </Grid>
 
                 <!--
+                    Fix (fix-first proposal 1): the verdict, the apply actions, one card per
+                    proposed change with a real diff against the editor's SQL, then the
+                    estimate bars - replaced by the measured result card once a re-plan
+                    exists. The SQL editor below stays visible so an apply is seen landing.
+                -->
+                <Grid
+                    x:Name="FixPane"
+                    Grid.Row="1"
+                    Background="{ThemeResource GaugeBg0Brush}"
+                    Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Style="{StaticResource GaugePaneHeader}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Fix" />
+                            <TextBlock Style="{StaticResource GaugeFacts}" Text="{x:Bind ViewModel.Fix.Facts, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                    <ScrollViewer Grid.Row="1">
+                        <StackPanel
+                            MaxWidth="880"
+                            Padding="14,14,14,24"
+                            HorizontalAlignment="Left"
+                            Spacing="12">
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    AutomationProperties.AutomationId="FixVerdict"
+                                    AutomationProperties.HeadingLevel="Level1"
+                                    FontSize="19"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource GaugeFg0Brush}"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="25"
+                                    Text="{x:Bind ViewModel.Fix.Verdict, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    AutomationProperties.AutomationId="FixSummary"
+                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="19"
+                                    Text="{x:Bind ViewModel.Fix.Summary, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <!--  Apply actions: the view's one primary, then the narrower apply and copy.  -->
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                Visibility="{x:Bind ViewModel.Fix.HasChanges, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <Button
+                                    x:Name="ApplyFixButton"
+                                    AutomationProperties.AutomationId="ApplyFix"
+                                    AutomationProperties.Name="Apply and re-plan"
+                                    Click="OnApplyFix"
+                                    Content="Apply and re-plan"
+                                    IsEnabled="{x:Bind ViewModel.Fix.CanApply, Mode=OneWay}"
+                                    Style="{StaticResource GaugePrimaryButton}"
+                                    ToolTipService.ToolTip="Apply every change: edit the SQL (one undo), run the database scripts after you confirm, then re-plan" />
+                                <Button
+                                    x:Name="ApplyRewriteButton"
+                                    AutomationProperties.AutomationId="ApplyRewriteOnly"
+                                    AutomationProperties.Name="Apply rewrite only"
+                                    Click="OnApplyRewriteOnly"
+                                    Content="Apply rewrite only"
+                                    IsEnabled="{x:Bind ViewModel.Fix.HasQueryRewrite, Mode=OneWay}"
+                                    ToolTipService.ToolTip="Edit the SQL only - nothing in the database changes - then re-plan" />
+                                <Button
+                                    AutomationProperties.AutomationId="CopyFixedSql"
+                                    AutomationProperties.Name="Copy SQL"
+                                    Click="OnCopyFixedSql"
+                                    Style="{StaticResource GaugeGhostButton}"
+                                    ToolTipService.ToolTip="Copy the rewritten query and the database scripts">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon
+                                            FontFamily="Segoe Fluent Icons"
+                                            FontSize="13"
+                                            Glyph="&#xE8C8;" />
+                                        <TextBlock Text="Copy SQL" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+
+                            <!--  What the last apply did, or why it could not.  -->
+                            <Border
+                                Padding="16,10"
+                                Style="{StaticResource GaugeCallout}"
+                                Visibility="{x:Bind ViewModel.Fix.HasStatusMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock
+                                    AutomationProperties.AutomationId="FixStatus"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Style="{StaticResource GaugeCalloutText}"
+                                    Text="{x:Bind ViewModel.Fix.StatusMessage, Mode=OneWay}" />
+                            </Border>
+                            <Border
+                                Padding="16,10"
+                                Style="{StaticResource GaugeCalloutCrit}"
+                                Visibility="{x:Bind ViewModel.Fix.HasErrorMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource GaugeSevCrit}" Text="Could not apply the change" />
+                                    <TextBlock
+                                        AutomationProperties.AutomationId="FixError"
+                                        AutomationProperties.LiveSetting="Assertive"
+                                        IsTextSelectionEnabled="True"
+                                        Style="{StaticResource GaugeCalloutText}"
+                                        Text="{x:Bind ViewModel.Fix.ErrorMessage, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!--
+                                Result card (proposal 5): after an apply and re-plan, what changed,
+                                measured only when both plans are actual plans.
+                            -->
+                            <Border
+                                x:Name="FixResultCard"
+                                Padding="16,12"
+                                AutomationProperties.AutomationId="FixResultCard"
+                                AutomationProperties.Name="Result"
+                                Background="{ThemeResource GaugeBg1Brush}"
+                                BorderBrush="{ThemeResource GaugeLine2Brush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource GaugeR2}"
+                                Visibility="{x:Bind ViewModel.Fix.HasOutcome, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Spacing="10">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            AutomationProperties.HeadingLevel="Level2"
+                                            Style="{StaticResource GaugePaneTitle}"
+                                            Text="Result" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            FontSize="12.5"
+                                            FontWeight="SemiBold"
+                                            Foreground="{x:Bind themes:GaugeBrushes.Outcome(ViewModel.Fix.OutcomeDirection), Mode=OneWay}"
+                                            Text="{x:Bind ViewModel.Fix.OutcomeDirectionWord, Mode=OneWay}"
+                                            VerticalAlignment="Center" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            HorizontalAlignment="Right"
+                                            AutomationProperties.AutomationId="FixOutcomeLabel"
+                                            Style="{StaticResource GaugeFacts}"
+                                            Text="{x:Bind ViewModel.Fix.OutcomeLabel, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock
+                                        AutomationProperties.AutomationId="FixOutcomeVerdict"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                        Text="{x:Bind ViewModel.Fix.OutcomeVerdict, Mode=OneWay}"
+                                        TextWrapping="Wrap" />
+                                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Fix.OutcomeMetrics, Mode=OneWay}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <controls:WrapPanel HorizontalSpacing="28" VerticalSpacing="10" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:OutcomeMetricItem">
+                                                <StackPanel MinWidth="120" Spacing="1">
+                                                    <TextBlock
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                                        Text="{x:Bind Label}" />
+                                                    <TextBlock
+                                                        FontSize="19"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind After}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            Foreground="{ThemeResource GaugeFg3Brush}"
+                                                            Text="{x:Bind Before}"
+                                                            TextDecorations="Strikethrough" />
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="{x:Bind themes:GaugeBrushes.Outcome(Direction)}"
+                                                            Text="{x:Bind Change}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Spacing="8"
+                                            Visibility="{x:Bind ViewModel.Fix.CanGiveFeedback, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                Foreground="{ThemeResource GaugeFg1Brush}"
+                                                Text="Did this help?" />
+                                            <Button
+                                                AutomationProperties.AutomationId="FixHelpedYes"
+                                                AutomationProperties.Name="Did this help? Yes"
+                                                Click="OnFixHelpedYes"
+                                                Content="Yes" />
+                                            <Button
+                                                AutomationProperties.AutomationId="FixHelpedNo"
+                                                AutomationProperties.Name="Did this help? No"
+                                                Click="OnFixHelpedNo"
+                                                Content="No" />
+                                            <Border
+                                                Width="1"
+                                                Margin="2,2"
+                                                Background="{ThemeResource GaugeLine2Brush}" />
+                                        </StackPanel>
+                                        <Button
+                                            AutomationProperties.AutomationId="RevertFix"
+                                            AutomationProperties.Name="Revert"
+                                            Click="OnRevertFix"
+                                            Content="Revert"
+                                            Style="{StaticResource GaugeGhostButton}"
+                                            ToolTipService.ToolTip="Undo the SQL edit in the editor (one undo), then re-plan"
+                                            Visibility="{x:Bind ViewModel.Fix.CanRevert, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        <Button
+                                            AutomationProperties.AutomationId="MeasureFix"
+                                            AutomationProperties.Name="Measure (run for actual)"
+                                            Click="OnMeasureFix"
+                                            Content="Measure (run for actual)"
+                                            Style="{StaticResource GaugeGhostButton}"
+                                            ToolTipService.ToolTip="Execute the batch for an actual plan, after a confirmation, so the result is measured"
+                                            Visibility="{x:Bind ViewModel.Fix.IsEstimatedOutcome, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        AutomationProperties.AutomationId="FixFeedback"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                        Text="{x:Bind ViewModel.Fix.FeedbackMessage, Mode=OneWay}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{x:Bind ViewModel.Fix.FeedbackMessage, Mode=OneWay, Converter={StaticResource StringToVisibility}}" />
+                                </StackPanel>
+                            </Border>
+
+                            <!--  One card per proposed change: title, safety in words, its line, the diff.  -->
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Fix.Changes, Mode=OneWay}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FixChangeItem">
+                                        <Border
+                                            Margin="0,0,0,12"
+                                            Padding="14,10,14,12"
+                                            Background="{ThemeResource GaugeBg1Brush}"
+                                            BorderBrush="{ThemeResource GaugeLineBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{StaticResource GaugeR3}">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.HeadingLevel="Level2"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind Title}" />
+                                                    <Border
+                                                        Grid.Column="1"
+                                                        Padding="6,0"
+                                                        VerticalAlignment="Center"
+                                                        BorderBrush="{ThemeResource GaugeLine2Brush}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="{StaticResource GaugeR2}">
+                                                        <TextBlock
+                                                            FontSize="12"
+                                                            FontWeight="SemiBold"
+                                                            Foreground="{x:Bind themes:GaugeBrushes.Safety(Safety)}"
+                                                            Text="{x:Bind SafetyWord}" />
+                                                    </Border>
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                                        Text="{x:Bind LineText}"
+                                                        Visibility="{x:Bind HasLine, Converter={StaticResource BoolToVisibility}}" />
+                                                    <Button
+                                                        Grid.Column="3"
+                                                        HorizontalAlignment="Right"
+                                                        AutomationProperties.AutomationId="{x:Bind CopyAutomationId}"
+                                                        AutomationProperties.Name="{x:Bind CopyName}"
+                                                        Click="OnCopyFixChange"
+                                                        FontSize="12.5"
+                                                        Style="{StaticResource GaugeGhostButton}"
+                                                        Tag="{x:Bind}"
+                                                        ToolTipService.ToolTip="Copy this change">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <FontIcon
+                                                                FontFamily="Segoe Fluent Icons"
+                                                                FontSize="13"
+                                                                Glyph="&#xE8C8;" />
+                                                            <TextBlock Text="Copy" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </Grid>
+
+                                                <!--  The diff: a − / + gutter, line numbers, crit-dim / ok-dim rows.  -->
+                                                <Border
+                                                    AutomationProperties.Name="{x:Bind DiffName}"
+                                                    Background="{ThemeResource GaugeBg0Brush}"
+                                                    BorderBrush="{ThemeResource GaugeLineBrush}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="{StaticResource GaugeR3}"
+                                                    Visibility="{x:Bind HasDiff, Converter={StaticResource BoolToVisibility}}">
+                                                    <ScrollViewer
+                                                        HorizontalScrollBarVisibility="Auto"
+                                                        HorizontalScrollMode="Enabled"
+                                                        VerticalScrollBarVisibility="Disabled"
+                                                        VerticalScrollMode="Disabled">
+                                                        <ItemsControl Padding="0,4" IsTabStop="False" ItemsSource="{x:Bind DiffLines}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="diag:DiffLine">
+                                                                    <Grid>
+                                                                        <Border Background="{ThemeResource GaugeCritDimBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Background="{ThemeResource GaugeOkDimBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Grid Padding="0,1,12,1" ColumnSpacing="6">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="38" />
+                                                                                <ColumnDefinition Width="12" />
+                                                                                <ColumnDefinition Width="Auto" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <TextBlock
+                                                                                HorizontalAlignment="Right"
+                                                                                FontFamily="{StaticResource GaugeMono}"
+                                                                                FontSize="11.5"
+                                                                                Foreground="{ThemeResource GaugeFg2Brush}"
+                                                                                Text="{x:Bind NumberText}" />
+                                                                            <TextBlock
+                                                                                Grid.Column="1"
+                                                                                FontFamily="{StaticResource GaugeMono}"
+                                                                                FontSize="12"
+                                                                                FontWeight="SemiBold"
+                                                                                Foreground="{ThemeResource GaugeFg0Brush}"
+                                                                                Text="{x:Bind Marker}" />
+                                                                            <TextBlock
+                                                                                Grid.Column="2"
+                                                                                FontFamily="{StaticResource GaugeMono}"
+                                                                                FontSize="12"
+                                                                                Foreground="{ThemeResource GaugeFg0Brush}"
+                                                                                IsTextSelectionEnabled="True"
+                                                                                Text="{x:Bind Text}" />
+                                                                        </Grid>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </ScrollViewer>
+                                                </Border>
+
+                                                <TextBlock
+                                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                                    IsTextSelectionEnabled="True"
+                                                    Text="{x:Bind Explanation}"
+                                                    TextWrapping="Wrap" />
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                                    Text="{x:Bind Caveat}"
+                                                    TextWrapping="Wrap"
+                                                    Visibility="{x:Bind HasCaveat, Converter={StaticResource BoolToVisibility}}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!--  What changes: before (crit) and after (ok) bars, each with its word and value.  -->
+                            <StackPanel
+                                AutomationProperties.AutomationId="FixEstimate"
+                                Spacing="8"
+                                Visibility="{x:Bind ViewModel.Fix.ShowEstimate, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <Grid ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        AutomationProperties.HeadingLevel="Level2"
+                                        FontWeight="SemiBold"
+                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                        Text="What changes" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource GaugeFg3Brush}"
+                                        Text="estimate · re-plan to measure" />
+                                </Grid>
+                                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Fix.EstimateBars, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:EstimateBarItem">
+                                            <StackPanel Margin="0,0,0,8" Spacing="3">
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                                    Text="{x:Bind Label}" />
+                                                <Grid AutomationProperties.Name="{x:Bind BeforeName}" ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="44" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="90" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                                        Text="Before" />
+                                                    <ProgressBar
+                                                        Grid.Column="1"
+                                                        Height="8"
+                                                        MinHeight="8"
+                                                        VerticalAlignment="Center"
+                                                        Background="{ThemeResource GaugeBg3Brush}"
+                                                        CornerRadius="2"
+                                                        Foreground="{ThemeResource GaugeCritBrush}"
+                                                        IsTabStop="False"
+                                                        Maximum="1"
+                                                        Value="{x:Bind BeforeFraction}" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        HorizontalAlignment="Right"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind BeforeText}" />
+                                                </Grid>
+                                                <Grid AutomationProperties.Name="{x:Bind AfterName}" ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="44" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="90" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                                        Text="After" />
+                                                    <ProgressBar
+                                                        Grid.Column="1"
+                                                        Height="8"
+                                                        MinHeight="8"
+                                                        VerticalAlignment="Center"
+                                                        Background="{ThemeResource GaugeBg3Brush}"
+                                                        CornerRadius="2"
+                                                        Foreground="{ThemeResource GaugeOkBrush}"
+                                                        IsTabStop="False"
+                                                        Maximum="1"
+                                                        Value="{x:Bind AfterFraction}" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        HorizontalAlignment="Right"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind AfterText}" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!--
                     Empty state: an 18px heading, the ways in (Open is the view's one primary),
                     then saved profiles as a table whose names connect.
                 -->
@@ -1128,14 +1704,16 @@
                                         Content="Refresh schema"
                                         FontSize="12.5"
                                         Style="{StaticResource GaugeGhostButton}"
-                                        ToolTipService.ToolTip="Re-read tables, columns and indexes from the connected database" />
+                                        ToolTipService.ToolTip="Re-read tables, columns and indexes from the connected database"
+                                        Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                     <ToggleButton
                                         x:Name="AnnotationsToggle"
                                         Click="OnToggleInlineAnnotations"
                                         Content="Annotations"
                                         FontSize="12.5"
                                         IsChecked="True"
-                                        ToolTipService.ToolTip="Show end-of-line delta annotations in the editor" />
+                                        ToolTipService.ToolTip="Show end-of-line delta annotations in the editor"
+                                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -1312,23 +1890,28 @@
                                 Orientation="Horizontal"
                                 Spacing="8"
                                 Visibility="{x:Bind ViewModel.HasPlan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <!--  Voice (fix-first proposal 3): Plain by default, Technical one click away.  -->
                                 <Border AutomationProperties.Name="Explanations" Style="{StaticResource GaugeSegmented}">
                                     <StackPanel Orientation="Horizontal">
                                         <RadioButton
-                                            x:Name="TerseRadio"
-                                            Checked="OnVerbosityChecked"
-                                            Content="Terse"
-                                            GroupName="Verbosity"
-                                            Style="{StaticResource GaugeSegmentItemFirst}"
-                                            ToolTipService.ToolTip="One-sentence explanations" />
-                                        <RadioButton
-                                            x:Name="DetailedRadio"
-                                            Checked="OnVerbosityChecked"
-                                            Content="Detailed"
-                                            GroupName="Verbosity"
+                                            x:Name="PlainRadio"
+                                            AutomationProperties.AutomationId="VoicePlain"
+                                            AutomationProperties.Name="Plain"
+                                            Checked="OnVoiceChecked"
+                                            Content="Plain"
+                                            GroupName="Voice"
                                             IsChecked="True"
+                                            Style="{StaticResource GaugeSegmentItemFirst}"
+                                            ToolTipService.ToolTip="Root causes and steps in plain words" />
+                                        <RadioButton
+                                            x:Name="TechnicalRadio"
+                                            AutomationProperties.AutomationId="VoiceTechnical"
+                                            AutomationProperties.Name="Technical"
+                                            Checked="OnVoiceChecked"
+                                            Content="Technical"
+                                            GroupName="Voice"
                                             Style="{StaticResource GaugeSegmentItem}"
-                                            ToolTipService.ToolTip="Full explanations with context and next steps" />
+                                            ToolTipService.ToolTip="Every finding in the engine's own terms, with fixes and triage" />
                                     </StackPanel>
                                 </Border>
                                 <Button
@@ -1355,13 +1938,37 @@
                         Padding="16,10"
                         Style="{StaticResource GaugeCallout}"
                         Visibility="{x:Bind ViewModel.HasPlan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                        <RichTextBlock
-                            x:Name="NarrativeText"
-                            FontSize="12.5"
-                            Foreground="{ThemeResource GaugeFg1Brush}"
-                            IsTextSelectionEnabled="True"
-                            LineHeight="18"
-                            TextWrapping="Wrap" />
+                        <Grid>
+                            <!--  Plain: the Fix plan's verdict and summary.  -->
+                            <StackPanel
+                                AutomationProperties.AutomationId="PlainNarrative"
+                                Spacing="4"
+                                Visibility="{x:Bind ViewModel.IsPlainVoice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock
+                                    FontSize="12.5"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource GaugeFg0Brush}"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="18"
+                                    Text="{x:Bind ViewModel.Fix.Verdict, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    FontSize="12.5"
+                                    Foreground="{ThemeResource GaugeFg1Brush}"
+                                    IsTextSelectionEnabled="True"
+                                    LineHeight="18"
+                                    Text="{x:Bind ViewModel.Fix.Summary, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <RichTextBlock
+                                x:Name="NarrativeText"
+                                FontSize="12.5"
+                                Foreground="{ThemeResource GaugeFg1Brush}"
+                                IsTextSelectionEnabled="True"
+                                LineHeight="18"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.IsTechnicalVoice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        </Grid>
                     </Border>
 
                     <!--  Inspector view: a segmented control over the same five panes.  -->
@@ -1375,17 +1982,36 @@
                             x:Name="PaneSelector"
                             AutomationProperties.Name="Inspector view"
                             Style="{StaticResource GaugeSegmented}">
+                            <!--
+                                Causes · Steps · Operator always; Indexes, Warnings and Delta
+                                only when they have something to show (calm).
+                            -->
                             <StackPanel Orientation="Horizontal">
                             <RadioButton
                                 x:Name="FindingsTab"
+                                AutomationProperties.AutomationId="TabCauses"
+                                AutomationProperties.Name="Causes"
                                 Checked="OnInspectorTabChecked"
-                                Content="Findings"
+                                Content="Causes"
                                 GroupName="InspectorTab"
                                 IsChecked="True"
                                 Style="{StaticResource GaugeSegmentItemFirst}"
-                                Tag="0" />
+                                Tag="0"
+                                ToolTipService.ToolTip="What is wrong, grouped under its root cause" />
+                            <RadioButton
+                                x:Name="StepsTab"
+                                AutomationProperties.AutomationId="TabSteps"
+                                AutomationProperties.Name="Steps"
+                                Checked="OnInspectorTabChecked"
+                                Content="Steps"
+                                GroupName="InspectorTab"
+                                Style="{StaticResource GaugeSegmentItem}"
+                                Tag="5"
+                                ToolTipService.ToolTip="What SQL Server does, as numbered steps" />
                             <RadioButton
                                 x:Name="OperatorTab"
+                                AutomationProperties.AutomationId="TabOperator"
+                                AutomationProperties.Name="Operator"
                                 Checked="OnInspectorTabChecked"
                                 Content="Operator"
                                 GroupName="InspectorTab"
@@ -1393,25 +2019,34 @@
                                 Tag="1" />
                             <RadioButton
                                 x:Name="IndexesTab"
+                                AutomationProperties.AutomationId="TabIndexes"
+                                AutomationProperties.Name="Indexes"
                                 Checked="OnInspectorTabChecked"
                                 Content="Indexes"
                                 GroupName="InspectorTab"
                                 Style="{StaticResource GaugeSegmentItem}"
-                                Tag="2" />
+                                Tag="2"
+                                Visibility="{x:Bind ViewModel.HasMissingIndexes, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                             <RadioButton
                                 x:Name="WarningsTab"
+                                AutomationProperties.AutomationId="TabWarnings"
+                                AutomationProperties.Name="Warnings"
                                 Checked="OnInspectorTabChecked"
                                 Content="Warnings"
                                 GroupName="InspectorTab"
                                 Style="{StaticResource GaugeSegmentItem}"
-                                Tag="3" />
+                                Tag="3"
+                                Visibility="{x:Bind ViewModel.HasWarnings, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                             <RadioButton
                                 x:Name="DeltaTab"
+                                AutomationProperties.AutomationId="TabDelta"
+                                AutomationProperties.Name="Delta"
                                 Checked="OnInspectorTabChecked"
                                 Content="Delta"
                                 GroupName="InspectorTab"
                                 Style="{StaticResource GaugeSegmentItem}"
-                                Tag="4" />
+                                Tag="4"
+                                Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </Border>
                     </Border>
@@ -1443,7 +2078,144 @@
                                 Text="No diagnostic findings for the available plan data."
                                 Visibility="{x:Bind ViewModel.HasFindings, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
 
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Findings, Mode=OneWay}">
+                            <!--
+                                Plain voice (fix-first proposal 2): one card per root cause with
+                                the symptoms it explains, shares that add up, "Show in plan",
+                                and the technical terms it involves as chips with plain meanings.
+                            -->
+                            <StackPanel Visibility="{x:Bind ViewModel.IsPlainVoice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock
+                                    Margin="14,16,14,0"
+                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                    Text="No root causes to group. Switch to Technical to see every finding."
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind local:MainPage.Both(ViewModel.HasFindings, ViewModel.Fix.HasNoCauses), Mode=OneWay}" />
+                                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Fix.Causes, Mode=OneWay}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:RootCauseItem">
+                                            <StackPanel
+                                                Padding="14,10,14,12"
+                                                BorderBrush="{ThemeResource GaugeLineBrush}"
+                                                BorderThickness="0,0,0,1"
+                                                Spacing="6">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        FontSize="12.5"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{x:Bind themes:GaugeBrushes.SeverityText(Severity)}"
+                                                        Text="{x:Bind SeverityWord}" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        AutomationProperties.HeadingLevel="Level3"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind PlainTitle}"
+                                                        TextWrapping="Wrap" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind ShareText}" />
+                                                </Grid>
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                                    Text="{x:Bind SymptomsHeading}"
+                                                    Visibility="{x:Bind HasSymptoms, Converter={StaticResource BoolToVisibility}}" />
+                                                <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Symptoms}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate x:DataType="vm:SymptomItem">
+                                                            <Grid Margin="0,0,0,2" ColumnSpacing="6">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="18" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Foreground="{ThemeResource GaugeFg2Brush}" Text="{x:Bind Number}" />
+                                                                <TextBlock
+                                                                    Grid.Column="1"
+                                                                    Foreground="{ThemeResource GaugeFg1Brush}"
+                                                                    Text="{x:Bind PlainTitle}"
+                                                                    TextWrapping="Wrap" />
+                                                                <TextBlock
+                                                                    Grid.Column="2"
+                                                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                                                    Text="{x:Bind ShareText}" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <HyperlinkButton
+                                                    AutomationProperties.AutomationId="{x:Bind ShowInPlanAutomationId}"
+                                                    AutomationProperties.Name="{x:Bind ShowInPlanName}"
+                                                    Click="OnShowCauseInPlan"
+                                                    Content="Show in plan"
+                                                    FontSize="12.5"
+                                                    Style="{StaticResource GaugeEntityLinkSans}"
+                                                    Tag="{x:Bind}"
+                                                    ToolTipService.ToolTip="Select this cause's operator on the plan"
+                                                    Visibility="{x:Bind HasNode, Converter={StaticResource BoolToVisibility}}" />
+                                                <Grid ColumnSpacing="8" Visibility="{x:Bind HasTerms, Converter={StaticResource BoolToVisibility}}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock
+                                                        Margin="0,2,0,0"
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                                        Text="Terms" />
+                                                    <ItemsControl
+                                                        Grid.Column="1"
+                                                        IsTabStop="False"
+                                                        ItemsSource="{x:Bind Terms}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <controls:WrapPanel HorizontalSpacing="6" VerticalSpacing="6" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate x:DataType="vm:TermItem">
+                                                                <Button
+                                                                    MinHeight="20"
+                                                                    Padding="6,0"
+                                                                    AutomationProperties.AutomationId="{x:Bind AutomationId}"
+                                                                    AutomationProperties.HelpText="{x:Bind Plain}"
+                                                                    AutomationProperties.Name="{x:Bind Term}"
+                                                                    Content="{x:Bind Term}"
+                                                                    FontSize="12"
+                                                                    Style="{StaticResource GaugeGhostButton}"
+                                                                    ToolTipService.ToolTip="{x:Bind Plain}">
+                                                                    <Button.Flyout>
+                                                                        <Flyout>
+                                                                            <TextBlock
+                                                                                MaxWidth="280"
+                                                                                Foreground="{ThemeResource GaugeFg1Brush}"
+                                                                                Text="{x:Bind Plain}"
+                                                                                TextWrapping="Wrap" />
+                                                                        </Flyout>
+                                                                    </Button.Flyout>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <!--  Technical voice: every finding, as before.  -->
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemsSource="{x:Bind ViewModel.Findings, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsTechnicalVoice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FindingItem">
                                         <StackPanel>
@@ -1670,6 +2442,44 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!--
+                        Steps (fix-first proposal 4): what SQL Server does, as numbered plain
+                        steps; with a comparison, the steps after the change too. A problem
+                        step has a crit circle and always says what went wrong.
+                    -->
+                    <ScrollViewer
+                        x:Name="StepsPane"
+                        Grid.Row="3"
+                        Visibility="Collapsed">
+                        <StackPanel Padding="0,12,0,14">
+                            <TextBlock
+                                Margin="14,0,14,6"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource SectionHeader}"
+                                Text="What SQL Server does today" />
+                            <TextBlock
+                                Margin="14,0,14,0"
+                                Foreground="{ThemeResource GaugeFg2Brush}"
+                                Text="No steps to show for this plan."
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.Fix.HasNoTodaySteps, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource StepRowTemplate}"
+                                ItemsSource="{x:Bind ViewModel.Fix.TodaySteps, Mode=OneWay}" />
+                            <TextBlock
+                                Margin="14,16,14,6"
+                                AutomationProperties.HeadingLevel="Level2"
+                                Style="{StaticResource SectionHeader}"
+                                Text="After the change"
+                                Visibility="{x:Bind ViewModel.Fix.HasAfterSteps, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource StepRowTemplate}"
+                                ItemsSource="{x:Bind ViewModel.Fix.AfterSteps, Mode=OneWay}" />
                         </StackPanel>
                     </ScrollViewer>
 

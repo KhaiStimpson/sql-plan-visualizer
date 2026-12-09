@@ -175,6 +175,35 @@ public sealed class PlanCaptureService
         }
     }
 
+    /// <summary>
+    /// Runs one batch of DDL (an index or statistics change from the Fix view) on a fresh
+    /// connection. The caller is responsible for the confirmation that names the server; this
+    /// only runs it, and turns any failure into a <see cref="PlanCaptureException"/> with
+    /// SQL Server's own errors attached.
+    /// </summary>
+    public async Task ExecuteScriptAsync(ConnectionSettings settings, string script, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(script))
+        {
+            return;
+        }
+
+        try
+        {
+            await using var connection = new SqlConnection(BuildConnectionString(settings));
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await ExecuteNonQueryAsync(connection, script, settings, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SqlException ex)
+        {
+            throw new PlanCaptureException(DescribeSqlError(ex), Describe(ex), ex);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new PlanCaptureException($"Could not connect: {ex.Message}", ex);
+        }
+    }
+
     private static async Task ExecuteNonQueryAsync(
         SqlConnection connection,
         string sql,

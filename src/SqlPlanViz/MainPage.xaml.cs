@@ -31,6 +31,7 @@ public sealed partial class MainPage : Page
         InitializeComponent();
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ViewModel.PlanLoaded += OnPlanLoaded;
         Canvas.PlaybackChanged += OnPlaybackChanged;
         Canvas.FocusChanged += OnFocusChanged;
         Canvas.SearchRequested += OnSearchRequested;
@@ -44,6 +45,7 @@ public sealed partial class MainPage : Page
         ActualThemeChanged += (_, _) =>
         {
             RenderNarrative();
+            ViewModel.Fix.RefreshTheme();
             foreach (var finding in ViewModel.Findings)
             {
                 finding.RefreshTheme();
@@ -96,6 +98,10 @@ public sealed partial class MainPage : Page
             _parameterRefresh.Stop();
             ViewModel.Editor.RefreshParameters();
             UpdateEditorStatus();
+
+            // The Fix view's diffs are built against the editor's text, so they follow an edit
+            // once typing pauses, the same as the parameter strip.
+            ViewModel.RefreshFix();
         };
 
         ViewModel.Editor.PropertyChanged += OnEditorPropertyChanged;
@@ -487,6 +493,10 @@ public sealed partial class MainPage : Page
             {
                 DeltaTab.IsChecked = true;
             }
+            else
+            {
+                EnsureVisibleInspectorTab();
+            }
         }
 
         if (e.PropertyName is nameof(MainViewModel.SelectedNode))
@@ -620,10 +630,6 @@ public sealed partial class MainPage : Page
     /// <summary>Counts in the tab labels, so a spill three levels deep isn't invisible (§8).</summary>
     private void UpdateTabLabels()
     {
-        FindingsTab.Content = ViewModel.FindingCount > 0
-            ? $"Findings {ViewModel.FindingCount}"
-            : "Findings";
-
         IndexesTab.Content = ViewModel.MissingIndexCount > 0
             ? $"Indexes {ViewModel.MissingIndexCount}"
             : "Indexes";
@@ -631,6 +637,8 @@ public sealed partial class MainPage : Page
         WarningsTab.Content = ViewModel.WarningCount > 0
             ? $"Warnings {ViewModel.WarningCount}"
             : "Warnings";
+
+        EnsureVisibleInspectorTab();
     }
 
     private void SyncMetricSelector()
@@ -936,6 +944,7 @@ public sealed partial class MainPage : Page
         _syncingRail = true;
         try
         {
+            RailFix.IsChecked = mode == ViewMode.Fix;
             RailTree.IsChecked = mode == ViewMode.Tree;
             RailRanked.IsChecked = mode == ViewMode.Ranked;
             RailHistory.IsChecked = mode == ViewMode.History;
@@ -954,6 +963,10 @@ public sealed partial class MainPage : Page
         OperatorListPane.Visibility = mode == ViewMode.Ranked ? Visibility.Visible : Visibility.Collapsed;
         QueryStorePane.Visibility = mode == ViewMode.History ? Visibility.Visible : Visibility.Collapsed;
         AntiPatternPane.Visibility = mode == ViewMode.Library ? Visibility.Visible : Visibility.Collapsed;
+        FixPane.Visibility = mode == ViewMode.Fix ? Visibility.Visible : Visibility.Collapsed;
+
+        // Weigh by, Blame, Detail and Tree/Flame only mean something on the canvas (calm).
+        CanvasControls.Visibility = tree ? Visibility.Visible : Visibility.Collapsed;
 
         if (mode == ViewMode.History)
         {
@@ -1119,17 +1132,15 @@ public sealed partial class MainPage : Page
 
     private void OnFindingOpenLibrary(object sender, RoutedEventArgs e) => SetViewMode(ViewMode.Library);
 
-    private void OnVerbosityChecked(object sender, RoutedEventArgs e)
+    private void OnVoiceChecked(object sender, RoutedEventArgs e)
     {
         // IsChecked="True" in XAML raises Checked while the page is still being built.
-        if (ViewModel is null || TerseRadio is null)
+        if (_syncingRail || ViewModel is null || PlainRadio is null || TechnicalRadio is null)
         {
             return;
         }
 
-        ViewModel.ExplanationVerbosity = sender == TerseRadio
-            ? ExplanationVerbosity.Terse
-            : ExplanationVerbosity.Expansive;
+        SetVoice(ReferenceEquals(sender, TechnicalRadio) ? ExplanationVoice.Technical : ExplanationVoice.Plain);
     }
 
     private void OnToggleLabelDetail(object sender, RoutedEventArgs e)
@@ -1169,7 +1180,7 @@ public sealed partial class MainPage : Page
     private void OnInspectorTabChecked(object sender, RoutedEventArgs e)
     {
         // IsChecked="True" in XAML raises Checked while the page is still being built.
-        if (sender is not RadioButton { Tag: string tag } || FindingsPane is null || DeltaPane is null)
+        if (sender is not RadioButton { Tag: string tag } || FindingsPane is null || DeltaPane is null || StepsPane is null)
         {
             return;
         }
@@ -1180,6 +1191,7 @@ public sealed partial class MainPage : Page
         IndexesPane.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
         WarningsPane.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
         DeltaPane.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
+        StepsPane.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnCopyIndexScript(object sender, RoutedEventArgs e)
@@ -1395,6 +1407,8 @@ public sealed partial class MainPage : Page
             new("Plan", "Capture a plan from SQL Server…", () => OnCapture(this, none)),
         };
 
+        AddFixPaletteCommands(commands);
+
         if (ViewModel.HasPlan)
         {
             commands.Add(new("Plan", "Re-plan edited batch", () => _ = ReplanAsync(), "Ctrl+Enter"));
@@ -1426,6 +1440,7 @@ public sealed partial class MainPage : Page
         if (ViewModel.IsConnected)
         {
             commands.Add(new("Connection", "Disconnect", () => OnDisconnect(this, none), ViewModel.ConnectionTarget));
+            commands.Add(new("Connection", "Refresh schema", () => OnRefreshCatalog(this, none)));
         }
 
         foreach (var profile in ConnectionProfiles)
@@ -1434,6 +1449,7 @@ public sealed partial class MainPage : Page
             commands.Add(new("Connection", $"Connect to \u201c{profile.Name}\u201d", () => ConnectProfile(captured), ProfileTarget(profile.Server, profile.Database)));
         }
 
+        AddCalmViewPaletteCommands(commands);
         commands.Add(new("View", "Plan tree", () => SetFlameMode(false)));
         commands.Add(new("View", "Flame view", () => SetFlameMode(true)));
         commands.Add(new("View", "Ranked by self time", () => SetViewMode(ViewMode.Ranked)));

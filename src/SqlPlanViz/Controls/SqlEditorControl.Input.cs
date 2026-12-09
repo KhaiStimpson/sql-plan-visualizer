@@ -542,6 +542,22 @@ public sealed partial class SqlEditorControl
         return true;
     }
 
+    /// <summary>
+    /// One step of undo, as Ctrl+Z does it — for Revert in the Fix view, which takes back an
+    /// apply that went in as a single <see cref="ReplaceAll"/>.
+    /// </summary>
+    /// <returns>False when the editor is read-only or there is nothing to undo.</returns>
+    public bool Undo()
+    {
+        if (IsReadOnly || !_document.CanUndo)
+        {
+            return false;
+        }
+
+        ApplyHistory(_document.Undo());
+        return true;
+    }
+
     private void ApplyHistory(int? caret)
     {
         if (caret is int offset)
