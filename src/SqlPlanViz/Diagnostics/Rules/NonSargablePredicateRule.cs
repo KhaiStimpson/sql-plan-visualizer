@@ -13,7 +13,10 @@ public sealed class NonSargablePredicateRule : IPlanRule
 {
     private static readonly (Regex Pattern, string Kind, Func<Match, string> Rewrite)[] Detectors =
     [
-        (new Regex(@"YEAR\(\s*(?<col>[\w.\[\]]+)\s*\)\s*=\s*(?<val>\S+)", RegexOptions.IgnoreCase),
+        // Showplan never prints YEAR(x): the optimizer normalises it to datepart(YEAR, x), and
+        // writes the column as "[Db].[schema].[Table].[Col] as [alias].[Col]". Both spellings
+        // are matched, and the alias form is captured since that is what the query says.
+        (new Regex(@"(?:YEAR\(|DATEPART\(\s*(?:YEAR|YYYY|YY)\s*,)\s*(?:[\w.\[\]]+\s+as\s+)?(?<col>[\w.\[\]]+)\s*\)\s*=\s*(?<val>\S+)", RegexOptions.IgnoreCase),
             "YEAR() wrapping a column",
             m => $"{m.Groups["col"].Value} >= '<{m.Groups["val"].Value}>-01-01' AND {m.Groups["col"].Value} < '<{m.Groups["val"].Value}+1>-01-01'"),
 
