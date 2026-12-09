@@ -652,6 +652,24 @@ public static partial class PlainLanguage
             return "using an index";
         }
 
+        // A dynamic seek compares against internal ExprNNNN range bounds that mean nothing to a
+        // reader; describe the real parts and say where the range came from.
+        if (Regex.IsMatch(seek, @"Expr\d+"))
+        {
+            var real = Regex.Split(seek, @"\s+AND\s+", RegexOptions.IgnoreCase)
+                .Where(part => !Regex.IsMatch(part, @"Expr\d+"))
+                .ToList();
+            var head = real.Count == 1 ? SeekText(real[0], node, sql) : null;
+            return head is null
+                ? "within the range worked out in the step before"
+                : $"{head}, within the range worked out in the step before";
+        }
+
+        return SeekText(seek, node, sql);
+    }
+
+    private static string SeekText(string seek, PlanNode node, string? sql)
+    {
         if (ComparisonRegex().IsMatch(seek))
         {
             return $"where {StripAlias(seek, node.ObjectAlias)}";
@@ -706,8 +724,18 @@ public static partial class PlainLanguage
             return $"Pair each {Singular(inner.ObjectTable).ToLowerInvariant()} with its looked-up columns";
         }
 
-        return $"For each of {Describe(node, 0)}, look up the matching {Describe(node, 1)}";
+        if (IsRangeOnly(outer))
+        {
+            return $"Search {Describe(node, 1)} once for each range";
+        }
+
+        return $"For each of {Describe(node, 0)}, look up {Describe(node, 1)} that match";
     }
+
+    /// <summary>Constants combined into seek ranges: the outer side of a dynamic seek.</summary>
+    private static bool IsRangeOnly(PlanNode node) =>
+        node.PhysicalOp is "Constant Scan" or "Compute Scalar" or "Concatenation" or "Merge Interval" or "Sort" or "Top N Sort"
+        && node.Children.All(IsRangeOnly);
 
     private static string HashMatchSentence(PlanNode node)
     {

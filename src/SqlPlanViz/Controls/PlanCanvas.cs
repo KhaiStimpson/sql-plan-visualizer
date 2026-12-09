@@ -464,7 +464,13 @@ public sealed partial class PlanCanvas : UserControl
         nameof(ExplanationVerbosity),
         typeof(ExplanationVerbosity),
         typeof(PlanCanvas),
-        new PropertyMetadata(ExplanationVerbosity.Expansive, (d, _) => ((PlanCanvas)d).ClearOperatorHover()));
+        new PropertyMetadata(ExplanationVerbosity.Expansive, (d, _) =>
+        {
+            // The verdict line on every card follows the voice too, so redraw, not just re-hover.
+            var canvas = (PlanCanvas)d;
+            canvas.ClearOperatorHover();
+            canvas.Redraw();
+        }));
 
     public ExplanationVerbosity ExplanationVerbosity
     {
@@ -1540,7 +1546,12 @@ public sealed partial class PlanCanvas : UserControl
         if (detail == Controls.LabelDetail.Full && _verdicts.TryGetValue(node.NodeId, out var verdict))
         {
             cursorY += 3f;
-            ds.DrawText(verdict.Title, new Rect(textLeft, cursorY, textWidth, 16), body, _metaFormat);
+            // Plain voice (Terse) puts the plain headline on the card: "The sort ran out of
+            // memory and wrote to disk", not "Sort spilled to tempdb".
+            var verdictText = ExplanationVerbosity == ExplanationVerbosity.Terse
+                ? Diagnostics.PlainLanguage.Title(verdict)
+                : verdict.Title;
+            ds.DrawText(verdictText, new Rect(textLeft, cursorY, textWidth, 16), body, _metaFormat);
             cursorY += 16f;
         }
 
