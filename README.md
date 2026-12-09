@@ -25,6 +25,20 @@ Execution plans contain a lot of useful evidence, but finding the part that dese
 - Compare captured plans and save regression baselines for later checks.
 - Follow the Windows theme or pin light or dark from the status bar. The interface uses the [Gauge](docs/design/gauge/) design system.
 
+## Get the fix, not just the diagnosis
+
+The Fix view opens first. It says in one plain sentence what is wrong and hands you the change: a diff of your own SQL, plus any index or statistics script, each labelled *Safe · query only* or *Changes the database*.
+
+![Fix view: a plain verdict, the date-filter rewrite as a diff of line 4, and the covering index script](docs/screenshots/fix-first/01-fix-view-light.png)
+
+- **One cause, not thirteen findings.** Findings are grouped under the root cause that explains them, with shares of time that add up. The plan's own words are one click away under *Technical*.
+- **Exact edits.** Non-sargable filters (`YEAR(col) = 2024`, `CAST(col AS date) = …`, `LEFT(col, n) = …`, `ISNULL(col, …) = …`) are rewritten in place, and a covering index is built from the lookup and the query's `ORDER BY`.
+- **Apply and re-plan.** One click puts the rewrite in the editor (one undo takes it back), runs any database scripts after a confirmation that names the server, and re-plans.
+- **Proof.** A result card compares the plan before and after the change: time, rows read, spills, memory and findings. It says *Measured* only when both are actual plans; *Measure* runs the query for real.
+- **Steps.** *What SQL Server does* reads the plan as numbered sentences in execution order, with the problem on each step, and the steps after the change beneath.
+
+![Measured result after applying the fix on SQL Server: 98× faster, rows read down from 53k to 3,047](docs/screenshots/fix-first/14-result-measured-light.png)
+
 ## Operator details
 
 Select a finding or operator to see the evidence behind it. The inspector's Operator view combines row-estimate accuracy, cost, CPU and I/O, runtime timing, executions, warnings, predicates, and output columns.
