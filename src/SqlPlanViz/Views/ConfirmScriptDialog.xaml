@@ -1,0 +1,52 @@
+<UserControl
+    x:Class="SqlPlanViz.Views.ConfirmScriptDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <!--
+        The Fix view's guard on database changes, in the pattern of ConfirmRunDialog: the
+        server and database are named in the header (see Subtitle), every script is listed in
+        full, and running stays behind a tick box and is never the default action.
+    -->
+    <StackPanel Width="500" Spacing="12">
+        <StackPanel Spacing="4">
+            <TextBlock
+                x:Name="HeadlineText"
+                FontSize="12.5"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource GaugeWarnBrush}"
+                TextWrapping="Wrap" />
+
+            <Border
+                MaxHeight="240"
+                BorderBrush="{ThemeResource GaugeLineBrush}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource GaugeR3}">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled">
+                    <ItemsControl
+                        x:Name="ScriptsHost"
+                        AutomationProperties.Name="Scripts to run"
+                        IsTabStop="False" />
+                </ScrollViewer>
+            </Border>
+        </StackPanel>
+
+        <TextBlock
+            FontSize="13"
+            Foreground="{ThemeResource GaugeFg2Brush}"
+            LineHeight="19"
+            Text="The query rewrite only changes the text in the editor. These scripts change the database itself; Revert takes back the rewrite, not these."
+            TextWrapping="Wrap" />
+
+        <CheckBox
+            x:Name="ConfirmCheck"
+            AutomationProperties.Name="Confirm database changes"
+            Checked="OnConfirmChanged"
+            Unchecked="OnConfirmChanged">
+            <TextBlock x:Name="ConfirmText" TextWrapping="Wrap" />
+        </CheckBox>
+    </StackPanel>
+</UserControl>

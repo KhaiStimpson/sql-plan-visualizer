@@ -489,10 +489,12 @@ public sealed partial class MainViewModel : ObservableObject
     private void SetPlan(ExecutionPlan plan, string? sourcePath)
     {
         var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = sourcePath };
+        Fix.ClearApplied();
         SessionPlans.Add(sessionItem);
         ActivateSessionPlan(sessionItem);
         OnPropertyChanged(nameof(HasSessionPlans));
         OnPropertyChanged(nameof(CanCompare));
+        RaisePlanLoaded();
     }
 
     public void ActivateSessionPlan(SessionPlanItem item) => ActivateSessionPlan(item, null, null);
@@ -753,6 +755,7 @@ public sealed partial class MainViewModel : ObservableObject
         // already has something to be better or worse than.
         if (_syncEditorText)
         {
+            Fix.ClearApplied();
             TuningSession.Reset();
         }
 
