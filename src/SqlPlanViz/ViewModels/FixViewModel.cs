@@ -39,6 +39,14 @@ public sealed partial class FixViewModel : ObservableObject
     [ObservableProperty]
     private OutcomeComparison? _outcome;
 
+    /// <summary>The plan on screen when a fix was first applied: the result card's "before".</summary>
+    private PlanStatement? _applyBaseline;
+
+    private string? _applyBaselineSql;
+
+    /// <summary>True once a fix has been applied and its "before" plan recorded.</summary>
+    public bool HasApplyBaseline => _applyBaseline is not null;
+
     /// <summary>"Applied to the editor. Connect to re-plan and measure." and similar notes.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatusMessage))]
@@ -155,9 +163,16 @@ public sealed partial class FixViewModel : ObservableObject
         _statement = statement;
         _sql = sql ?? statement?.Summary.StatementText ?? string.Empty;
         _parserVersion = parserVersion;
-        _baseline = session.HasComparison ? session.Baseline : null;
-        _current = session.HasComparison ? session.Current : null;
-        _baselineSql = baselineSql;
+        // The result card proves a fix, so its "before" is the plan that was on screen when the
+        // fix was applied, never the session's pinned baseline: that may be a .sqlplan file
+        // from another server, and comparing a live run against it claims a speed-up nobody
+        // made.
+        var hasApplyComparison = _applyBaseline is not null
+                                 && statement is not null
+                                 && !ReferenceEquals(statement, _applyBaseline);
+        _baseline = hasApplyComparison ? _applyBaseline : null;
+        _current = hasApplyComparison ? statement : null;
+        _baselineSql = hasApplyComparison ? _applyBaselineSql : baselineSql;
 
         // A new plan on screen means the last note ("Applied to the editor…") has been acted on.
         if (!ReferenceEquals(_lastRefreshedCurrent, session.Current))
@@ -174,7 +189,7 @@ public sealed partial class FixViewModel : ObservableObject
         OutcomeComparison? outcome = null;
         if (_baseline is not null && _current is not null)
         {
-            today = BuildSteps(_baseline, baselineSql ?? _baseline.Summary.StatementText, parserVersion);
+            today = BuildSteps(_baseline, _baselineSql ?? _baseline.Summary.StatementText, parserVersion);
             after = BuildSteps(_current, _sql, parserVersion);
             outcome = Compare(_baseline, _current);
         }
@@ -216,6 +231,14 @@ public sealed partial class FixViewModel : ObservableObject
     /// <summary>Records an apply so Revert and "Did this help?" know what it did.</summary>
     public void RecordApplied(FixPlan plan, IReadOnlyCollection<ProposedChange> applied, string textBefore, string? textAfter)
     {
+        // Only the first apply in a run of applies sets the "before": applying the remaining
+        // changes later should still be measured against the original plan.
+        if (_applyBaseline is null)
+        {
+            _applyBaseline = _statement;
+            _applyBaselineSql = textBefore;
+        }
+
         TextBeforeApply = textAfter is null ? null : textBefore;
         TextAfterApply = textAfter;
 
@@ -234,6 +257,8 @@ public sealed partial class FixViewModel : ObservableObject
     /// <summary>Forgets the last apply: after Revert, or when a different plan is opened.</summary>
     public void ClearApplied()
     {
+        _applyBaseline = null;
+        _applyBaselineSql = null;
         TextBeforeApply = null;
         TextAfterApply = null;
         AppliedFindings = [];

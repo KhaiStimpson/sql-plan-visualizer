@@ -50,6 +50,7 @@ public sealed partial class MainViewModel
             : ExplanationVerbosity.Terse;
         OnPropertyChanged(nameof(IsPlainVoice));
         OnPropertyChanged(nameof(IsTechnicalVoice));
+        OnPropertyChanged(nameof(PlainCauseCountText));
     }
 
     /// <summary>Raised when a plan is opened or captured (not re-planned), so the page can open the Fix view.</summary>
@@ -109,7 +110,19 @@ public sealed partial class MainViewModel
         }
 
         Fix.Refresh(statement, sql, Editor.ParserVersion, TuningSession, _fixBaselineSql);
+        OnPropertyChanged(nameof(PlainCauseCountText));
     }
+
+    /// <summary>
+    /// The Diagnosis header in Plain voice: how many things there are to fix, not how many
+    /// rules fired. "1 cause to fix" says more to a non-expert than "5 critical · 7 warnings".
+    /// </summary>
+    public string PlainCauseCountText => Fix.Causes.Count(c => c.Cause.Severity != FindingSeverity.Info) switch
+    {
+        0 => Fix.Causes.Count > 0 ? "nothing to fix" : string.Empty,
+        1 => "1 cause to fix",
+        var n => $"{n} causes to fix",
+    };
 
     /// <summary>The Fix plan rebuilt against the editor's current text, right before applying it.</summary>
     public FixPlan RebuildFixForApply(string editorText) => Fix.RebuildFor(editorText);
