@@ -1,13 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
-    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
-    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>false</SelfContained>
-    <EnableMsixTooling>false</EnableMsixTooling>
-    <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
-    <WindowsPackageType>None</WindowsPackageType>
+    <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -23,9 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SqlPlanViz\SqlPlanViz.csproj">
-      <ExcludeAssets>build;buildTransitive</ExcludeAssets>
-    </ProjectReference>
+    <ProjectReference Include="..\..\src\SqlPlanViz.Core\SqlPlanViz.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

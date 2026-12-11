@@ -107,6 +107,21 @@ Open the bundled sample directly:
 dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
 ```
 
+## Run the tests
+
+Run the analysis tests with the .NET 8 SDK or later. They use the same core library as the app and do not require WinUI or a live SQL Server.
+
+```sh
+dotnet test tests/SqlPlanViz.Tests
+```
+
+To also check the Windows app, XAML and baseline tool, build the full solution on Windows with an SDK that supports .slnx, then run the tests against that build.
+
+```sh
+dotnet build SqlPlanViz.slnx
+dotnet test tests/SqlPlanViz.Tests --no-build
+```
+
 ## Build a standalone copy
 
 Publish a self-contained Windows build:
