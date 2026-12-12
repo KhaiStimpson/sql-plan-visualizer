@@ -675,13 +675,13 @@
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Hover.Background" Value="{ThemeResource GaugeBg3Brush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GaugeFg0Brush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Hover.Background" Value="{ThemeResource GaugeBg3Brush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GaugeFg0Brush}" />
                                     </VisualState.Setters>
                                 </VisualState>
@@ -694,7 +694,7 @@
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
-                                        <Setter Target="On.Opacity" Value="1" />
+                                        <Setter Target="On.Background" Value="{ThemeResource GaugeBg4Brush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GaugeFg0Brush}" />
                                         <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
                                     </VisualState.Setters>
@@ -705,14 +705,12 @@
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="Hover"
-                            themes:GaugeTransitions.Opacity="True"
-                            Background="{ThemeResource GaugeBg3Brush}"
-                            Opacity="0" />
+                            themes:GaugeTransitions.Background="True"
+                            Background="Transparent" />
                         <Border
                             x:Name="On"
-                            themes:GaugeTransitions.Opacity="True"
-                            Background="{ThemeResource GaugeBg4Brush}"
-                            Opacity="0" />
+                            themes:GaugeTransitions.Background="True"
+                            Background="Transparent" />
                         <ContentPresenter
                             x:Name="ContentPresenter"
                             Padding="{TemplateBinding Padding}"
@@ -1118,13 +1116,13 @@
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Hover.Background" Value="{ThemeResource GaugeBg3Brush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GaugeFg0Brush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Hover.Opacity" Value="1" />
+                                        <Setter Target="Hover.Background" Value="{ThemeResource GaugeBg3Brush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GaugeFg0Brush}" />
                                     </VisualState.Setters>
                                 </VisualState>
@@ -1137,7 +1135,7 @@
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
-                                        <Setter Target="On.Opacity" Value="1" />
+                                        <Setter Target="On.Background" Value="{ThemeResource GaugeBg4Brush}" />
                                         <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GaugeFg0Brush}" />
                                         <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
                                     </VisualState.Setters>
@@ -1148,16 +1146,14 @@
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="Hover"
-                            themes:GaugeTransitions.Opacity="True"
-                            Background="{ThemeResource GaugeBg3Brush}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Opacity="0" />
+                            themes:GaugeTransitions.Background="True"
+                            Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
                         <Border
                             x:Name="On"
-                            themes:GaugeTransitions.Opacity="True"
-                            Background="{ThemeResource GaugeBg4Brush}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Opacity="0" />
+                            themes:GaugeTransitions.Background="True"
+                            Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
                         <ContentPresenter
                             x:Name="ContentPresenter"
                             Padding="{TemplateBinding Padding}"
