@@ -4,6 +4,7 @@ using SqlPlanViz.Capture;
 using SqlPlanViz.Controls;
 using SqlPlanViz.Diagnostics;
 using SqlPlanViz.Model;
+using SqlPlanViz.Themes;
 using SqlPlanViz.ViewModels;
 using SqlPlanViz.Views;
 using Windows.ApplicationModel.DataTransfer;
@@ -20,8 +21,14 @@ public sealed partial class MainPage
     private bool _applyingFix;
 
     /// <summary>A plan with findings opens on the Fix view; one without opens on the plan.</summary>
-    private void OnPlanLoaded(object? sender, EventArgs e) =>
+    private void OnPlanLoaded(object? sender, EventArgs e)
+    {
         SetViewMode(ViewModel.HasFindings ? ViewMode.Fix : ViewMode.Tree);
+
+        // Layout role: a list arrives as a whole, over motion-base, never row by row.
+        FadeIn(FindingsPane, GaugeMotion.Base);
+        FadeIn(OperatorListPane, GaugeMotion.Base);
+    }
 
     /// <summary>x:Bind helper: visible only when both conditions hold.</summary>
     public static Visibility Both(bool first, bool second) =>

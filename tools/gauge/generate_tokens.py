@@ -360,12 +360,19 @@ def shared_xaml() -> str:
     for key in RADII:
         out.append(f'    <CornerRadius x:Key="Gauge{pascal(key)}">{px(SHARED[key])}</CornerRadius>')
     out.append("")
-    out.append("    <!--  Motion (COMPONENTS.md \"Motion\"). Reduced motion is applied from code: GaugeMotion.Reduced.  -->")
+    out.append("    <!--")
+    out.append("        Motion (COMPONENTS.md \"Motion\"). Durations for an animation's Duration; the *Time")
+    out.append("        strings feed a key frame's KeyTime and the GaugeEase* strings its KeySpline, the same")
+    out.append("        way Fluent's own ControlNormalAnimationDuration and ControlFastOutSlowInKeySpline do.")
+    out.append("        Reduced motion is applied from code (GaugeMotion.Reduced), by overriding these keys.")
+    out.append("    -->")
     for key, name in DURATIONS.items():
         out.append(f'    <Duration x:Key="GaugeMotion{name}">{duration_xaml(ms(MOTION[key]))}</Duration>')
+    for key, name in DURATIONS.items():
+        out.append(f'    <x:String x:Key="GaugeMotion{name}Time">{duration_xaml(ms(MOTION[key]))}</x:String>')
     for key, name in EASES.items():
         x1, y1, x2, y2 = bezier(MOTION[key])
-        out.append(f'    <KeySpline x:Key="GaugeEase{name}" ControlPoint1="{num(x1)},{num(y1)}" ControlPoint2="{num(x2)},{num(y2)}" />')
+        out.append(f'    <x:String x:Key="GaugeEase{name}">{num(x1)},{num(y1)},{num(x2)},{num(y2)}</x:String>')
     return "\n".join(out)
 
 

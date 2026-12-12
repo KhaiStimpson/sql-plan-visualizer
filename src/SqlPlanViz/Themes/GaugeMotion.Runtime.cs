@@ -75,6 +75,34 @@ public static partial class GaugeMotion
 
     public static TimeSpan SlowNow => Reduced ? ReducedSlow : Slow;
 
+    /// <summary>
+    /// The eased progress (0–1) at linear progress <paramref name="t"/> for a cubic-bezier easing,
+    /// for animations stepped by hand (the Win2D canvas viewport).
+    /// </summary>
+    public static double Evaluate((Point P1, Point P2) ease, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        double X(double u) => 3 * (1 - u) * (1 - u) * u * ease.P1.X + 3 * (1 - u) * u * u * ease.P2.X + u * u * u;
+        double Y(double u) => 3 * (1 - u) * (1 - u) * u * ease.P1.Y + 3 * (1 - u) * u * u * ease.P2.Y + u * u * u;
+
+        // Bisect for the curve parameter whose x is t; x is monotonic for the kit's easings.
+        double lo = 0, hi = 1, mid = t;
+        for (var i = 0; i < 30; i++)
+        {
+            mid = (lo + hi) / 2;
+            if (X(mid) < t)
+            {
+                lo = mid;
+            }
+            else
+            {
+                hi = mid;
+            }
+        }
+
+        return Y(mid);
+    }
+
     /// <summary>A XAML KeySpline for one of the generated easings.</summary>
     public static KeySpline Spline((Point P1, Point P2) ease) =>
         new() { ControlPoint1 = ease.P1, ControlPoint2 = ease.P2 };

@@ -131,7 +131,9 @@ foreach ($role in $tokens.themes.dark.PSObject.Properties.Name) {
     [void]$known.Add("Gauge$(Pascal $role)"); [void]$known.Add("Gauge$(Pascal $role)Brush")
 }
 foreach ($key in $tokens.shared.PSObject.Properties.Name | Where-Object { $_ -match '^r-\d+$' }) { [void]$known.Add("Gauge$(Pascal $key)") }
-foreach ($key in 'GaugeSans', 'GaugeMono', 'GaugeMotionFast', 'GaugeMotionBase', 'GaugeMotionSlow', 'GaugeEaseStandard', 'GaugeEaseEnter', 'GaugeEaseExit') { [void]$known.Add($key) }
+foreach ($key in 'GaugeSans', 'GaugeMono') { [void]$known.Add($key) }
+# Motion resources the generator emits from the motion group: durations, key times, easings.
+foreach ($m in [regex]::Matches((Get-Content (Join-Path $themesDir 'GaugeTheme.xaml') -Raw), 'x:Key="(Gauge(?:Motion|Ease)\w+)"')) { [void]$known.Add($m.Groups[1].Value) }
 # Component styles and templates: defined in GaugeStyles.xaml.
 $styles = Get-Content (Join-Path $themesDir 'GaugeStyles.xaml') -Raw
 foreach ($m in [regex]::Matches($styles, 'x:Key="(Gauge\w+)"')) { [void]$known.Add($m.Groups[1].Value) }

@@ -259,8 +259,54 @@ public sealed partial class PlanCanvas : UserControl
 
     #region Public commands
 
+    /// <summary>
+    /// Fit, moving the viewport there over motion-slow with ease-standard (Gauge layout role);
+    /// instant under reduced motion. The user's own zoom and pan stay direct.
+    /// </summary>
+    public void FitToViewAnimated()
+    {
+        var fromScale = _scale;
+        var fromOffset = _offset;
+        FitToView();
+        if (Themes.GaugeMotion.Reduced || _layout is null || _pendingFit)
+        {
+            return;
+        }
+
+        var toScale = _scale;
+        var toOffset = _offset;
+        if (Math.Abs(toScale - fromScale) < 1e-4 && Vector2.Distance(toOffset, fromOffset) < 0.5f)
+        {
+            return;
+        }
+
+        _viewportTimer?.Stop();
+        var started = DateTime.UtcNow;
+        var duration = Themes.GaugeMotion.Slow.TotalMilliseconds;
+        _viewportTimer = DispatcherQueue.CreateTimer();
+        _viewportTimer.Interval = TimeSpan.FromMilliseconds(16);
+        _viewportTimer.Tick += (timer, _) =>
+        {
+            var linear = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / duration);
+            var p = (float)Themes.GaugeMotion.Evaluate(Themes.GaugeMotion.EaseStandard, linear);
+            _scale = fromScale + (toScale - fromScale) * p;
+            _offset = Vector2.Lerp(fromOffset, toOffset, p);
+            Redraw();
+            if (linear >= 1)
+            {
+                timer.Stop();
+            }
+        };
+        _scale = fromScale;
+        _offset = fromOffset;
+        _viewportTimer.Start();
+    }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _viewportTimer;
+
     public void FitToView()
     {
+        _viewportTimer?.Stop();
         if (_layout is null || _canvas.ActualWidth <= 0 || _canvas.ActualHeight <= 0)
         {
             // Nothing to fit to yet — retry when the canvas gets a size.
@@ -481,7 +527,10 @@ public sealed partial class PlanCanvas : UserControl
     public void StartPlayback()
     {
         StopPlayback();
-        if (_layout is null || _layout.Edges.Count == 0)
+
+        // Playback is movement the user starts, but under reduced motion nothing moves: the plan
+        // stays as it is, which is the playback's final frame.
+        if (_layout is null || _layout.Edges.Count == 0 || Themes.GaugeMotion.Reduced)
         {
             return;
         }

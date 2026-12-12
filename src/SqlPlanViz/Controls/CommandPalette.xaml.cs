@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
@@ -31,7 +32,48 @@ public sealed partial class CommandPalette : UserControl
         ActualThemeChanged += (_, _) => Render();
     }
 
-    public bool IsOpen => Visibility == Visibility.Visible;
+    public bool IsOpen => Visibility == Visibility.Visible && IsHitTestVisible;
+
+    private Storyboard? _closing;
+
+    /// <summary>
+    /// Gauge panel motion: the scrim and panel fade in over motion-base with ease-enter while the
+    /// panel grows from 0.98; out, a fade over motion-fast with ease-exit. Reduced motion: a fast
+    /// fade only.
+    /// </summary>
+    private Storyboard Animate(bool opening)
+    {
+        var reduced = Themes.GaugeMotion.Reduced;
+        var duration = opening && !reduced ? Themes.GaugeMotion.Base : Themes.GaugeMotion.Fast;
+        var ease = opening ? Themes.GaugeMotion.EaseEnter : Themes.GaugeMotion.EaseExit;
+        var storyboard = new Storyboard();
+        storyboard.Children.Add(Frames(Scrim, "Opacity", opening ? 0 : 1, opening ? 1 : 0, duration, ease));
+        storyboard.Children.Add(Frames(Panel, "Opacity", opening ? 0 : 1, opening ? 1 : 0, duration, ease));
+        if (opening && !reduced)
+        {
+            var from = (double)Application.Current.Resources["GaugePanelScaleFrom"];
+            storyboard.Children.Add(Frames(PanelScale, "ScaleX", from, 1, duration, ease));
+            storyboard.Children.Add(Frames(PanelScale, "ScaleY", from, 1, duration, ease));
+        }
+        else
+        {
+            PanelScale.ScaleX = 1;
+            PanelScale.ScaleY = 1;
+        }
+
+        storyboard.Begin();
+        return storyboard;
+    }
+
+    private static DoubleAnimationUsingKeyFrames Frames(DependencyObject target, string property, double from, double to, TimeSpan duration, (Windows.Foundation.Point, Windows.Foundation.Point) ease)
+    {
+        var animation = new DoubleAnimationUsingKeyFrames();
+        animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = from });
+        animation.KeyFrames.Add(new SplineDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(duration), Value = to, KeySpline = Themes.GaugeMotion.Spline(ease) });
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, property);
+        return animation;
+    }
 
     /// <summary>Raised after the palette opens or closes.</summary>
     public event EventHandler? OpenChanged;
@@ -41,17 +83,38 @@ public sealed partial class CommandPalette : UserControl
     {
         _commands = commands;
         _opener = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+        _closing?.Stop();
+        _closing = null;
+        IsHitTestVisible = true;
         Visibility = Visibility.Visible;
         Input.Text = string.Empty;
         Filter();
         Input.Focus(FocusState.Keyboard);
+        Animate(opening: true);
         OpenChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Closes, returning focus to the opener unless a command moved it on purpose.</summary>
     public void Close(bool restoreFocus = true)
     {
-        Visibility = Visibility.Collapsed;
+        if (!IsOpen)
+        {
+            return;
+        }
+
+        // Out over motion-fast; the palette stops taking input at once.
+        IsHitTestVisible = false;
+        _closing = Animate(opening: false);
+        var closing = _closing;
+        _closing.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(_closing, closing))
+            {
+                Visibility = Visibility.Collapsed;
+                IsHitTestVisible = true;
+                _closing = null;
+            }
+        };
         if (restoreFocus && _opener is Control control && control.IsLoaded)
         {
             control.Focus(FocusState.Keyboard);

@@ -909,7 +909,7 @@ public sealed partial class MainPage : Page
 
     private void OnZoomOut(object sender, RoutedEventArgs e) => Canvas.ZoomBy(1 / 1.25f);
 
-    private void OnFit(object sender, RoutedEventArgs e) => Canvas.FitToView();
+    private void OnFit(object sender, RoutedEventArgs e) => Canvas.FitToViewAnimated();
 
     private void OnTogglePlayback(object sender, RoutedEventArgs e) => Canvas.TogglePlayback();
 
@@ -1001,6 +1001,50 @@ public sealed partial class MainPage : Page
         {
             _ = ViewModel.LoadQueryStoreAsync();
         }
+
+        // Peers (Gauge navigate role): the new view fades in over motion-fast.
+        if (mode != _shownView)
+        {
+            _shownView = mode;
+            UIElement? shown = mode switch
+            {
+                ViewMode.Tree => _flameMode ? Flame : Canvas,
+                ViewMode.Ranked => OperatorListPane,
+                ViewMode.History => QueryStorePane,
+                ViewMode.Library => AntiPatternPane,
+                ViewMode.Fix => FixPane,
+                ViewMode.Compare => ComparePane,
+                ViewMode.Settings => SettingsPane,
+                ViewMode.About => AboutPane,
+                _ => null,
+            };
+            FadeIn(shown, GaugeMotion.Fast);
+        }
+    }
+
+    private ViewMode? _shownView;
+
+    /// <summary>A whole surface fades in (never row by row); nothing under reduced motion.</summary>
+    private static void FadeIn(UIElement? element, TimeSpan duration)
+    {
+        if (element is null || GaugeMotion.Reduced)
+        {
+            return;
+        }
+
+        var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimationUsingKeyFrames();
+        animation.KeyFrames.Add(new Microsoft.UI.Xaml.Media.Animation.DiscreteDoubleKeyFrame { KeyTime = Microsoft.UI.Xaml.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.Zero), Value = 0 });
+        animation.KeyFrames.Add(new Microsoft.UI.Xaml.Media.Animation.SplineDoubleKeyFrame
+        {
+            KeyTime = Microsoft.UI.Xaml.Media.Animation.KeyTime.FromTimeSpan(duration),
+            Value = 1,
+            KeySpline = GaugeMotion.Spline(GaugeMotion.EaseStandard),
+        });
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, element);
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, "Opacity");
+        var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        storyboard.Children.Add(animation);
+        storyboard.Begin();
     }
 
     private bool _syncingRail;
@@ -1306,6 +1350,7 @@ public sealed partial class MainPage : Page
         }
 
         var index = int.Parse(tag, System.Globalization.CultureInfo.InvariantCulture);
+        FadeIn(index switch { 0 => FindingsPane, 1 => OperatorPane, 2 => IndexesPane, 3 => WarningsPane, _ => StepsPane }, GaugeMotion.Fast);
         FindingsPane.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         OperatorPane.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
         IndexesPane.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
@@ -1334,7 +1379,7 @@ public sealed partial class MainPage : Page
     private void OnFocusHotPath(object sender, RoutedEventArgs e)
     {
         Canvas.FocusHotPath();
-        Canvas.FitToView();
+        Canvas.FitToViewAnimated();
     }
 
     private void OnCopyDiagnosis(object sender, RoutedEventArgs e)
@@ -1467,13 +1512,22 @@ public sealed partial class MainPage : Page
             header.Children.Add(element);
         }
 
-        return new ContentDialog
+        var dialog = new ContentDialog
         {
             XamlRoot = Content.XamlRoot,
             Title = header,
             Content = content,
             RequestedTheme = ActualTheme,
         };
+
+        // Reduced motion: the panel storyboards become a motion-fast fade with no grow.
+        if (GaugeMotion.Reduced)
+        {
+            dialog.Resources["GaugeMotionBaseTime"] = dialog.Resources["GaugeMotionFastTime"] = GaugeMotion.Fast.ToString();
+            dialog.Resources["GaugePanelScaleFrom"] = 1.0;
+        }
+
+        return dialog;
     }
 
     /// <summary>A Gauge brush resolved against this page's current theme (code-built UI).</summary>
@@ -1518,8 +1572,6 @@ public sealed partial class MainPage : Page
             new("Plan", "Capture a plan from SQL Server…", () => OnCapture(this, none)),
         };
 
-        AddFixPaletteCommands(commands);
-
         if (ViewModel.HasPlan)
         {
             commands.Add(new("Plan", "Re-plan edited batch", () => _ = ReplanAsync(), "Ctrl+Enter"));
@@ -1541,11 +1593,19 @@ public sealed partial class MainPage : Page
             commands.Add(new("Plan", "Re-run and compare", () => OnRerunAndCompare(this, none)));
         }
 
+        if (ViewModel.SelectedStatement is not null)
+        {
+            commands.Add(new("Plan", "Copy diagnosis as Markdown", () => OnCopyDiagnosis(this, none)));
+        }
+
         if (ViewModel.CanUseRegressionBaseline)
         {
             commands.Add(new("Plan", "Save baseline beside plan", () => OnSaveRegressionBaseline(this, none)));
             commands.Add(new("Plan", "Check current plan against baseline", () => OnCheckRegressionBaseline(this, none)));
         }
+
+        // After the whole Plan group, so each group is listed once.
+        AddFixPaletteCommands(commands);
 
         commands.Add(new("Connection", "Connect…", () => OnConnect(this, none)));
         if (ViewModel.IsConnected)
@@ -1574,11 +1634,6 @@ public sealed partial class MainPage : Page
 
         commands.Add(new("Go to", "Open settings", OpenSettings, "Ctrl+,  ·  G S"));
         commands.Add(new("Go to", "About Sagaro PlanLens", OpenAbout));
-
-        if (ViewModel.SelectedStatement is not null)
-        {
-            commands.Add(new("Plan", "Copy diagnosis as Markdown", () => OnCopyDiagnosis(this, none)));
-        }
 
         AddCalmViewPaletteCommands(commands);
         if (ViewModel.HasPlan)

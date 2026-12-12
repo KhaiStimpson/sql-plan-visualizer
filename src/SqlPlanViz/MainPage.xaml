@@ -964,16 +964,24 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Border Style="{StaticResource GaugePaneHeader}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Query Store history" />
-                            <TextBlock Style="{StaticResource GaugeFacts}" Text="Plans Query Store kept on the connected database; open one to inspect it" />
-                            <ProgressRing
-                                Width="16"
-                                Height="16"
-                                Foreground="{ThemeResource GaugeAccentBrush}"
-                                IsActive="{x:Bind ViewModel.IsLoadingQueryStore, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.IsLoadingQueryStore, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                        </StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Query Store history" />
+                                <TextBlock Style="{StaticResource GaugeFacts}" Text="Plans Query Store kept on the connected database; open one to inspect it" />
+                                <TextBlock
+                                    x:Name="QueryStoreLoadingLabel"
+                                    Style="{StaticResource GaugeFacts}"
+                                    Text="Loading Query Store history…"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                            <!--  Along the header's bottom edge, with its label in the facts.  -->
+                            <controls:LoadingBar
+                                Margin="-14,0,-14,-8"
+                                VerticalAlignment="Bottom"
+                                AutomationProperties.LabeledBy="{x:Bind QueryStoreLoadingLabel}"
+                                Companion="{x:Bind QueryStoreLoadingLabel}"
+                                IsActive="{x:Bind ViewModel.IsLoadingQueryStore, Mode=OneWay}" />
+                        </Grid>
                     </Border>
                     <ScrollViewer Grid.Row="1">
                         <StackPanel>
@@ -1840,11 +1848,12 @@
                     </Grid>
                 </Border>
 
-                <!--  Busy  -->
+                <!--  Busy: shown with its loading bar, after loading-delay and for at least loading-min.  -->
                 <Grid
+                    x:Name="BusyOverlay"
                     Grid.Row="1"
                     Background="{ThemeResource GaugeScrimBrush}"
-                    Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="Collapsed">
                     <Border
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -1853,14 +1862,14 @@
                         BorderBrush="{ThemeResource GaugeLine2Brush}"
                         BorderThickness="1"
                         CornerRadius="{StaticResource GaugeR4}">
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <ProgressRing
-                                Width="20"
-                                Height="20"
-                                Foreground="{ThemeResource GaugeAccentBrush}"
+                        <StackPanel Spacing="10">
+                            <controls:LoadingBar
+                                Width="240"
+                                AutomationProperties.LabeledBy="{x:Bind BusyText}"
+                                Companion="{x:Bind BusyOverlay}"
                                 IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                             <TextBlock
-                                VerticalAlignment="Center"
+                                x:Name="BusyText"
                                 Foreground="{ThemeResource GaugeFg0Brush}"
                                 Text="{x:Bind ViewModel.BusyMessage, Mode=OneWay}" />
                         </StackPanel>
@@ -1993,14 +2002,6 @@
                                     Grid.Column="2"
                                     Orientation="Horizontal"
                                     Spacing="8">
-                                    <ProgressRing
-                                        x:Name="EditorBusyRing"
-                                        Width="16"
-                                        Height="16"
-                                        VerticalAlignment="Center"
-                                        Foreground="{ThemeResource GaugeAccentBrush}"
-                                        IsActive="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                     <Button
                                         x:Name="SqlFormatButton"
                                         Click="OnFormatSql"
@@ -3132,13 +3133,17 @@
                                     Padding="14,0,14,10"
                                     Spacing="8"
                                     Visibility="Collapsed">
-                                    <ProgressRing
-                                        Width="16"
-                                        Height="16"
-                                        HorizontalAlignment="Left"
-                                        Foreground="{ThemeResource GaugeAccentBrush}"
-                                        IsActive="{x:Bind ViewModel.IsLoadingObjectContext, Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.IsLoadingObjectContext, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    <StackPanel x:Name="ObjectContextLoading" Spacing="6" Visibility="Collapsed">
+                                        <TextBlock
+                                            x:Name="ObjectContextLoadingLabel"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource GaugeFg2Brush}"
+                                            Text="Loading object details…" />
+                                    </StackPanel>
+                                    <controls:LoadingBar
+                                        AutomationProperties.LabeledBy="{x:Bind ObjectContextLoadingLabel}"
+                                        Companion="{x:Bind ObjectContextLoading}"
+                                        IsActive="{x:Bind ViewModel.IsLoadingObjectContext, Mode=OneWay}" />
                                     <TextBlock
                                         Foreground="{ThemeResource GaugeFg2Brush}"
                                         Text="{x:Bind ViewModel.ObjectContextMessage, Mode=OneWay}"
@@ -3384,7 +3389,25 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <!--  Background work: a re-plan in flight, with its label (Std §3, §9).  -->
+                <StackPanel
+                    x:Name="ReplanWork"
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="ReplanWorkLabel"
+                        Style="{StaticResource GaugeStatusText}"
+                        Text="Re-planning…" />
+                    <controls:LoadingBar
+                        Width="120"
+                        AutomationProperties.LabeledBy="{x:Bind ReplanWorkLabel}"
+                        Companion="{x:Bind ReplanWork}"
+                        IsActive="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay}" />
+                </StackPanel>
                 <ItemsControl
                     VerticalAlignment="Center"
                     IsTabStop="False"
@@ -3401,7 +3424,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Style="{StaticResource GaugeStatusText}"
                     Text="Scroll to zoom · drag to pan · double-click an operator to collapse it"
                     TextTrimming="CharacterEllipsis" />

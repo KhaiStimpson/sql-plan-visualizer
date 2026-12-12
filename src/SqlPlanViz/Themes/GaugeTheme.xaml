@@ -1034,11 +1034,19 @@
     <CornerRadius x:Key="GaugeR3">4</CornerRadius>
     <CornerRadius x:Key="GaugeR4">6</CornerRadius>
 
-    <!--  Motion (COMPONENTS.md "Motion"). Reduced motion is applied from code: GaugeMotion.Reduced.  -->
+    <!--
+        Motion (COMPONENTS.md "Motion"). Durations for an animation's Duration; the *Time
+        strings feed a key frame's KeyTime and the GaugeEase* strings its KeySpline, the same
+        way Fluent's own ControlNormalAnimationDuration and ControlFastOutSlowInKeySpline do.
+        Reduced motion is applied from code (GaugeMotion.Reduced), by overriding these keys.
+    -->
     <Duration x:Key="GaugeMotionFast">0:0:0.12</Duration>
     <Duration x:Key="GaugeMotionBase">0:0:0.18</Duration>
     <Duration x:Key="GaugeMotionSlow">0:0:0.24</Duration>
-    <KeySpline x:Key="GaugeEaseStandard" ControlPoint1="0.2,0" ControlPoint2="0,1" />
-    <KeySpline x:Key="GaugeEaseEnter" ControlPoint1="0,0" ControlPoint2="0,1" />
-    <KeySpline x:Key="GaugeEaseExit" ControlPoint1="0.3,0" ControlPoint2="1,1" />
+    <x:String x:Key="GaugeMotionFastTime">0:0:0.12</x:String>
+    <x:String x:Key="GaugeMotionBaseTime">0:0:0.18</x:String>
+    <x:String x:Key="GaugeMotionSlowTime">0:0:0.24</x:String>
+    <x:String x:Key="GaugeEaseStandard">0.2,0,0,1</x:String>
+    <x:String x:Key="GaugeEaseEnter">0,0,0,1</x:String>
+    <x:String x:Key="GaugeEaseExit">0.3,0,1,1</x:String>
 </ResourceDictionary>

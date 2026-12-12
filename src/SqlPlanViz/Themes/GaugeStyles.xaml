@@ -6,12 +6,16 @@
 -->
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:themes="using:SqlPlanViz.Themes">
 
     <!-- ===================================================================================
          Buttons: 26px min height, 3x11 padding, r-2 corners. Secondary by default, one
          accent-filled primary per view, ghost in headers and toolbars.
          ================================================================================= -->
+
+    <!--  The panel role's starting scale (COMPONENTS.md "Motion": dialogs and the palette grow from 0.98).  -->
+    <x:Double x:Key="GaugePanelScaleFrom">0.98</x:Double>
 
     <Style x:Key="GaugeButtonBase" TargetType="Button">
         <Setter Property="Background" Value="{ThemeResource GaugeBg3Brush}" />
@@ -46,6 +50,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BackgroundSizing="{TemplateBinding BackgroundSizing}"
                         BorderBrush="{TemplateBinding BorderBrush}"
@@ -101,6 +106,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BackgroundSizing="{TemplateBinding BackgroundSizing}"
                         BorderBrush="{TemplateBinding BorderBrush}"
@@ -166,6 +172,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BackgroundSizing="{TemplateBinding BackgroundSizing}"
                         BorderBrush="{TemplateBinding BorderBrush}"
@@ -226,6 +233,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BackgroundSizing="{TemplateBinding BackgroundSizing}"
                         BorderBrush="{TemplateBinding BorderBrush}"
@@ -295,6 +303,7 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}"
@@ -497,6 +506,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="Transparent"
                         ColumnSpacing="6">
                         <Grid.ColumnDefinitions>
@@ -656,6 +666,7 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
@@ -694,10 +705,12 @@
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="Hover"
+                            themes:GaugeTransitions.Opacity="True"
                             Background="{ThemeResource GaugeBg3Brush}"
                             Opacity="0" />
                         <Border
                             x:Name="On"
+                            themes:GaugeTransitions.Opacity="True"
                             Background="{ThemeResource GaugeBg4Brush}"
                             Opacity="0" />
                         <ContentPresenter
@@ -735,6 +748,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
@@ -864,7 +878,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="HyperlinkButton">
-                    <Grid x:Name="Root" Background="{TemplateBinding Background}">
+                    <Grid x:Name="Root" themes:GaugeTransitions.Background="True" Background="{TemplateBinding Background}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
@@ -1096,6 +1110,7 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         CornerRadius="{TemplateBinding CornerRadius}">
                         <VisualStateManager.VisualStateGroups>
@@ -1133,11 +1148,13 @@
                         </VisualStateManager.VisualStateGroups>
                         <Border
                             x:Name="Hover"
+                            themes:GaugeTransitions.Opacity="True"
                             Background="{ThemeResource GaugeBg3Brush}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Opacity="0" />
                         <Border
                             x:Name="On"
+                            themes:GaugeTransitions.Opacity="True"
                             Background="{ThemeResource GaugeBg4Brush}"
                             CornerRadius="{TemplateBinding CornerRadius}"
                             Opacity="0" />
@@ -1178,7 +1195,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Grid x:Name="Root" Background="{TemplateBinding Background}">
+                    <Grid x:Name="Root" themes:GaugeTransitions.Background="True" Background="{TemplateBinding Background}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
@@ -1230,6 +1247,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid
                         x:Name="Root"
+                        themes:GaugeTransitions.Background="True"
                         Background="{TemplateBinding Background}"
                         CornerRadius="{TemplateBinding CornerRadius}">
                         <VisualStateManager.VisualStateGroups>
@@ -1286,7 +1304,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="Root" Background="{TemplateBinding Background}">
+                    <Grid x:Name="Root" themes:GaugeTransitions.Background="True" Background="{TemplateBinding Background}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
@@ -1360,8 +1378,14 @@
                             <VisualStateGroup x:Name="DialogShowingStates">
 
                                 <VisualStateGroup.Transitions>
+                                    <!--
+                                        Gauge panel motion (COMPONENTS.md "Motion", panel): out over
+                                        motion-fast with ease-exit, a fade; in over motion-base with
+                                        ease-enter, a fade and a grow from 0.98. The smoke layer is
+                                        LayoutRoot's background, so it fades with the panel. Under
+                                        reduced motion the host overrides these resources: a fast fade.
+                                    -->
                                     <VisualTransition To="DialogHidden">
-
                                         <Storyboard>
                                             <ObjectAnimationUsingKeyFrames Storyboard.TargetName="LayoutRoot" Storyboard.TargetProperty="Visibility">
                                                 <DiscreteObjectKeyFrame KeyTime="0:0:0" Value="Visible" />
@@ -1369,37 +1393,28 @@
                                             <ObjectAnimationUsingKeyFrames Storyboard.TargetName="LayoutRoot" Storyboard.TargetProperty="IsHitTestVisible">
                                                 <DiscreteObjectKeyFrame KeyTime="0:0:0" Value="False" />
                                             </ObjectAnimationUsingKeyFrames>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleX">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.05" />
-                                            </DoubleAnimationUsingKeyFrames>
-                                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleY">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlFastAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.05" />
-                                            </DoubleAnimationUsingKeyFrames>
                                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="LayoutRoot" Storyboard.TargetProperty="Opacity">
                                                 <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.0" />
-                                                <LinearDoubleKeyFrame KeyTime="{StaticResource ControlFasterAnimationDuration}" Value="0.0" />
+                                                <SplineDoubleKeyFrame KeyTime="{StaticResource GaugeMotionFastTime}" KeySpline="{StaticResource GaugeEaseExit}" Value="0.0" />
                                             </DoubleAnimationUsingKeyFrames>
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="DialogShowing">
-
                                         <Storyboard>
                                             <ObjectAnimationUsingKeyFrames Storyboard.TargetName="LayoutRoot" Storyboard.TargetProperty="Visibility">
                                                 <DiscreteObjectKeyFrame KeyTime="0:0:0" Value="Visible" />
                                             </ObjectAnimationUsingKeyFrames>
                                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleX">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.05" />
-                                                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.0" />
+                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="{StaticResource GaugePanelScaleFrom}" />
+                                                <SplineDoubleKeyFrame KeyTime="{StaticResource GaugeMotionBaseTime}" KeySpline="{StaticResource GaugeEaseEnter}" Value="1.0" />
                                             </DoubleAnimationUsingKeyFrames>
                                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="ScaleTransform" Storyboard.TargetProperty="ScaleY">
-                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="1.05" />
-                                                <SplineDoubleKeyFrame KeyTime="{StaticResource ControlNormalAnimationDuration}" KeySpline="{StaticResource ControlFastOutSlowInKeySpline}" Value="1.0" />
+                                                <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="{StaticResource GaugePanelScaleFrom}" />
+                                                <SplineDoubleKeyFrame KeyTime="{StaticResource GaugeMotionBaseTime}" KeySpline="{StaticResource GaugeEaseEnter}" Value="1.0" />
                                             </DoubleAnimationUsingKeyFrames>
                                             <DoubleAnimationUsingKeyFrames Storyboard.TargetName="LayoutRoot" Storyboard.TargetProperty="Opacity">
                                                 <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="0.0" />
-                                                <LinearDoubleKeyFrame KeyTime="{StaticResource ControlFasterAnimationDuration}" Value="1.0" />
+                                                <SplineDoubleKeyFrame KeyTime="{StaticResource GaugeMotionBaseTime}" KeySpline="{StaticResource GaugeEaseEnter}" Value="1.0" />
                                             </DoubleAnimationUsingKeyFrames>
                                         </Storyboard>
                                     </VisualTransition>
