@@ -1297,7 +1297,7 @@
                                                     </Button>
                                                 </Grid>
 
-                                                <!--  The diff: a − / + gutter, line numbers, crit-dim / ok-dim rows.  -->
+                                                <!--  The diff: line numbers and a − / + sign on a gutter fill, then the line, in the kit's diff-* roles.  -->
                                                 <Border
                                                     AutomationProperties.Name="{x:Bind DiffName}"
                                                     Background="{ThemeResource GaugeBg0Brush}"
@@ -1314,9 +1314,15 @@
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="diag:DiffLine">
                                                                     <Grid>
-                                                                        <Border Background="{ThemeResource GaugeCritDimBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
-                                                                        <Border Background="{ThemeResource GaugeOkDimBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
-                                                                        <Grid Padding="0,1,12,1" ColumnSpacing="6">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="62" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource GaugeDiffDelBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource GaugeDiffAddBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Background="{ThemeResource GaugeDiffDelGutterBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Background="{ThemeResource GaugeDiffAddGutterBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Grid Grid.ColumnSpan="2" Padding="0,1,12,1" ColumnSpacing="6">
                                                                             <Grid.ColumnDefinitions>
                                                                                 <ColumnDefinition Width="38" />
                                                                                 <ColumnDefinition Width="12" />
@@ -1324,20 +1330,29 @@
                                                                             </Grid.ColumnDefinitions>
                                                                             <TextBlock
                                                                                 HorizontalAlignment="Right"
-                                                                                FontFamily="{StaticResource GaugeMonoNoLigatures}"
-                                                                                FontSize="11.5"
-                                                                                Foreground="{ThemeResource GaugeFg2Brush}"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
+                                                                                FontSize="12"
+                                                                                Foreground="{ThemeResource GaugeFg3Brush}"
                                                                                 Text="{x:Bind NumberText}" />
                                                                             <TextBlock
                                                                                 Grid.Column="1"
-                                                                                FontFamily="{StaticResource GaugeMonoNoLigatures}"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
                                                                                 FontSize="12"
                                                                                 FontWeight="SemiBold"
-                                                                                Foreground="{ThemeResource GaugeFg0Brush}"
-                                                                                Text="{x:Bind Marker}" />
+                                                                                Foreground="{ThemeResource GaugeDiffDelSignBrush}"
+                                                                                Text="{x:Bind Marker}"
+                                                                                Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                            <TextBlock
+                                                                                Grid.Column="1"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
+                                                                                FontSize="12"
+                                                                                FontWeight="SemiBold"
+                                                                                Foreground="{ThemeResource GaugeDiffAddSignBrush}"
+                                                                                Text="{x:Bind Marker}"
+                                                                                Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
                                                                             <TextBlock
                                                                                 Grid.Column="2"
-                                                                                FontFamily="{StaticResource GaugeMonoNoLigatures}"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
                                                                                 FontSize="12"
                                                                                 Foreground="{ThemeResource GaugeFg0Brush}"
                                                                                 IsTextSelectionEnabled="True"
@@ -1620,7 +1635,7 @@
                         Background="{ThemeResource GaugeBg2Brush}"
                         BorderBrush="{ThemeResource GaugeLine2Brush}"
                         BorderThickness="1"
-                        CornerRadius="{StaticResource GaugeRDialog}">
+                        CornerRadius="{StaticResource GaugeR4}">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <ProgressRing
                                 Width="20"

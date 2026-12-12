@@ -174,14 +174,17 @@
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
                                 <VisualState x:Name="Normal" />
+                                <!--  The kit's accent-hover; components.css gives pressed no value of its own.  -->
                                 <VisualState x:Name="PointerOver">
                                     <VisualState.Setters>
-                                        <Setter Target="Sheen.Opacity" Value="0.10" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource GaugeAccentHoverBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource GaugeAccentHoverBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Pressed">
                                     <VisualState.Setters>
-                                        <Setter Target="Sheen.Opacity" Value="0.18" />
+                                        <Setter Target="Root.Background" Value="{ThemeResource GaugeAccentHoverBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource GaugeAccentHoverBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Disabled">
@@ -191,11 +194,66 @@
                                 </VisualState>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <!--  brightness(1.08) on hover: a faint white sheen over the accent.  -->
-                        <Border
-                            x:Name="Sheen"
-                            Background="White"
-                            Opacity="0" />
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            ContentTransitions="{TemplateBinding ContentTransitions}"
+                            FontWeight="{TemplateBinding FontWeight}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--  Danger (the kit's danger button): crit fill and border, crit-ink text, 600, crit-hover on hover.
+         The one destructive or high-risk confirmation in a view or dialog; its label is a written verb.  -->
+    <Style
+        x:Key="GaugeDangerButton"
+        BasedOn="{StaticResource GaugeButtonBase}"
+        TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource GaugeCritBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource GaugeCritBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeCritInkBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid
+                        x:Name="Root"
+                        Background="{TemplateBinding Background}"
+                        BackgroundSizing="{TemplateBinding BackgroundSizing}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <!--  The kit's crit-hover; components.css gives pressed no value of its own.  -->
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource GaugeCritHoverBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource GaugeCritHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="{ThemeResource GaugeCritHoverBrush}" />
+                                        <Setter Target="Root.BorderBrush" Value="{ThemeResource GaugeCritHoverBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Opacity" Value="0.45" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
                         <ContentPresenter
                             x:Name="ContentPresenter"
                             Padding="{TemplateBinding Padding}"
@@ -1204,7 +1262,7 @@
         <Setter Property="PrimaryButtonStyle" Value="{StaticResource GaugePrimaryButton}" />
         <Setter Property="SecondaryButtonStyle" Value="{StaticResource GaugeButton}" />
         <Setter Property="CloseButtonStyle" Value="{StaticResource GaugeButton}" />
-        <Setter Property="CornerRadius" Value="{StaticResource GaugeRDialog}" />
+        <Setter Property="CornerRadius" Value="{StaticResource GaugeR4}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentDialog">
@@ -1372,7 +1430,7 @@
                                 <Border.RenderTransform>
                                     <ScaleTransform x:Name="ScaleTransform" />
                                 </Border.RenderTransform>
-                                <Grid x:Name="DialogSpace" CornerRadius="{StaticResource GaugeRDialog}">
+                                <Grid x:Name="DialogSpace" CornerRadius="{StaticResource GaugeR4}">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />

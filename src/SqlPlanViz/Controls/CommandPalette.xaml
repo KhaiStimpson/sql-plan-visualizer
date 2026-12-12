@@ -24,7 +24,7 @@
             Background="{ThemeResource GaugeBg2Brush}"
             BorderBrush="{ThemeResource GaugeLine2Brush}"
             BorderThickness="1"
-            CornerRadius="{StaticResource GaugeRDialog}"
+            CornerRadius="{StaticResource GaugeR4}"
             Translation="0,0,32">
             <Border.Shadow>
                 <ThemeShadow />

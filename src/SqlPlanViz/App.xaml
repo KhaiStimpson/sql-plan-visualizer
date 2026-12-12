@@ -24,12 +24,14 @@
             <local:StringToVisibilityConverter x:Key="StringToVisibility" />
             <local:StringToDoubleConverter x:Key="StringToDouble" />
             <local:StringToBoolConverter x:Key="StringToBool" />
-            <local:RowIndexToAlternateBrushConverter x:Key="RowIndexToAlternateBrush" />
 
             <!--  Gauge type: 13px sans for controls, 12px mono for code (DESIGN.md).  -->
             <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI Variable, Segoe UI</FontFamily>
             <x:Double x:Key="ControlContentThemeFontSize">13</x:Double>
             <x:Double x:Key="ContentControlFontSize">13</x:Double>
+            <!--  Diffs show text the user will copy or run: ">=" must not be drawn as a ligature.
+                  A platform font fallback, not a kit token, so it has no Gauge prefix.  -->
+            <FontFamily x:Key="MonoNoLigaturesFont">Cascadia Mono, Consolas</FontFamily>
 
             <!--  A quiet bordered surface; Gauge prefers a pane header + rows over cards.  -->
             <Style x:Key="CardBorder" TargetType="Border">

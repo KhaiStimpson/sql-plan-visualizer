@@ -36,6 +36,9 @@ public sealed class SqlSyntaxTheme
     /// <summary>Fill behind the find overlay's current match — stronger than the others.</summary>
     public required Color FindMatchActiveFill { get; init; }
 
+    /// <summary>1px outline around the current match (find-current-edge).</summary>
+    public required Color FindMatchActiveEdge { get; init; }
+
     public required Color GutterBackground { get; init; }
 
     public required Color LineNumber { get; init; }
@@ -66,6 +69,8 @@ public sealed class SqlSyntaxTheme
 
     public required Color Punctuation { get; init; }
 
+    public required Color Label { get; init; }
+
     /// <summary>Squiggle under a compile error (Phase 4).</summary>
     public required Color Error { get; init; }
 
@@ -91,7 +96,7 @@ public sealed class SqlSyntaxTheme
         SqlTokenClass.Comment => Comment,
         SqlTokenClass.Operator => Operator,
         SqlTokenClass.Punctuation => Punctuation,
-        SqlTokenClass.Label => Function,
+        SqlTokenClass.Label => Label,
         _ => Foreground,
     };
 
@@ -103,12 +108,6 @@ public sealed class SqlSyntaxTheme
     /// <summary>Bracket match: an outline in line-ctl rather than a fill.</summary>
     public required Color BracketMatchOutline { get; init; }
 
-    /// <summary>
-    /// Gauge roles (docs/gauge-design-system-plan.md Phase 6): keywords in the accent,
-    /// identifiers fg-0, variables and parameters in code, numbers val-num, strings val-str,
-    /// comments fg-3 (drawn italic), operators fg-1, on a bg-0 surface with fg-3 line numbers.
-    /// Every value comes from <see cref="GaugeTokens"/>; never hand-copy hex here.
-    /// </summary>
     /// <summary>Under a Windows contrast theme the editor takes the system colours (PLATFORMS.md).</summary>
     public static SqlSyntaxTheme Current(bool isDark)
     {
@@ -135,6 +134,7 @@ public sealed class SqlSyntaxTheme
             BracketMatchOutline = text,
             FindMatchFill = highlight,
             FindMatchActiveFill = highlight,
+            FindMatchActiveEdge = text,
             ClauseFill = window,
             ClauseEdge = highlight,
             GutterBackground = window,
@@ -152,6 +152,7 @@ public sealed class SqlSyntaxTheme
             Comment = gray,
             Operator = text,
             Punctuation = text,
+            Label = text,
             Error = text,
             Improved = text,
             Regressed = text,
@@ -160,6 +161,13 @@ public sealed class SqlSyntaxTheme
         };
     }
 
+    /// <summary>
+    /// The kit's code colours (PLATFORMS.md "Code colours", SQL): keyword syn-keyword, data type
+    /// syn-type, function syn-method, identifier syn-text, variable syn-variable, string
+    /// syn-string, number syn-number, comment syn-comment (drawn italic), operator syn-operator,
+    /// punctuation syn-punct; find matches in find-*. On a bg-0 surface with fg-3 line numbers.
+    /// Every value comes from <see cref="GaugeTokens"/>; never hand-copy hex here.
+    /// </summary>
     public static SqlSyntaxTheme For(bool isDark)
     {
         var t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
@@ -173,25 +181,27 @@ public sealed class SqlSyntaxTheme
             CurrentLineFill = Colors.Transparent,
             BracketMatchFill = Colors.Transparent,
             BracketMatchOutline = t.LineCtl,
-            FindMatchFill = t.WarnDim,
-            FindMatchActiveFill = t.AccentDim,
+            FindMatchFill = t.FindMatch,
+            FindMatchActiveFill = t.FindCurrent,
+            FindMatchActiveEdge = t.FindCurrentEdge,
             ClauseFill = t.AccentDim,
             ClauseEdge = t.Accent,
             GutterBackground = t.Bg0,
             LineNumber = t.Fg3,
             LineNumberActive = t.Fg2,
             Divider = t.Bg0,
-            Keyword = t.Accent,
-            DataType = t.Accent,
-            Function = t.Accent,
-            Identifier = t.Fg0,
-            QuotedIdentifier = t.Fg0,
-            Variable = t.Code,
-            StringLiteral = t.ValStr,
-            NumberLiteral = t.ValNum,
-            Comment = t.Fg3,
-            Operator = t.Fg1,
-            Punctuation = t.Fg1,
+            Keyword = t.SynKeyword,
+            DataType = t.SynType,
+            Function = t.SynMethod,
+            Identifier = t.SynText,
+            QuotedIdentifier = t.SynText,
+            Variable = t.SynVariable,
+            StringLiteral = t.SynString,
+            NumberLiteral = t.SynNumber,
+            Comment = t.SynComment,
+            Operator = t.SynOperator,
+            Punctuation = t.SynPunct,
+            Label = t.SynLabel,
             Error = t.Crit,
             Improved = t.Ok,
             Regressed = t.Crit,

@@ -25,9 +25,12 @@ public sealed class GaugeTokenSet
     public required Color Accent { get; init; }
     public required Color AccentDim { get; init; }
     public required Color AccentInk { get; init; }
+    public required Color AccentHover { get; init; }
     public required Color Sel { get; init; }
     public required Color Crit { get; init; }
     public required Color CritDim { get; init; }
+    public required Color CritInk { get; init; }
+    public required Color CritHover { get; init; }
     public required Color Warn { get; init; }
     public required Color WarnDim { get; init; }
     public required Color Info { get; init; }
@@ -51,6 +54,54 @@ public sealed class GaugeTokenSet
     public required Color Tm7 { get; init; }
     public required Color Tm8 { get; init; }
     public required Color Tm9 { get; init; }
+    public required Color DiffAdd { get; init; }
+    public required Color DiffAddGutter { get; init; }
+    public required Color DiffAddWord { get; init; }
+    public required Color DiffAddSign { get; init; }
+    public required Color DiffDel { get; init; }
+    public required Color DiffDelGutter { get; init; }
+    public required Color DiffDelWord { get; init; }
+    public required Color DiffDelSign { get; init; }
+    public required Color DiffChangeWord { get; init; }
+    public required Color DiffChangeSign { get; init; }
+    public required Color DiffHunk { get; init; }
+    public required Color DiffHunkFg { get; init; }
+    public required Color DiffFocus { get; init; }
+    public required Color DiffFocusEdge { get; init; }
+    public required Color FindMatch { get; init; }
+    public required Color FindCurrent { get; init; }
+    public required Color FindCurrentEdge { get; init; }
+    public required Color FindOccurrence { get; init; }
+    public required Color FindOccurrenceEdge { get; init; }
+    public required Color FindOccurrenceMark { get; init; }
+    public required Color FindRulerThumb { get; init; }
+    public required Color FindRulerThumbEdge { get; init; }
+    public required Color SynText { get; init; }
+    public required Color SynKeyword { get; init; }
+    public required Color SynControl { get; init; }
+    public required Color SynType { get; init; }
+    public required Color SynStruct { get; init; }
+    public required Color SynInterface { get; init; }
+    public required Color SynEnum { get; init; }
+    public required Color SynTypeParam { get; init; }
+    public required Color SynMethod { get; init; }
+    public required Color SynProperty { get; init; }
+    public required Color SynField { get; init; }
+    public required Color SynConstant { get; init; }
+    public required Color SynEnumMember { get; init; }
+    public required Color SynEvent { get; init; }
+    public required Color SynLocal { get; init; }
+    public required Color SynParam { get; init; }
+    public required Color SynVariable { get; init; }
+    public required Color SynNamespace { get; init; }
+    public required Color SynString { get; init; }
+    public required Color SynNumber { get; init; }
+    public required Color SynComment { get; init; }
+    public required Color SynDocTag { get; init; }
+    public required Color SynExcluded { get; init; }
+    public required Color SynLabel { get; init; }
+    public required Color SynOperator { get; init; }
+    public required Color SynPunct { get; init; }
     public required Color Shadow { get; init; }
     public required Color Scrim { get; init; }
 }
@@ -59,24 +110,27 @@ public static class GaugeTokens
 {
     public static readonly GaugeTokenSet Dark = new()
     {
-        Bg0 = Color.FromArgb(0xFF, 0x1E, 0x1E, 0x1E),
-        Bg1 = Color.FromArgb(0xFF, 0x25, 0x25, 0x25),
-        Bg2 = Color.FromArgb(0xFF, 0x2B, 0x2B, 0x2B),
-        Bg3 = Color.FromArgb(0xFF, 0x33, 0x33, 0x33),
+        Bg0 = Color.FromArgb(0xFF, 0x18, 0x18, 0x18),
+        Bg1 = Color.FromArgb(0xFF, 0x22, 0x22, 0x22),
+        Bg2 = Color.FromArgb(0xFF, 0x2C, 0x2C, 0x2C),
+        Bg3 = Color.FromArgb(0xFF, 0x36, 0x36, 0x36),
         Bg4 = Color.FromArgb(0xFF, 0x44, 0x44, 0x44),
-        Line = Color.FromArgb(0xFF, 0x3C, 0x3C, 0x3C),
-        Line2 = Color.FromArgb(0xFF, 0x55, 0x55, 0x55),
+        Line = Color.FromArgb(0xFF, 0x45, 0x45, 0x45),
+        Line2 = Color.FromArgb(0xFF, 0x5A, 0x5A, 0x5A),
         LineCtl = Color.FromArgb(0xFF, 0x76, 0x76, 0x76),
         Fg0 = Color.FromArgb(0xFF, 0xF2, 0xF2, 0xF2),
-        Fg1 = Color.FromArgb(0xFF, 0xDC, 0xDC, 0xDC),
-        Fg2 = Color.FromArgb(0xFF, 0xC4, 0xC4, 0xC4),
-        Fg3 = Color.FromArgb(0xFF, 0x9E, 0x9E, 0x9E),
+        Fg1 = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        Fg2 = Color.FromArgb(0xFF, 0xB4, 0xB4, 0xB4),
+        Fg3 = Color.FromArgb(0xFF, 0x94, 0x94, 0x94),
         Accent = Color.FromArgb(0xFF, 0x7C, 0xC0, 0xFF),
         AccentDim = Color.FromArgb(0x22, 0x7C, 0xC0, 0xFF),
         AccentInk = Color.FromArgb(0xFF, 0x06, 0x26, 0x3F),
-        Sel = Color.FromArgb(0xFF, 0x0A, 0x4A, 0x78),
+        AccentHover = Color.FromArgb(0xFF, 0x86, 0xCF, 0xFF),
+        Sel = Color.FromArgb(0xFF, 0x17, 0x34, 0x4F),
         Crit = Color.FromArgb(0xFF, 0xFF, 0x7B, 0x72),
         CritDim = Color.FromArgb(0x1F, 0xFF, 0x7B, 0x72),
+        CritInk = Color.FromArgb(0xFF, 0x3D, 0x0B, 0x07),
+        CritHover = Color.FromArgb(0xFF, 0xFF, 0x85, 0x7B),
         Warn = Color.FromArgb(0xFF, 0xE9, 0xB4, 0x4C),
         WarnDim = Color.FromArgb(0x1F, 0xE9, 0xB4, 0x4C),
         Info = Color.FromArgb(0xFF, 0x7C, 0xC0, 0xFF),
@@ -100,6 +154,54 @@ public static class GaugeTokens
         Tm7 = Color.FromArgb(0xFF, 0x33, 0x36, 0x3A),
         Tm8 = Color.FromArgb(0xFF, 0x32, 0x34, 0x37),
         Tm9 = Color.FromArgb(0xFF, 0x31, 0x33, 0x35),
+        DiffAdd = Color.FromArgb(0xFF, 0x28, 0x34, 0x2D),
+        DiffAddGutter = Color.FromArgb(0xFF, 0x2B, 0x39, 0x31),
+        DiffAddWord = Color.FromArgb(0xFF, 0x1F, 0x4D, 0x2B),
+        DiffAddSign = Color.FromArgb(0xFF, 0x6F, 0xCF, 0x97),
+        DiffDel = Color.FromArgb(0xFF, 0x40, 0x2C, 0x2B),
+        DiffDelGutter = Color.FromArgb(0xFF, 0x48, 0x2F, 0x2E),
+        DiffDelWord = Color.FromArgb(0xFF, 0x64, 0x22, 0x1F),
+        DiffDelSign = Color.FromArgb(0xFF, 0xFF, 0x7B, 0x72),
+        DiffChangeWord = Color.FromArgb(0xFF, 0x1F, 0x3E, 0x5C),
+        DiffChangeSign = Color.FromArgb(0xFF, 0x7C, 0xC0, 0xFF),
+        DiffHunk = Color.FromArgb(0xFF, 0x2C, 0x2C, 0x2C),
+        DiffHunkFg = Color.FromArgb(0xFF, 0x94, 0x94, 0x94),
+        DiffFocus = Color.FromArgb(0xFF, 0x2D, 0x37, 0x41),
+        DiffFocusEdge = Color.FromArgb(0xFF, 0x7C, 0xC0, 0xFF),
+        FindMatch = Color.FromArgb(0x24, 0xE9, 0xB4, 0x4C),
+        FindCurrent = Color.FromArgb(0x38, 0xE9, 0xB4, 0x4C),
+        FindCurrentEdge = Color.FromArgb(0xFF, 0xE9, 0xB4, 0x4C),
+        FindOccurrence = Color.FromArgb(0x26, 0xF2, 0xF2, 0xF2),
+        FindOccurrenceEdge = Color.FromArgb(0x8C, 0xF2, 0xF2, 0xF2),
+        FindOccurrenceMark = Color.FromArgb(0xFF, 0xB4, 0xB4, 0xB4),
+        FindRulerThumb = Color.FromArgb(0x1F, 0xF2, 0xF2, 0xF2),
+        FindRulerThumbEdge = Color.FromArgb(0x55, 0xF2, 0xF2, 0xF2),
+        SynText = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynKeyword = Color.FromArgb(0xFF, 0x86, 0xB6, 0xE2),
+        SynControl = Color.FromArgb(0xFF, 0xD8, 0xA0, 0xDF),
+        SynType = Color.FromArgb(0xFF, 0x4E, 0xC9, 0xB0),
+        SynStruct = Color.FromArgb(0xFF, 0x86, 0xC6, 0x91),
+        SynInterface = Color.FromArgb(0xFF, 0xB8, 0xD7, 0xA3),
+        SynEnum = Color.FromArgb(0xFF, 0xB8, 0xD7, 0xA3),
+        SynTypeParam = Color.FromArgb(0xFF, 0xB8, 0xD7, 0xA3),
+        SynMethod = Color.FromArgb(0xFF, 0xDC, 0xDC, 0xAA),
+        SynProperty = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynField = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynConstant = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynEnumMember = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynEvent = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynLocal = Color.FromArgb(0xFF, 0x9C, 0xDC, 0xFE),
+        SynParam = Color.FromArgb(0xFF, 0x9C, 0xDC, 0xFE),
+        SynVariable = Color.FromArgb(0xFF, 0x9C, 0xDC, 0xFE),
+        SynNamespace = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynString = Color.FromArgb(0xFF, 0xD9, 0xA6, 0x91),
+        SynNumber = Color.FromArgb(0xFF, 0xB5, 0xCE, 0xA8),
+        SynComment = Color.FromArgb(0xFF, 0xB4, 0xB4, 0xB4),
+        SynDocTag = Color.FromArgb(0xFF, 0xB4, 0xB4, 0xB4),
+        SynExcluded = Color.FromArgb(0xFF, 0xB4, 0xB4, 0xB4),
+        SynLabel = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynOperator = Color.FromArgb(0xFF, 0xD0, 0xD0, 0xD0),
+        SynPunct = Color.FromArgb(0xFF, 0xB4, 0xB4, 0xB4),
         Shadow = Color.FromArgb(0x88, 0x00, 0x00, 0x00),
         Scrim = Color.FromArgb(0x99, 0x05, 0x07, 0x09),
     };
@@ -107,23 +209,26 @@ public static class GaugeTokens
     public static readonly GaugeTokenSet Light = new()
     {
         Bg0 = Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF),
-        Bg1 = Color.FromArgb(0xFF, 0xFA, 0xFA, 0xFA),
-        Bg2 = Color.FromArgb(0xFF, 0xF3, 0xF3, 0xF3),
+        Bg1 = Color.FromArgb(0xFF, 0xF6, 0xF6, 0xF7),
+        Bg2 = Color.FromArgb(0xFF, 0xEC, 0xEC, 0xEE),
         Bg3 = Color.FromArgb(0xFF, 0xE8, 0xE8, 0xE8),
         Bg4 = Color.FromArgb(0xFF, 0xDC, 0xDC, 0xDC),
-        Line = Color.FromArgb(0xFF, 0xE1, 0xE1, 0xE1),
-        Line2 = Color.FromArgb(0xFF, 0xC6, 0xC6, 0xC6),
+        Line = Color.FromArgb(0xFF, 0xD4, 0xD4, 0xD8),
+        Line2 = Color.FromArgb(0xFF, 0xBD, 0xBD, 0xC2),
         LineCtl = Color.FromArgb(0xFF, 0x85, 0x85, 0x85),
         Fg0 = Color.FromArgb(0xFF, 0x1B, 0x1B, 0x1B),
         Fg1 = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
         Fg2 = Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D),
-        Fg3 = Color.FromArgb(0xFF, 0x6B, 0x6B, 0x6B),
+        Fg3 = Color.FromArgb(0xFF, 0x66, 0x66, 0x66),
         Accent = Color.FromArgb(0xFF, 0x0A, 0x64, 0xC8),
         AccentDim = Color.FromArgb(0x1A, 0x0A, 0x64, 0xC8),
         AccentInk = Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF),
+        AccentHover = Color.FromArgb(0xFF, 0x0B, 0x6C, 0xD8),
         Sel = Color.FromArgb(0xFF, 0xD6, 0xE6, 0xF8),
         Crit = Color.FromArgb(0xFF, 0xB4, 0x23, 0x18),
         CritDim = Color.FromArgb(0x14, 0xB4, 0x23, 0x18),
+        CritInk = Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF),
+        CritHover = Color.FromArgb(0xFF, 0xC2, 0x26, 0x1A),
         Warn = Color.FromArgb(0xFF, 0x8A, 0x57, 0x00),
         WarnDim = Color.FromArgb(0x14, 0x8A, 0x57, 0x00),
         Info = Color.FromArgb(0xFF, 0x0A, 0x64, 0xC8),
@@ -147,6 +252,54 @@ public static class GaugeTokens
         Tm7 = Color.FromArgb(0xFF, 0xDF, 0xE1, 0xE4),
         Tm8 = Color.FromArgb(0xFF, 0xE2, 0xE3, 0xE6),
         Tm9 = Color.FromArgb(0xFF, 0xE4, 0xE5, 0xE7),
+        DiffAdd = Color.FromArgb(0xFF, 0xEB, 0xF3, 0xED),
+        DiffAddGutter = Color.FromArgb(0xFF, 0xE4, 0xEF, 0xE7),
+        DiffAddWord = Color.FromArgb(0xFF, 0xC9, 0xE7, 0xD1),
+        DiffAddSign = Color.FromArgb(0xFF, 0x1D, 0x7A, 0x3A),
+        DiffDel = Color.FromArgb(0xFF, 0xFA, 0xF0, 0xEF),
+        DiffDelGutter = Color.FromArgb(0xFF, 0xF8, 0xE9, 0xE8),
+        DiffDelWord = Color.FromArgb(0xFF, 0xF6, 0xD3, 0xCF),
+        DiffDelSign = Color.FromArgb(0xFF, 0xB4, 0x23, 0x18),
+        DiffChangeWord = Color.FromArgb(0xFF, 0xC9, 0xDD, 0xF4),
+        DiffChangeSign = Color.FromArgb(0xFF, 0x0A, 0x64, 0xC8),
+        DiffHunk = Color.FromArgb(0xFF, 0xEC, 0xEC, 0xEE),
+        DiffHunkFg = Color.FromArgb(0xFF, 0x66, 0x66, 0x66),
+        DiffFocus = Color.FromArgb(0xFF, 0xE3, 0xED, 0xF9),
+        DiffFocusEdge = Color.FromArgb(0xFF, 0x0A, 0x64, 0xC8),
+        FindMatch = Color.FromArgb(0x33, 0xE9, 0xB4, 0x4C),
+        FindCurrent = Color.FromArgb(0x66, 0xE9, 0xB4, 0x4C),
+        FindCurrentEdge = Color.FromArgb(0xFF, 0x8A, 0x57, 0x00),
+        FindOccurrence = Color.FromArgb(0x1F, 0x6B, 0x6B, 0x6B),
+        FindOccurrenceEdge = Color.FromArgb(0x99, 0x6B, 0x6B, 0x6B),
+        FindOccurrenceMark = Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D),
+        FindRulerThumb = Color.FromArgb(0x1C, 0x1B, 0x1B, 0x1B),
+        FindRulerThumbEdge = Color.FromArgb(0x52, 0x1B, 0x1B, 0x1B),
+        SynText = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynKeyword = Color.FromArgb(0xFF, 0x00, 0x00, 0xFF),
+        SynControl = Color.FromArgb(0xFF, 0x8F, 0x08, 0xC4),
+        SynType = Color.FromArgb(0xFF, 0x1E, 0x69, 0x7B),
+        SynStruct = Color.FromArgb(0xFF, 0x1E, 0x69, 0x7B),
+        SynInterface = Color.FromArgb(0xFF, 0x1E, 0x69, 0x7B),
+        SynEnum = Color.FromArgb(0xFF, 0x1E, 0x69, 0x7B),
+        SynTypeParam = Color.FromArgb(0xFF, 0x1E, 0x69, 0x7B),
+        SynMethod = Color.FromArgb(0xFF, 0x74, 0x53, 0x1F),
+        SynProperty = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynField = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynConstant = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynEnumMember = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynEvent = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynLocal = Color.FromArgb(0xFF, 0x1F, 0x37, 0x7F),
+        SynParam = Color.FromArgb(0xFF, 0x1F, 0x37, 0x7F),
+        SynVariable = Color.FromArgb(0xFF, 0x1F, 0x37, 0x7F),
+        SynNamespace = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynString = Color.FromArgb(0xFF, 0xA3, 0x15, 0x15),
+        SynNumber = Color.FromArgb(0xFF, 0x06, 0x6A, 0x47),
+        SynComment = Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D),
+        SynDocTag = Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D),
+        SynExcluded = Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D),
+        SynLabel = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynOperator = Color.FromArgb(0xFF, 0x2F, 0x2F, 0x2F),
+        SynPunct = Color.FromArgb(0xFF, 0x4D, 0x4D, 0x4D),
         Shadow = Color.FromArgb(0x26, 0x00, 0x00, 0x00),
         Scrim = Color.FromArgb(0x40, 0x00, 0x00, 0x00),
     };

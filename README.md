@@ -117,6 +117,26 @@ dotnet publish src/SqlPlanViz -c Release -o dist
 
 Run `dist/SqlPlanViz.exe` on the target machine. The publish folder includes the Windows App SDK runtime, so an installer is not required.
 
+## Gauge check
+
+The app's look comes from the Gauge design kit, vendored unmodified in `docs/design/gauge/` at
+the commit named in `docs/design/gauge/GAUGE_COMMIT`. The XAML and Win2D colour, radius and
+motion values are generated from its `tokens.json`; never edit `GaugeTheme.xaml`,
+`GaugeTokens.cs` or `GaugeMotion.cs` by hand.
+
+```powershell
+python tools/gauge/generate_tokens.py                          # regenerate after a kit update
+pwsh tools/gauge/gauge-check.ps1 -KitPath ..\gauge-design-kit   # drift, contrast, literal colours, unknown tokens, old names
+```
+
+The check fails on a vendored file that differs from the pinned kit commit, generated output that
+is out of date, a contrast pairing below WCAG 2.2 AA, a literal colour in app XAML or C#, a Gauge
+resource the kit doesn't define, or a retired product name. It also warns about font sizes off
+the kit's scale. CI runs it with `-SkipKitDrift`, because the kit repository is private.
+
+To update Gauge: copy the kit files at the new commit into `docs/design/gauge/`, write the commit
+to `GAUGE_COMMIT`, regenerate, run the check, and fix whatever it reports.
+
 ## Technology
 
 SQL Plan Visualizer is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
