@@ -81,8 +81,18 @@ function Start-PlanLens {
         [int] $Width = 1440,
         [int] $Height = 960,
         [hashtable] $Environment = @{},
-        [int] $SettleMs = 3500
+        [int] $SettleMs = 3500,
+        # A fresh settings folder (PLANLENS_DATA_DIR) with this theme, so the user's own
+        # settings are never read or written.
+        [ValidateSet('', 'System', 'Light', 'Dark')] [string] $Theme = '',
+        [string] $ReducedMotion = 'Off'
     )
+    if ($Theme) {
+        $data = Join-Path ([System.IO.Path]::GetTempPath()) ("planlens-shots-" + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Force $data | Out-Null
+        "{ `"Theme`": `"$Theme`", `"ReducedMotion`": `"$ReducedMotion`", `"InspectorWidth`": 360 }" | Set-Content (Join-Path $data 'settings.json')
+        $Environment['PLANLENS_DATA_DIR'] = $data
+    }
     $psi = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path $Exe).Path, $Arguments)
     $psi.UseShellExecute = $false
     $psi.WorkingDirectory = (Get-Location).Path

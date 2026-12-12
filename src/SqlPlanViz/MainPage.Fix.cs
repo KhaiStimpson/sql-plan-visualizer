@@ -322,7 +322,6 @@ public sealed partial class MainPage
             return;
         }
 
-        commands.Add(new("Fix", "Show Fix view", () => SetViewMode(ViewMode.Fix)));
         if (ViewModel.Fix.CanApply)
         {
             commands.Add(new("Fix", "Apply suggested fix", () => _ = ApplyFixAsync(includeDatabaseChanges: true)));

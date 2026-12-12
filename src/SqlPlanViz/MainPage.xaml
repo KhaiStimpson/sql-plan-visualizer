@@ -418,6 +418,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Spacing="2">
                         <TextBlock Style="{StaticResource GaugeNavGroupLabel}" Text="View" />
@@ -614,6 +615,40 @@
                             </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
+
+                    <!--  The gear sits at the foot of the rail and opens Settings (Std §3).  -->
+                    <StackPanel Grid.Row="4">
+                        <Border
+                            Height="1"
+                            Margin="2,5"
+                            Background="{ThemeResource GaugeLineBrush}" />
+                        <RadioButton
+                            x:Name="RailSettings"
+                            AutomationProperties.AutomationId="RailSettings"
+                            AutomationProperties.Name="Settings"
+                            Checked="OnRailItemChecked"
+                            GroupName="ViewRail"
+                            Style="{StaticResource GaugeNavItem}"
+                            Tag="Settings"
+                            ToolTipService.ToolTip="Settings (Ctrl+,  ·  G, S)">
+                            <Grid ColumnSpacing="9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon
+                                    VerticalAlignment="Center"
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="15"
+                                    Glyph="&#xE713;" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="Settings"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </RadioButton>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -1864,6 +1899,7 @@
 
             <!--  Inspector  -->
             <Border
+                x:Name="InspectorPane"
                 Grid.Column="2"
                 Background="{ThemeResource GaugeBg1Brush}"
                 BorderBrush="{ThemeResource GaugeLineBrush}"
@@ -3274,17 +3310,27 @@
                     </Grid>
                 </Grid>
             </Border>
+
+            <!--  Settings and About replace the centre and the inspector; the rail stays.  -->
+            <Grid
+                x:Name="FullViewHost"
+                Grid.Column="1"
+                Grid.ColumnSpan="2"
+                Background="{ThemeResource GaugeBg0Brush}"
+                Visibility="Collapsed">
+                <views:SettingsView x:Name="SettingsPane" Visibility="Collapsed" />
+                <views:AboutView x:Name="AboutPane" Visibility="Collapsed" />
+            </Grid>
         </Grid>
 
         <!--
-            Status bar (24px, bg-2, 11.5px fg-2): counts on the left; the canvas hint and the
-            theme control on the right.
+            Status bar (24px, bg-2, 11.5px fg-2): counts on the left, the canvas hint on the
+            right. The theme is changed only in Settings.
         -->
         <Border Grid.Row="3" Style="{StaticResource GaugeStatusBar}">
             <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <ItemsControl
@@ -3307,23 +3353,6 @@
                     Style="{StaticResource GaugeStatusText}"
                     Text="Scroll to zoom · drag to pan · double-click an operator to collapse it"
                     TextTrimming="CharacterEllipsis" />
-                <StackPanel
-                    Grid.Column="2"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <TextBlock Style="{StaticResource GaugeStatusText}" Text="Theme" />
-                    <ComboBox
-                        x:Name="ThemePicker"
-                        MinWidth="66"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="Theme"
-                        SelectionChanged="OnThemeChanged"
-                        Style="{StaticResource GaugeCompactComboBox}">
-                        <ComboBoxItem Content="System" />
-                        <ComboBoxItem Content="Light" />
-                        <ComboBoxItem Content="Dark" />
-                    </ComboBox>
-                </StackPanel>
             </Grid>
         </Border>
 

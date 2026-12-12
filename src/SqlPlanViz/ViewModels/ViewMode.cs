@@ -20,4 +20,13 @@ public enum ViewMode
     /// SQL. First in the rail, and where a plan with findings opens.
     /// </summary>
     Fix,
+
+    /// <summary>The per-operator delta between the two plans being compared.</summary>
+    Compare,
+
+    /// <summary>Settings: replaces the centre and the inspector (Sagaro app standard §5).</summary>
+    Settings,
+
+    /// <summary>About Sagaro PlanLens, reached from Settings and the palette.</summary>
+    About,
 }

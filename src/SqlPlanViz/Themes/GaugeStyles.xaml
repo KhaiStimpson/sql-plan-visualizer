@@ -960,6 +960,25 @@
         <Setter Property="LineHeight" Value="18" />
     </Style>
 
+    <!--  Settings: a 13px 600 section heading, then rows separated by line rules.  -->
+    <Style x:Key="GaugeSettingsSection" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg0Brush}" />
+        <Setter Property="Margin" Value="0,22,0,6" />
+    </Style>
+    <Style x:Key="GaugeSettingsRow" TargetType="Grid">
+        <Setter Property="Padding" Value="0,10" />
+        <Setter Property="BorderBrush" Value="{ThemeResource GaugeLineBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="ColumnSpacing" Value="14" />
+    </Style>
+    <Style x:Key="GaugeSettingsHint" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
     <!--  Status bar: 24px min, bg-2, line top border, 11.5px fg-2, 16px gaps.  -->
     <Style x:Key="GaugeStatusBar" TargetType="Border">
         <Setter Property="MinHeight" Value="24" />

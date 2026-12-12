@@ -37,8 +37,8 @@ public sealed partial class MainPage : Page
         Canvas.SearchRequested += OnSearchRequested;
         SetUpEditor();
         SetViewMode(ViewMode.Tree);
-        ThemePicker.SelectedIndex = (int)ThemeService.Preference;
         UpdateMetricAvailability();
+        SetUpSettingsViews();
 
         // Code-built text (the narrative) and data-bound row brushes take literal Gauge
         // colours, so they are re-evaluated when the theme changes.
@@ -138,6 +138,15 @@ public sealed partial class MainPage : Page
             TogglePalette();
         };
         KeyboardAccelerators.Add(palette);
+
+        // Ctrl+, opens Settings from anywhere, including the SQL editor (Std §10).
+        var settings = new KeyboardAccelerator { Key = (VirtualKey)188, Modifiers = VirtualKeyModifiers.Control };
+        settings.Invoked += (_, args) =>
+        {
+            args.Handled = true;
+            OpenSettings();
+        };
+        KeyboardAccelerators.Add(settings);
 
         // Shift+Alt+F formats from anywhere in the page, matching the toolbar button.
         var format = new KeyboardAccelerator { Key = VirtualKey.F, Modifiers = VirtualKeyModifiers.Shift | VirtualKeyModifiers.Menu };
@@ -938,6 +947,12 @@ public sealed partial class MainPage : Page
     /// </summary>
     private void SetViewMode(ViewMode mode)
     {
+        // Esc and the rail leave Settings and About for the view the user came from.
+        if (mode is not (ViewMode.Settings or ViewMode.About))
+        {
+            _workingView = mode;
+        }
+
         ViewModel.ViewMode = mode;
 
         // The rail's current item follows the view however it was reached.
@@ -949,6 +964,7 @@ public sealed partial class MainPage : Page
             RailRanked.IsChecked = mode == ViewMode.Ranked;
             RailHistory.IsChecked = mode == ViewMode.History;
             RailLibrary.IsChecked = mode == ViewMode.Library;
+            RailSettings.IsChecked = mode is ViewMode.Settings or ViewMode.About;
             TreeModeRadio.IsChecked = !_flameMode;
             FlameModeRadio.IsChecked = _flameMode;
         }
@@ -968,6 +984,18 @@ public sealed partial class MainPage : Page
         // Weigh by, Blame, Detail and Tree/Flame only mean something on the canvas (calm).
         CanvasControls.Visibility = tree ? Visibility.Visible : Visibility.Collapsed;
 
+        // Settings and About replace the working area and the inspector; the rail stays.
+        var full = mode is ViewMode.Settings or ViewMode.About;
+        FullViewHost.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPane.Visibility = mode == ViewMode.Settings ? Visibility.Visible : Visibility.Collapsed;
+        AboutPane.Visibility = mode == ViewMode.About ? Visibility.Visible : Visibility.Collapsed;
+        LeftContent.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        InspectorPane.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        if (mode == ViewMode.Settings)
+        {
+            SettingsPane.Refresh(ConnectionProfiles.ToList());
+        }
+
         if (mode == ViewMode.History)
         {
             _ = ViewModel.LoadQueryStoreAsync();
@@ -976,11 +1004,98 @@ public sealed partial class MainPage : Page
 
     private bool _syncingRail;
 
+    /// <summary>The last view that wasn't Settings or About: where Esc goes back to.</summary>
+    private ViewMode _workingView = ViewMode.Tree;
+
+    private void SetUpSettingsViews()
+    {
+        SettingsPane.ConnectRequested += (_, profile) =>
+        {
+            ConnectProfile(profile);
+            SetViewMode(_workingView);
+        };
+        SettingsPane.RemoveRequested += async (_, profile) => await RemoveProfileAsync(profile);
+        SettingsPane.AboutRequested += (_, _) => SetViewMode(ViewMode.About);
+
+        // Esc leaves Settings or About for the previous view. Handled at the page so it works
+        // wherever focus is inside them; the palette and dialogs handle their own Esc first.
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Escape && ViewModel.ViewMode is ViewMode.Settings or ViewMode.About && !Palette.IsOpen)
+            {
+                e.Handled = true;
+                LeaveSettings();
+            }
+        };
+    }
+
+    /// <summary>Opens Settings: rail gear, Ctrl+, , G S and the palette's "Open settings".</summary>
+    private void OpenSettings()
+    {
+        SetViewMode(ViewMode.Settings);
+        DispatcherQueue.TryEnqueue(() => SettingsPane.FocusFirst());
+    }
+
+    private void OpenAbout() => SetViewMode(ViewMode.About);
+
+    private void LeaveSettings()
+    {
+        SetViewMode(ViewModel.ViewMode == ViewMode.About ? ViewMode.Settings : _workingView);
+        if (ViewModel.ViewMode != ViewMode.Settings)
+        {
+            RailItemFor(_workingView)?.Focus(FocusState.Keyboard);
+        }
+    }
+
+    private RadioButton? RailItemFor(ViewMode mode) => mode switch
+    {
+        ViewMode.Fix => RailFix,
+        ViewMode.Tree => RailTree,
+        ViewMode.Ranked => RailRanked,
+        ViewMode.History => RailHistory,
+        ViewMode.Library => RailLibrary,
+        ViewMode.Settings or ViewMode.About => RailSettings,
+        _ => null,
+    };
+
+    /// <summary>Removing a saved profile is destructive, so it is confirmed; Cancel is the default.</summary>
+    private async Task RemoveProfileAsync(ConnectionProfile profile)
+    {
+        var dialog = CreateDialog(
+            $"Remove \u201c{profile.Name}\u201d?",
+            "The profile and any password saved with it are deleted. This doesn't change the server.",
+            null);
+        dialog.PrimaryButtonText = "Remove profile";
+        dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
+        dialog.CloseButtonText = "Cancel";
+        dialog.DefaultButton = ContentDialogButton.Close;
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        if (profile.PasswordIsVaulted)
+        {
+            _profilePasswords.Remove(profile.Server, profile.UserId);
+        }
+
+        _profileStore.Delete(profile.Name);
+        RefreshConnectionProfiles();
+        SettingsPane.Refresh(ConnectionProfiles.ToList());
+    }
+
     private void OnRailItemChecked(object sender, RoutedEventArgs e)
     {
         if (!_syncingRail && sender is RadioButton { Tag: string tag } && Enum.TryParse<ViewMode>(tag, out var mode))
         {
-            SetViewMode(mode);
+            if (mode == ViewMode.Settings)
+            {
+                OpenSettings();
+            }
+            else
+            {
+                SetViewMode(mode);
+            }
         }
     }
 
@@ -1267,14 +1382,6 @@ public sealed partial class MainPage : Page
 
     #endregion
 
-    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ThemePicker is { SelectedIndex: >= 0 } picker)
-        {
-            ThemeService.SetPreference((ThemePreference)picker.SelectedIndex);
-        }
-    }
-
     /// <summary>Renders the structured narrative: entity links, bold metrics, mono object names.</summary>
     private void RenderNarrative()
     {
@@ -1394,8 +1501,9 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>
-    /// Everything the palette can reach, grouped as Plan / Connection / View / Operators. Only
-    /// commands that can run right now are listed, so nothing in the palette is a dead end.
+    /// Everything the palette can reach, grouped as Plan / Fix / Connection / Go to / View /
+    /// Operators. Only commands that can run right now are listed, so nothing in the palette is
+    /// a dead end; the Go to group lists every view.
     /// </summary>
     private List<PaletteCommand> BuildPaletteCommands()
     {
@@ -1449,12 +1557,27 @@ public sealed partial class MainPage : Page
             commands.Add(new("Connection", $"Connect to \u201c{profile.Name}\u201d", () => ConnectProfile(captured), ProfileTarget(profile.Server, profile.Database)));
         }
 
+        // Go to: every view, with its G-chord as the hint (Std §4). Always listed.
+        commands.Add(new("Go to", "Fix", () => SetViewMode(ViewMode.Fix), "G F"));
+        commands.Add(new("Go to", "Plan tree", () => SetFlameMode(false), "G P"));
+        commands.Add(new("Go to", "Flame view", () => SetFlameMode(true)));
+        commands.Add(new("Go to", "Ranked by self time", () => SetViewMode(ViewMode.Ranked), "G R"));
+        commands.Add(new("Go to", "Query Store history", () => SetViewMode(ViewMode.History), "G Q"));
+        commands.Add(new("Go to", "Anti-pattern library", () => SetViewMode(ViewMode.Library), "G A"));
+        if (ViewModel.HasDiff)
+        {
+            commands.Add(new("Go to", "Compare", () => SetViewMode(ViewMode.Compare), "G C"));
+        }
+
+        commands.Add(new("Go to", "Open settings", OpenSettings, "Ctrl+,  ·  G S"));
+        commands.Add(new("Go to", "About Sagaro PlanLens", OpenAbout));
+
+        if (ViewModel.SelectedStatement is not null)
+        {
+            commands.Add(new("Plan", "Copy diagnosis as Markdown", () => OnCopyDiagnosis(this, none)));
+        }
+
         AddCalmViewPaletteCommands(commands);
-        commands.Add(new("View", "Plan tree", () => SetFlameMode(false)));
-        commands.Add(new("View", "Flame view", () => SetFlameMode(true)));
-        commands.Add(new("View", "Ranked by self time", () => SetViewMode(ViewMode.Ranked)));
-        commands.Add(new("View", "Query Store history", () => SetViewMode(ViewMode.History)));
-        commands.Add(new("View", "Anti-pattern library", () => SetViewMode(ViewMode.Library)));
         if (ViewModel.HasPlan)
         {
             commands.Add(new("View", "Focus the hot path", () => { SetViewMode(ViewMode.Tree); OnFocusHotPath(this, none); }));
@@ -1462,10 +1585,6 @@ public sealed partial class MainPage : Page
             commands.Add(new("View", "Collapse all subtrees", () => { SetViewMode(ViewMode.Tree); OnCollapseAll(this, none); }));
             commands.Add(new("View", "Expand everything", () => { SetViewMode(ViewMode.Tree); OnExpandAll(this, none); }));
         }
-
-        commands.Add(new("View", "Theme: follow the system", () => ThemePicker.SelectedIndex = (int)ThemePreference.System));
-        commands.Add(new("View", "Theme: light", () => ThemePicker.SelectedIndex = (int)ThemePreference.Light));
-        commands.Add(new("View", "Theme: dark", () => ThemePicker.SelectedIndex = (int)ThemePreference.Dark));
 
         // Every operator in the current statement; choosing one selects it on the canvas.
         if (ViewModel.SelectedStatement is { } statement)
