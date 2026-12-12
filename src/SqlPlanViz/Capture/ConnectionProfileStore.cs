@@ -93,10 +93,7 @@ public sealed class ConnectionProfileStore
 
     public string FilePath => _filePath;
 
-    public static string DefaultFilePath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "SqlPlanViz",
-        "connection-profiles.json");
+    public static string DefaultFilePath() => AppPaths.In("connection-profiles.json");
 
     /// <summary>
     /// All saved profiles, ordered by name (case-insensitive). Never throws — a missing or

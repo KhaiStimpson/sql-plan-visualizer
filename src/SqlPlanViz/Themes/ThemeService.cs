@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -18,17 +17,11 @@ public enum ThemePreference
 /// no flash of the system theme), and to the caption buttons per Gauge PLATFORMS.md.
 /// </summary>
 /// <remarks>
-/// Persisted as JSON under the per-user local app-data folder rather than
-/// <c>ApplicationData.Current.LocalSettings</c>: the app is unpackaged, where that API throws.
-/// Same rationale as <see cref="Capture.ConnectionProfileStore"/>.
+/// Persisted as the Theme key of <see cref="SettingsService"/> (settings.json). The theme is
+/// changed only in the Settings view (Sagaro app standard §5).
 /// </remarks>
 public static class ThemeService
 {
-    private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "SqlPlanViz",
-        "ui-settings.json");
-
     private static FrameworkElement? _root;
     private static Window? _window;
     private static bool _loaded;
@@ -73,7 +66,7 @@ public static class ThemeService
         }
 
         _preference = preference;
-        Save();
+        SettingsService.Current.Theme = preference;
 
         if (_root is not null)
         {
@@ -124,39 +117,6 @@ public static class ThemeService
         }
 
         _loaded = true;
-        try
-        {
-            if (File.Exists(FilePath))
-            {
-                var settings = JsonSerializer.Deserialize<UiSettings>(File.ReadAllText(FilePath));
-                if (Enum.TryParse<ThemePreference>(settings?.Theme, ignoreCase: true, out var parsed))
-                {
-                    _preference = parsed;
-                }
-            }
-        }
-        catch (Exception)
-        {
-            // A corrupt settings file falls back to following the system.
-            _preference = ThemePreference.System;
-        }
-    }
-
-    private static void Save()
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(new UiSettings { Theme = _preference.ToString() }));
-        }
-        catch (Exception)
-        {
-            // Not being able to remember the theme is not worth interrupting the user for.
-        }
-    }
-
-    private sealed class UiSettings
-    {
-        public string? Theme { get; set; }
+        _preference = SettingsService.Current.Theme;
     }
 }

@@ -13,6 +13,11 @@ public sealed class MainWindow : Window
     public MainWindow()
     {
         Title = AppInfo.ProductName;
+
+        // Reduced motion: the setting combined with Windows' animation setting, re-read whenever
+        // the window is activated (the user may have changed it in Windows meanwhile).
+        GaugeMotion.Preference = SettingsService.Current.ReducedMotion;
+        Activated += (_, _) => GaugeMotion.Refresh();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PlanLens.ico"));
 
         // No backdrop material: Gauge paints the root bg-0 and the title bar bg-2 itself

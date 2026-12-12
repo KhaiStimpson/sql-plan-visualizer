@@ -10,13 +10,14 @@ namespace SqlPlanViz.Capture;
 /// verified on this target that a write / read-back / delete round-trip succeeds for this
 /// UNPACKAGED app (<c>WindowsPackageType=None</c>), so the DPAPI (<c>ProtectedData</c>)
 /// fallback was not needed. If a future host build fails here, fall back to DPAPI
-/// CurrentUser-scoped over a JSON file in the same <c>%LOCALAPPDATA%\SqlPlanViz</c> folder
+/// CurrentUser-scoped over a JSON file in the same <c>%LOCALAPPDATA%\Sagaro\PlanLens</c> folder
 /// the recent-connections store uses.
 /// </summary>
 public sealed class PasswordVaultStore
 {
     // All credentials this app stores share one resource; the account is Server + UserId.
-    private const string Resource = "SqlPlanViz";
+    // Entries under the old resource name are neither read nor deleted (Sagaro app standard §6).
+    private const string Resource = "Sagaro PlanLens";
 
     private static string AccountFor(string server, string userId) =>
         $"{server?.Trim() ?? string.Empty}|{userId?.Trim() ?? string.Empty}";

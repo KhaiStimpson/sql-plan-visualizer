@@ -109,6 +109,16 @@ Open the bundled sample directly:
 dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
 ```
 
+## Settings and data
+
+PlanLens keeps its settings in `%LOCALAPPDATA%\Sagaro\PlanLens\settings.json` (theme, reduced
+motion and the inspector width), next to saved connection profiles, recent connections and the
+crash log. Saved passwords are in Windows Credential Manager under "Sagaro PlanLens".
+
+**Upgrading from an earlier version:** your theme carries over, but saved connections start
+fresh, so enter them again once. The old `%LOCALAPPDATA%\SqlPlanViz\` folder and any `SqlPlanViz`
+entries in Credential Manager are left alone; you can delete them.
+
 ## Build a standalone copy
 
 Publish a self-contained Windows build:

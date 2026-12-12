@@ -39,10 +39,7 @@ public sealed class RecentConnectionsStore
 
     public string FilePath => _filePath;
 
-    public static string DefaultFilePath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "SqlPlanViz",
-        "recent-connections.json");
+    public static string DefaultFilePath() => AppPaths.In("recent-connections.json");
 
     /// <summary>Most-recent-first. Never throws — a missing or corrupt file yields an empty list.</summary>
     public IReadOnlyList<RecentConnection> Load()
