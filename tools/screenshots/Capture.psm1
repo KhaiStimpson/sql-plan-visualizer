@@ -1,0 +1,174 @@
+# Screenshot helpers for the PlanLens window.
+#
+# Captures with PrintWindow (PW_RENDERFULLCONTENT = 2), so whatever window happens to be on top
+# is never picked up. Input is sent with SendInput after bringing the window to the front.
+#
+#   Import-Module ./tools/screenshots/Capture.psm1
+#   $p = Start-PlanLens -Exe bin\PlanLens.exe -Arguments 'samples\orders-actual.sqlplan' -Width 1440 -Height 960
+#   Send-Keys $p '^k'; Save-Window $p 'docs/screenshots/x.png'; Stop-PlanLens $p
+
+$ErrorActionPreference = 'Stop'
+
+if (-not ('PlanLensCapture.Native' -as [type])) {
+    Add-Type -AssemblyName System.Drawing
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+namespace PlanLensCapture
+{
+    public static class Native
+    {
+        [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+        [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+        [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, int data, IntPtr extra);
+        [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
+        [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT { public int Left, Top, Right, Bottom; }
+
+        public static void Click(IntPtr hwnd, int x, int y, bool right, bool dbl)
+        {
+            RECT r;
+            GetWindowRect(hwnd, out r);
+            SetCursorPos(r.Left + x, r.Top + y);
+            System.Threading.Thread.Sleep(60);
+            uint down = right ? 0x0008u : 0x0002u, up = right ? 0x0010u : 0x0004u;
+            int n = dbl ? 2 : 1;
+            for (int i = 0; i < n; i++)
+            {
+                mouse_event(down, 0, 0, 0, IntPtr.Zero);
+                mouse_event(up, 0, 0, 0, IntPtr.Zero);
+                System.Threading.Thread.Sleep(40);
+            }
+        }
+
+        public static void Move(IntPtr hwnd, int x, int y)
+        {
+            RECT r;
+            GetWindowRect(hwnd, out r);
+            SetCursorPos(r.Left + x, r.Top + y);
+        }
+
+        public static void Key(byte vk, bool ctrl, bool shift, bool alt)
+        {
+            if (ctrl) keybd_event(0x11, 0, 0, IntPtr.Zero);
+            if (shift) keybd_event(0x10, 0, 0, IntPtr.Zero);
+            if (alt) keybd_event(0x12, 0, 0, IntPtr.Zero);
+            keybd_event(vk, 0, 0, IntPtr.Zero);
+            keybd_event(vk, 0, 2, IntPtr.Zero);
+            if (alt) keybd_event(0x12, 0, 2, IntPtr.Zero);
+            if (shift) keybd_event(0x10, 0, 2, IntPtr.Zero);
+            if (ctrl) keybd_event(0x11, 0, 2, IntPtr.Zero);
+        }
+    }
+}
+'@
+    # Window coordinates in physical pixels throughout.
+    [PlanLensCapture.Native]::SetProcessDpiAwarenessContext([IntPtr]-4) | Out-Null
+}
+
+function Start-PlanLens {
+    param(
+        [Parameter(Mandatory)] [string] $Exe,
+        [string] $Arguments = '',
+        [int] $Width = 1440,
+        [int] $Height = 960,
+        [hashtable] $Environment = @{},
+        [int] $SettleMs = 3500
+    )
+    $psi = [System.Diagnostics.ProcessStartInfo]::new((Resolve-Path $Exe).Path, $Arguments)
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = (Get-Location).Path
+    foreach ($k in $Environment.Keys) { $psi.Environment[$k] = [string]$Environment[$k] }
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    $deadline = [DateTime]::Now.AddSeconds(30)
+    while ($proc.MainWindowHandle -eq [IntPtr]::Zero) {
+        if ([DateTime]::Now -gt $deadline) { throw "PlanLens did not open a window" }
+        Start-Sleep -Milliseconds 200
+        $proc.Refresh()
+    }
+    $hwnd = $proc.MainWindowHandle
+    [PlanLensCapture.Native]::ShowWindow($hwnd, 9) | Out-Null
+    [PlanLensCapture.Native]::SetWindowPos($hwnd, [IntPtr]::Zero, 40, 40, $Width, $Height, 0x0040) | Out-Null
+    [PlanLensCapture.Native]::SetForegroundWindow($hwnd) | Out-Null
+    Start-Sleep -Milliseconds $SettleMs
+    [pscustomobject]@{ Process = $proc; Hwnd = $hwnd }
+}
+
+function Set-WindowSize($p, [int] $Width, [int] $Height, [int] $SettleMs = 800) {
+    [PlanLensCapture.Native]::SetWindowPos($p.Hwnd, [IntPtr]::Zero, 40, 40, $Width, $Height, 0x0040) | Out-Null
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Enter-Window($p) {
+    [PlanLensCapture.Native]::SetForegroundWindow($p.Hwnd) | Out-Null
+    Start-Sleep -Milliseconds 150
+}
+
+# Keys: a single character, or a named key (Esc, Enter, Down, Up, Left, Right, Tab, F6, Home),
+# with optional ^ (Ctrl), + (Shift) and % (Alt) prefixes. Several keys separated by spaces.
+function Send-Keys($p, [string] $Keys, [int] $SettleMs = 500) {
+    Enter-Window $p
+    $named = @{ Esc = 0x1B; Enter = 0x0D; Down = 0x28; Up = 0x26; Left = 0x25; Right = 0x27; Tab = 0x09; F6 = 0x75; Home = 0x24; Space = 0x20; Comma = 0xBC; Back = 0x08 }
+    foreach ($token in $Keys -split ' ') {
+        if (-not $token) { continue }
+        $ctrl = $false; $shift = $false; $alt = $false
+        while ($token.Length -gt 1 -and '^+%'.Contains($token[0])) {
+            switch ($token[0]) { '^' { $ctrl = $true } '+' { $shift = $true } '%' { $alt = $true } }
+            $token = $token.Substring(1)
+        }
+        if ($named.ContainsKey($token)) { $vk = $named[$token] }
+        else { $vk = [byte][char]$token.ToUpperInvariant() }
+        [PlanLensCapture.Native]::Key([byte]$vk, $ctrl, $shift, $alt)
+        Start-Sleep -Milliseconds 120
+    }
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Send-Text($p, [string] $Text, [int] $SettleMs = 500) {
+    Enter-Window $p
+    Add-Type -AssemblyName System.Windows.Forms
+    [System.Windows.Forms.SendKeys]::SendWait($Text)
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Invoke-Click($p, [int] $X, [int] $Y, [switch] $Right, [switch] $Double, [int] $SettleMs = 600) {
+    Enter-Window $p
+    [PlanLensCapture.Native]::Click($p.Hwnd, $X, $Y, $Right.IsPresent, $Double.IsPresent)
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Move-Pointer($p, [int] $X, [int] $Y, [int] $SettleMs = 400) {
+    [PlanLensCapture.Native]::Move($p.Hwnd, $X, $Y)
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Save-Window($p, [string] $Path) {
+    $full = [System.IO.Path]::GetFullPath($Path, (Get-Location).Path)
+    New-Item -ItemType Directory -Force (Split-Path $full) | Out-Null
+    $r = New-Object PlanLensCapture.Native+RECT
+    [PlanLensCapture.Native]::GetWindowRect($p.Hwnd, [ref]$r) | Out-Null
+    $bmp = [System.Drawing.Bitmap]::new($r.Right - $r.Left, $r.Bottom - $r.Top)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $hdc = $g.GetHdc()
+    [PlanLensCapture.Native]::PrintWindow($p.Hwnd, $hdc, 2) | Out-Null
+    $g.ReleaseHdc($hdc)
+    $g.Dispose()
+    $bmp.Save($full, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+    Write-Host "saved $Path"
+}
+
+function Stop-PlanLens($p) {
+    if (-not $p.Process.HasExited) { $p.Process.Kill() }
+    $p.Process.WaitForExit(5000) | Out-Null
+}
+
+Export-ModuleMember -Function Start-PlanLens, Set-WindowSize, Enter-Window, Send-Keys, Send-Text, Invoke-Click, Move-Pointer, Save-Window, Stop-PlanLens
