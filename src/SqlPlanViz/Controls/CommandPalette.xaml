@@ -18,14 +18,20 @@
         <Border
             x:Name="Panel"
             MaxWidth="600"
+            AutomationProperties.IsDialog="True"
+            AutomationProperties.Name="Command palette"
+            RenderTransformOrigin="0.5,0"
             Margin="12,70,12,12"
             HorizontalAlignment="Stretch"
             VerticalAlignment="Top"
             Background="{ThemeResource GaugeBg2Brush}"
             BorderBrush="{ThemeResource GaugeLine2Brush}"
             BorderThickness="1"
-            CornerRadius="{StaticResource GaugeRDialog}"
+            CornerRadius="{StaticResource GaugeR4}"
             Translation="0,0,32">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="PanelScale" />
+            </Border.RenderTransform>
             <Border.Shadow>
                 <ThemeShadow />
             </Border.Shadow>

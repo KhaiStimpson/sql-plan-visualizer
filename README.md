@@ -1,14 +1,16 @@
-# SQL Plan Visualizer
+# Sagaro PlanLens
 
 [![Proudly Vibe Coded - Molten Ember](https://vibecoded.fyi/badges/flat/main/proudly-vibe-coded-molten-ember.svg)](https://vibecoded.fyi/)
 
-SQL Plan Visualizer is a native Windows application for understanding SQL Server execution plans. It turns Showplan XML into an interactive tree, ranks the most important performance findings, and explains what the plan is doing in practical terms.
+Ranked findings from SQL Server execution plans, explained in practical terms, with the fix written out.
 
-![SQL Plan Visualizer showing a query plan and ranked diagnostic findings](docs/app-overview.png)
+Sagaro PlanLens is a native Windows application for understanding SQL Server execution plans. It turns Showplan XML into an interactive tree, ranks the most important performance findings, and explains what the plan is doing in practical terms. It is one of the [Sagaro](https://sagaro.stimpson.dev/planlens) tools.
+
+![Sagaro PlanLens showing a query plan with the selected operator and its ranked findings](docs/app-overview.png)
 
 ## Understand the plan, not just the diagram
 
-Execution plans contain a lot of useful evidence, but finding the part that deserves attention can be slow. SQL Plan Visualizer brings the plan shape, runtime measurements, warnings, and tuning guidance into one workspace.
+Execution plans contain a lot of useful evidence, but finding the part that deserves attention can be slow. PlanLens brings the plan shape, runtime measurements, warnings, and tuning guidance into one workspace.
 
 - Explore an interactive, cost-weighted operator tree.
 - Rank operators by subtree cost, operator cost, actual rows, elapsed time, self time, efficiency, or estimate skew.
@@ -20,16 +22,16 @@ Execution plans contain a lot of useful evidence, but finding the part that dese
 - Edit the query in place and re-plan it against the live connection, with syntax highlighting, completions, typed parameter fields, and on-demand reformatting that one undo takes back.
 - See whether an edit helped: a cost delta bar against a pinned baseline, gutter marks and inline annotations on the lines that moved, and the plan canvas recoloured by delta.
 - Search, zoom, pan, collapse subtrees, focus the hot path, and replay operators in execution order.
-- Switch views from the left rail: the plan tree (or its flame view), operators ranked by self time, Query Store history, and the anti-pattern library. Every plan opened or captured in the session is listed under it.
-- Reach any command, view or operator from the command palette (`Ctrl+K`).
-- Compare captured plans and save regression baselines for later checks.
-- Follow the Windows theme or pin light or dark from the status bar. The interface uses the [Gauge](docs/design/gauge/) design system.
+- Switch views from the left rail: Fix, the plan tree (or its flame view), operators ranked by self time, Query Store history, the anti-pattern library and Compare. Every plan opened or captured in the session is listed under it, and Settings sits at its foot.
+- Reach any command, view or operator from the command palette (`Ctrl+K`), and move around from the keyboard (see [Keyboard](#keyboard)).
+- Compare two plans operator by operator in the Compare view, and save regression baselines for later checks.
+- Follow the Windows theme or pin light or dark, and reduce motion, in Settings (`Ctrl+,`). The interface uses the [Gauge](docs/design/gauge/) design system.
 
 ## Get the fix, not just the diagnosis
 
 The Fix view opens first. It says in one plain sentence what is wrong and hands you the change: a diff of your own SQL, plus any index or statistics script, each labelled *Safe · query only* or *Changes the database*.
 
-![Fix view: a plain verdict, the date-filter rewrite as a diff of line 4, and the covering index script](docs/screenshots/fix-first/01-fix-view-light.png)
+![Fix view: a plain verdict, the date-filter rewrite as a diff of line 4, and the covering index script](docs/screenshots/sagaro-ui/fix-light.png)
 
 - **One cause, not thirteen findings.** Findings are grouped under the root cause that explains them, with shares of time that add up. The plan's own words are one click away under *Technical*.
 - **Exact edits.** Non-sargable filters (`YEAR(col) = 2024`, `CAST(col AS date) = …`, `LEFT(col, n) = …`, `ISNULL(col, …) = …`) are rewritten in place, and a covering index is built from the lookup and the query's `ORDER BY`.
@@ -50,6 +52,24 @@ Select a finding or operator to see the evidence behind it. The inspector's Oper
 Missing-index recommendations are collected in one place with impact scores and key/include columns. When connected to SQL Server, suggestions can be checked against existing indexes before generating DDL.
 
 ![Index suggestions for the sample execution plan](docs/index-suggestions.png)
+
+## Keyboard
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl+K` | Command palette: every command, view and operator |
+| `Ctrl+,` | Settings |
+| `G`, then a letter | Go to a view: `F` Fix, `P` Plan tree, `R` Ranked, `Q` Query Store, `A` Anti-patterns, `C` Compare, `S` Settings |
+| `J` / `K` | Next / previous finding or row in the current view |
+| `Alt+←` / `Alt+→` | Back / forward through the operators you selected |
+| `F6` / `Shift+F6` | Move between the rail, the view, the inspector and the SQL editor |
+| `Esc` | Close the palette, a menu, or the inspector sheet; leave Settings |
+| `Ctrl+Enter` | Re-plan the edited SQL |
+| `Shift+Alt+F` | Format the SQL |
+
+Letters never act while you are typing in a field or the SQL editor. On the plan canvas, arrows move between operators, `+` / `-` zoom, `0` or `F` fits the plan, and `/` searches.
+
+Below 1200 pixels wide the inspector becomes a sheet over the right of the window; pick an operator, or use the inspector button in the view's header, to open it.
 
 ## Open or capture a plan
 
@@ -107,6 +127,16 @@ Open the bundled sample directly:
 dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
 ```
 
+## Settings and data
+
+PlanLens keeps its settings in `%LOCALAPPDATA%\Sagaro\PlanLens\settings.json` (theme, reduced
+motion and the inspector width), next to saved connection profiles, recent connections and the
+crash log. Saved passwords are in Windows Credential Manager under "Sagaro PlanLens".
+
+**Upgrading from an earlier version:** your theme carries over, but saved connections start
+fresh, so enter them again once. The old `%LOCALAPPDATA%\SqlPlanViz\` folder and any `SqlPlanViz`
+entries in Credential Manager are left alone; you can delete them.
+
 ## Build a standalone copy
 
 Publish a self-contained Windows build:
@@ -115,10 +145,36 @@ Publish a self-contained Windows build:
 dotnet publish src/SqlPlanViz -c Release -o dist
 ```
 
-Run `dist/SqlPlanViz.exe` on the target machine. The publish folder includes the Windows App SDK runtime, so an installer is not required.
+Run `dist/PlanLens.exe` on the target machine. The publish folder includes the Windows App SDK runtime, so an installer is not required.
+
+The executable is `PlanLens.exe`. The project, solution and code namespace keep their older `SqlPlanViz` name: you never see it, and renaming it would be churn with no benefit.
+
+## Gauge check
+
+The app's look comes from the Gauge design kit, vendored unmodified in `docs/design/gauge/` at
+the commit named in `docs/design/gauge/GAUGE_COMMIT`. The XAML and Win2D colour, radius and
+motion values are generated from its `tokens.json`; never edit `GaugeTheme.xaml`,
+`GaugeTokens.cs` or `GaugeMotion.cs` by hand.
+
+```powershell
+python tools/gauge/generate_tokens.py                          # regenerate after a kit update
+pwsh tools/gauge/gauge-check.ps1 -KitPath ..\gauge-design-kit   # drift, contrast, literal colours, unknown tokens, old names
+```
+
+The check fails on a vendored file that differs from the pinned kit commit, generated output that
+is out of date, a contrast pairing below WCAG 2.2 AA, a literal colour in app XAML or C#, a Gauge
+resource the kit doesn't define, or a retired product name. It also warns about font sizes off
+the kit's scale. CI runs it with `-SkipKitDrift`, because the kit repository is private.
+
+To update Gauge: copy the kit files at the new commit into `docs/design/gauge/`, write the commit
+to `GAUGE_COMMIT`, regenerate, run the check, and fix whatever it reports.
+
+To refresh the screenshots in `docs/screenshots/sagaro-ui/` and the README's images, build the
+app and run `pwsh tools/screenshots/sagaro-ui.ps1`. It uses the bundled sample plans and a
+throwaway settings folder, and drives the app through UI Automation.
 
 ## Technology
 
-SQL Plan Visualizer is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
+PlanLens is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
 
 For implementation and design details, see the [technical design document](docs/tdd.md).

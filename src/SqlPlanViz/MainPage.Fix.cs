@@ -4,6 +4,7 @@ using SqlPlanViz.Capture;
 using SqlPlanViz.Controls;
 using SqlPlanViz.Diagnostics;
 using SqlPlanViz.Model;
+using SqlPlanViz.Themes;
 using SqlPlanViz.ViewModels;
 using SqlPlanViz.Views;
 using Windows.ApplicationModel.DataTransfer;
@@ -20,8 +21,14 @@ public sealed partial class MainPage
     private bool _applyingFix;
 
     /// <summary>A plan with findings opens on the Fix view; one without opens on the plan.</summary>
-    private void OnPlanLoaded(object? sender, EventArgs e) =>
+    private void OnPlanLoaded(object? sender, EventArgs e)
+    {
         SetViewMode(ViewModel.HasFindings ? ViewMode.Fix : ViewMode.Tree);
+
+        // Layout role: a list arrives as a whole, over motion-base, never row by row.
+        FadeIn(FindingsPane, GaugeMotion.Base);
+        FadeIn(OperatorListPane, GaugeMotion.Base);
+    }
 
     /// <summary>x:Bind helper: visible only when both conditions hold.</summary>
     public static Visibility Both(bool first, bool second) =>
@@ -44,12 +51,11 @@ public sealed partial class MainPage
         RenderNarrative();
     }
 
-    /// <summary>Indexes, Warnings and Delta hide when empty; a hidden tab never stays selected.</summary>
+    /// <summary>Indexes and Warnings are disabled when empty; a disabled tab never stays selected.</summary>
     private void EnsureVisibleInspectorTab()
     {
         if ((IndexesTab.IsChecked == true && !ViewModel.HasMissingIndexes)
-            || (WarningsTab.IsChecked == true && !ViewModel.HasWarnings)
-            || (DeltaTab.IsChecked == true && !ViewModel.HasDiff))
+            || (WarningsTab.IsChecked == true && !ViewModel.HasWarnings))
         {
             FindingsTab.IsChecked = true;
         }
@@ -179,6 +185,9 @@ public sealed partial class MainPage
         // Never make changing the database the default action: Enter and Esc both back out.
         dialog.DefaultButton = ContentDialogButton.Close;
         dialog.IsPrimaryButtonEnabled = false;
+
+        // Scripts that change the database are a high-risk approval: the danger button (Std §7).
+        dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
         view.ConfirmationChanged += (_, confirmed) => dialog.IsPrimaryButtonEnabled = confirmed;
 
         return await dialog.ShowAsync() == ContentDialogResult.Primary && view.IsConfirmed;
@@ -322,7 +331,6 @@ public sealed partial class MainPage
             return;
         }
 
-        commands.Add(new("Fix", "Show Fix view", () => SetViewMode(ViewMode.Fix)));
         if (ViewModel.Fix.CanApply)
         {
             commands.Add(new("Fix", "Apply suggested fix", () => _ = ApplyFixAsync(includeDatabaseChanges: true)));

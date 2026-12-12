@@ -19,7 +19,7 @@ public partial class App : Application
     {
         try
         {
-            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SqlPlanViz");
+            var folder = AppPaths.DataFolder;
             Directory.CreateDirectory(folder);
             File.AppendAllText(Path.Combine(folder, "crash.log"), $"{DateTime.Now:O}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
         }

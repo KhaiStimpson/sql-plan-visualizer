@@ -79,7 +79,7 @@ public sealed partial class ConfirmRunDialog : UserControl
             {
                 Text = $"Ln {statement.Line}",
                 FontFamily = GaugeFonts.Mono,
-                FontSize = 11.5,
+                FontSize = 12,
                 Foreground = new SolidColorBrush(tokens.Fg2),
             });
 

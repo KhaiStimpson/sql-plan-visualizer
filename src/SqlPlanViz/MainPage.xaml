@@ -48,7 +48,7 @@
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            FontSize="11.5"
+                            FontSize="12"
                             FontWeight="SemiBold"
                             Foreground="{x:Bind themes:GaugeBrushes.StepInk(IsProblem)}"
                             Text="{x:Bind Number}" />
@@ -91,9 +91,9 @@
         </Grid.RowDefinitions>
 
         <!--
-            Title bar (PLATFORMS.md): 32px, bg-2, line bottom border. The app glyph is the one
-            accent mark; the file name is fg-2. The palette button sits just left of the
-            caption buttons (138px), in a passthrough region so it stays clickable.
+            Title bar (Std §3): 32px, bg-2, line bottom border. The PlanLens icon and name, the
+            file name in fg-2, then the ghost "Search… Ctrl K" button left of centre, in a
+            passthrough region so it stays clickable. The caption buttons take 138px.
         -->
         <Grid
             x:Name="AppTitleBar"
@@ -106,26 +106,28 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="138" />
             </Grid.ColumnDefinitions>
-            <FontIcon
+            <Image
                 Grid.Column="0"
+                Width="16"
+                Height="16"
                 VerticalAlignment="Center"
-                FontFamily="Segoe Fluent Icons"
-                FontSize="15"
-                Foreground="{ThemeResource GaugeAccentBrush}"
-                Glyph="&#xE9D9;" />
+                AutomationProperties.AccessibilityView="Raw"
+                Source="ms-appx:///Assets/planlens-small-32.png" />
             <TextBlock
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                FontSize="12.5"
+                FontSize="13"
                 FontWeight="SemiBold"
-                Foreground="{ThemeResource GaugeFg0Brush}"
-                Text="SQL Plan Visualizer" />
+                Foreground="{ThemeResource GaugeFg1Brush}"
+                Text="PlanLens" />
             <TextBlock
                 Grid.Column="2"
+                MaxWidth="320"
                 VerticalAlignment="Center"
                 FontSize="12"
                 Foreground="{ThemeResource GaugeFg2Brush}"
@@ -135,15 +137,15 @@
             <Button
                 x:Name="PaletteButton"
                 Grid.Column="3"
-                MinHeight="22"
-                Padding="8,1"
-                AutomationProperties.Name="Find a command or operator"
+                Margin="14,0,0,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="TitleBarSearch"
+                AutomationProperties.Name="Search commands, views and operators"
                 Click="OnOpenPalette"
-                FontSize="12"
                 Style="{StaticResource GaugeGhostButton}"
                 ToolTipService.ToolTip="Command palette (Ctrl+K)">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock VerticalAlignment="Center" Text="Find a command or operator" />
+                    <TextBlock VerticalAlignment="Center" Text="Search…" />
                     <Border Style="{StaticResource GaugeKbd}">
                         <TextBlock Style="{StaticResource GaugeKbdText}" Text="Ctrl K" />
                     </Border>
@@ -207,9 +209,11 @@
                         Spacing="8"
                         ToolTipService.ToolTip="{x:Bind ViewModel.ConnectionDescription, Mode=OneWay}"
                         Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <!--  A neutral state is text only (Std §7): no ok green on "Connected".  -->
                         <TextBlock
+                            VerticalAlignment="Center"
                             FontSize="12"
-                            Style="{StaticResource GaugeSevOk}"
+                            Foreground="{ThemeResource GaugeFg1Brush}"
                             Text="Connected" />
                         <TextBlock
                             x:Name="ConnectionReadout"
@@ -260,14 +264,13 @@
                     </StackPanel>
 
                     <!--
-                        Calm (fix-first proposal 6): the plan-to-plan cluster shows only when it
-                        can do something. Every one of these stays reachable from Ctrl+K.
+                        The plan-to-plan cluster is always there; an action that can't run yet is
+                        disabled, with a tooltip that says why (Std §7, disable rather than hide).
                     -->
                     <Border
                         Width="1"
                         Margin="2,2"
-                        Background="{ThemeResource GaugeLine2Brush}"
-                        Visibility="{x:Bind ViewModel.ShowPlanCompareCluster, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        Background="{ThemeResource GaugeLine2Brush}" />
 
                     <Button
                         x:Name="CompareButton"
@@ -275,21 +278,18 @@
                         Content="Compare"
                         IsEnabled="{x:Bind ViewModel.CanCompare, Mode=OneWay}"
                         Style="{StaticResource GaugeGhostButton}"
-                        ToolTipService.ToolTip="Compare the two latest session plans"
-                        Visibility="{x:Bind ViewModel.ShowCompare, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        ToolTipService.ToolTip="{x:Bind local:MainPage.WhyDisabled(ViewModel.CanCompare, 'Compare the two latest session plans', 'Open two plans to compare'), Mode=OneWay}" />
                     <Button
                         Click="OnRerunAndCompare"
                         Content="Re-run"
                         IsEnabled="{x:Bind ViewModel.CanRerun, Mode=OneWay}"
                         Style="{StaticResource GaugeGhostButton}"
-                        ToolTipService.ToolTip="Re-run the last captured query and compare it with the prior plan"
-                        Visibility="{x:Bind ViewModel.ShowRerun, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                        ToolTipService.ToolTip="{x:Bind local:MainPage.WhyDisabled(ViewModel.CanRerun, 'Re-run the last captured query and compare it with the prior plan', 'Connect to re-run'), Mode=OneWay}" />
                     <Button
                         AutomationProperties.Name="Baseline"
                         IsEnabled="{x:Bind ViewModel.CanUseRegressionBaseline, Mode=OneWay}"
                         Style="{StaticResource GaugeGhostButton}"
-                        ToolTipService.ToolTip="Save or check a regression baseline beside the plan file"
-                        Visibility="{x:Bind ViewModel.ShowBaselineMenu, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        ToolTipService.ToolTip="{x:Bind local:MainPage.WhyDisabled(ViewModel.CanUseRegressionBaseline, 'Save or check a regression baseline beside the plan file', 'Open a plan to pin a baseline'), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock Text="Baseline" />
                             <FontIcon
@@ -298,7 +298,7 @@
                                 Glyph="&#xE70D;" />
                         </StackPanel>
                         <Button.Flyout>
-                            <MenuFlyout>
+                            <MenuFlyout Opening="OnMenuOpening">
                                 <MenuFlyoutItem Click="OnSaveRegressionBaseline" Text="Save baseline beside plan" />
                                 <MenuFlyoutItem Click="OnCheckRegressionBaseline" Text="Check current plan" />
                             </MenuFlyout>
@@ -315,7 +315,6 @@
                         Width="170"
                         VerticalAlignment="Center"
                         AutomationProperties.Name="Search operators"
-                        FontSize="12.5"
                         PlaceholderText="Search operators…"
                         TextChanged="OnSearchChanged" />
                     <Button
@@ -379,7 +378,7 @@
                                 Glyph="&#xE70D;" />
                         </StackPanel>
                         <Button.Flyout>
-                            <MenuFlyout>
+                            <MenuFlyout Opening="OnMenuOpening">
                                 <MenuFlyoutItem Click="OnCollapseCheap" Text="Auto-collapse cheap subtrees (&lt;2%)" />
                                 <MenuFlyoutItem Click="OnFocusHotPath" Text="Focus the hot path" />
                                 <MenuFlyoutItem Click="OnCollapseAll" Text="Collapse all subtrees" />
@@ -392,17 +391,18 @@
         </Border>
 
         <!--
-            Content: view rail (184px) / centre / inspector (minmax(340px, 29%), sized in
-            OnContentSizeChanged), matching docs/design/gauge-mockup.html.
+            Content (Std §3): view rail (172px) / centre / inspector (360px default, resizable
+            with the splitter and saved as InspectorWidth). Below 1200px the inspector becomes
+            an overlay sheet on the right.
         -->
         <Grid
             x:Name="ContentGrid"
             Grid.Row="2"
             SizeChanged="OnContentSizeChanged">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="184" />
+                <ColumnDefinition Width="172" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition x:Name="InspectorColumn" Width="400" />
+                <ColumnDefinition x:Name="InspectorColumn" Width="360" />
             </Grid.ColumnDefinitions>
 
             <!--  View rail  -->
@@ -418,6 +418,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Spacing="2">
                         <TextBlock Style="{StaticResource GaugeNavGroupLabel}" Text="View" />
@@ -429,7 +430,7 @@
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Fix"
-                        ToolTipService.ToolTip="What to change in your SQL, as a diff you can apply">
+                        ToolTipService.ToolTip="Fix (G, F): what to change in your SQL, as a diff you can apply">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -447,6 +448,7 @@
                                 Text="Fix"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
+                                x:Name="RailFixCount"
                                 Grid.Column="2"
                                 Style="{StaticResource GaugeCount}"
                                 Text="{x:Bind ViewModel.Fix.ChangeCountText, Mode=OneWay}" />
@@ -459,7 +461,7 @@
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Tree"
-                        ToolTipService.ToolTip="The plan as a tree of operators (or a flame view)">
+                        ToolTipService.ToolTip="Plan tree (G, P): the plan as a tree of operators, or a flame view">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -480,12 +482,12 @@
                     </RadioButton>
                     <RadioButton
                         x:Name="RailRanked"
-                        AutomationProperties.Name="Ranked by self time"
+                        AutomationProperties.Name="Ranked"
                         Checked="OnRailItemChecked"
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Ranked"
-                        ToolTipService.ToolTip="Every operator, most expensive first">
+                        ToolTipService.ToolTip="Ranked by self time (G, R): every operator, most expensive first">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -500,9 +502,10 @@
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="Ranked by self time"
+                                Text="Ranked"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
+                                x:Name="RailRankedCount"
                                 Grid.Column="2"
                                 Style="{StaticResource GaugeCount}"
                                 Text="{x:Bind ViewModel.RankedOperatorCountText, Mode=OneWay}" />
@@ -510,12 +513,12 @@
                     </RadioButton>
                     <RadioButton
                         x:Name="RailHistory"
-                        AutomationProperties.Name="Query Store history"
+                        AutomationProperties.Name="Query Store"
                         Checked="OnRailItemChecked"
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="History"
-                        ToolTipService.ToolTip="Plans Query Store kept for this query on the connected database">
+                        ToolTipService.ToolTip="Query Store history (G, Q): plans Query Store kept for this query">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -530,18 +533,18 @@
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="Query Store history"
+                                Text="Query Store"
                                 TextTrimming="CharacterEllipsis" />
                         </Grid>
                     </RadioButton>
                     <RadioButton
                         x:Name="RailLibrary"
-                        AutomationProperties.Name="Anti-pattern library"
+                        AutomationProperties.Name="Anti-patterns"
                         Checked="OnRailItemChecked"
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Library"
-                        ToolTipService.ToolTip="Named plan anti-patterns and how to spot them">
+                        ToolTipService.ToolTip="Anti-pattern library (G, A): named plan anti-patterns and how to spot them">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -556,7 +559,34 @@
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="Anti-pattern library"
+                                Text="Anti-patterns"
+                                TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </RadioButton>
+                    <RadioButton
+                        x:Name="RailCompare"
+                        AutomationProperties.AutomationId="RailCompare"
+                        AutomationProperties.Name="Compare"
+                        Checked="OnRailItemChecked"
+                        GroupName="ViewRail"
+                        IsEnabled="{x:Bind ViewModel.HasDiff, Mode=OneWay}"
+                        Style="{StaticResource GaugeNavItem}"
+                        Tag="Compare"
+                        ToolTipService.ToolTip="{x:Bind local:MainPage.WhyDisabled(ViewModel.HasDiff, 'Compare (G, C): what changed, operator by operator, between two plans', 'Compare two plans to see the delta'), Mode=OneWay}">
+                        <Grid ColumnSpacing="9">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <FontIcon
+                                VerticalAlignment="Center"
+                                FontFamily="Segoe Fluent Icons"
+                                FontSize="15"
+                                Glyph="&#xE8AB;" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Text="Compare"
                                 TextTrimming="CharacterEllipsis" />
                         </Grid>
                     </RadioButton>
@@ -587,10 +617,17 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SessionPlanItem">
                                         <Grid Margin="0,0,0,2">
+                                            <!--  Current (calmer hierarchy): bg-3, fg-0 and a 2px inset fg-2 leading edge.  -->
                                             <Border
+                                                Padding="2,4,0,4"
                                                 Background="{ThemeResource GaugeBg3Brush}"
                                                 CornerRadius="{StaticResource GaugeR3}"
-                                                Visibility="{x:Bind IsCurrent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                Visibility="{x:Bind IsCurrent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                <Rectangle
+                                                    Width="2"
+                                                    HorizontalAlignment="Left"
+                                                    Fill="{ThemeResource GaugeFg2Brush}" />
+                                            </Border>
                                             <Button
                                                 AutomationProperties.Name="{x:Bind Title}"
                                                 Click="OnSelectSessionPlan"
@@ -603,7 +640,7 @@
                                                         Text="{x:Bind Title}"
                                                         TextTrimming="CharacterEllipsis" />
                                                     <TextBlock
-                                                        FontSize="11.5"
+                                                        FontSize="12"
                                                         Foreground="{ThemeResource GaugeFg2Brush}"
                                                         Text="{x:Bind RailSubtitle}" />
                                                 </StackPanel>
@@ -614,6 +651,40 @@
                             </ItemsControl>
                         </StackPanel>
                     </ScrollViewer>
+
+                    <!--  The gear sits at the foot of the rail and opens Settings (Std §3).  -->
+                    <StackPanel Grid.Row="4">
+                        <Border
+                            Height="1"
+                            Margin="2,5"
+                            Background="{ThemeResource GaugeLineBrush}" />
+                        <RadioButton
+                            x:Name="RailSettings"
+                            AutomationProperties.AutomationId="RailSettings"
+                            AutomationProperties.Name="Settings"
+                            Checked="OnRailItemChecked"
+                            GroupName="ViewRail"
+                            Style="{StaticResource GaugeNavItem}"
+                            Tag="Settings"
+                            ToolTipService.ToolTip="Settings (Ctrl+,  ·  G, S)">
+                            <Grid ColumnSpacing="9">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon
+                                    VerticalAlignment="Center"
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="15"
+                                    Glyph="&#xE713;" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    Text="Settings"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </RadioButton>
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -639,6 +710,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock
@@ -678,7 +750,6 @@
                                 MinWidth="122"
                                 VerticalAlignment="Center"
                                 AutomationProperties.Name="Weigh nodes by"
-                                FontSize="12.5"
                                 SelectedIndex="0"
                                 SelectionChanged="OnMetricChanged"
                                 ToolTipService.ToolTip="What sizes and heats each node card">
@@ -694,13 +765,11 @@
                                 x:Name="BlameToggleButton"
                                 Click="OnToggleColorMode"
                                 Content="Blame"
-                                FontSize="12.5"
                                 ToolTipService.ToolTip="Colour nodes by finding severity instead of the selected metric" />
                             <Button
                                 x:Name="LabelDetailButton"
                                 Click="OnToggleLabelDetail"
                                 Content="Detail: Full"
-                                FontSize="12.5"
                                 Style="{StaticResource GaugeGhostButton}"
                                 ToolTipService.ToolTip="Cycle how much text each node card shows: full, standard, or operator name only" />
 
@@ -724,12 +793,31 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+
+                        <!--  Below 1200px the inspector is a sheet; this opens it.  -->
+                        <Button
+                            x:Name="ShowInspectorButton"
+                            Grid.Column="4"
+                            AutomationProperties.AutomationId="ShowInspector"
+                            AutomationProperties.Name="Show inspector"
+                            Click="OnShowInspector"
+                            Style="{StaticResource GaugeIconButton}"
+                            ToolTipService.ToolTip="Show inspector"
+                            Visibility="Collapsed">
+                            <FontIcon
+                                FontFamily="Segoe Fluent Icons"
+                                FontSize="14"
+                                Glyph="&#xE8A0;" />
+                        </Button>
                     </Grid>
                 </Border>
 
                 <controls:PlanCanvas
                     x:Name="Canvas"
                     Grid.Row="1"
+                    AutomationProperties.AutomationId="PlanCanvas"
+                    AutomationProperties.HelpText="J and K step through findings; arrows move between operators; plus and minus zoom; 0 or F fits the plan; slash searches."
+                    AutomationProperties.Name="Plan canvas"
                     FilterText="{x:Bind ViewModel.FilterText, Mode=OneWay}"
                     ExplanationVerbosity="{x:Bind ViewModel.ExplanationVerbosity, Mode=OneWay}"
                     LayoutChanged="OnCanvasLayoutChanged"
@@ -754,7 +842,6 @@
                     AutomationProperties.Name="Leave the focused subtree"
                     Background="{ThemeResource GaugeBg2Brush}"
                     Click="OnExitFocus"
-                    FontSize="12.5"
                     Style="{StaticResource GaugeGhostButton}"
                     Visibility="Collapsed" />
 
@@ -787,7 +874,6 @@
                             <ToggleButton
                                 Grid.Column="2"
                                 Content="Sort by divergence"
-                                FontSize="12.5"
                                 IsChecked="{x:Bind ViewModel.RankOperatorsByDivergence, Mode=TwoWay}"
                                 ToolTipService.ToolTip="Sort by |estimated cost share − actual time share| instead of self time" />
                         </Grid>
@@ -856,12 +942,12 @@
                                                     HorizontalAlignment="Right"
                                                     FontWeight="SemiBold"
                                                     Foreground="{x:Bind themes:GaugeBrushes.RowText(IsSelected), Mode=OneWay}"
-                                                    Text="{x:Bind MetricValue}" />
+                                                    Text="{x:Bind MetricValue}" Typography.NumeralAlignment="Tabular" />
                                                 <TextBlock
                                                     Grid.Column="3"
                                                     HorizontalAlignment="Right"
                                                     Foreground="{x:Bind themes:GaugeBrushes.RowBody(IsSelected), Mode=OneWay}"
-                                                    Text="{x:Bind RowsValue}" />
+                                                    Text="{x:Bind RowsValue}" Typography.NumeralAlignment="Tabular" />
                                             </Grid>
                                         </Grid>
                                     </Button>
@@ -881,16 +967,24 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Border Style="{StaticResource GaugePaneHeader}">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Query Store history" />
-                            <TextBlock Style="{StaticResource GaugeFacts}" Text="Plans Query Store kept on the connected database; open one to inspect it" />
-                            <ProgressRing
-                                Width="16"
-                                Height="16"
-                                Foreground="{ThemeResource GaugeAccentBrush}"
-                                IsActive="{x:Bind ViewModel.IsLoadingQueryStore, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.IsLoadingQueryStore, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                        </StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Query Store history" />
+                                <TextBlock Style="{StaticResource GaugeFacts}" Text="Plans Query Store kept on the connected database; open one to inspect it" />
+                                <TextBlock
+                                    x:Name="QueryStoreLoadingLabel"
+                                    Style="{StaticResource GaugeFacts}"
+                                    Text="Loading Query Store history…"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                            <!--  Along the header's bottom edge, with its label in the facts.  -->
+                            <controls:LoadingBar
+                                Margin="-14,0,-14,-8"
+                                VerticalAlignment="Bottom"
+                                AutomationProperties.LabeledBy="{x:Bind QueryStoreLoadingLabel}"
+                                Companion="{x:Bind QueryStoreLoadingLabel}"
+                                IsActive="{x:Bind ViewModel.IsLoadingQueryStore, Mode=OneWay}" />
+                        </Grid>
                     </Border>
                     <ScrollViewer Grid.Row="1">
                         <StackPanel>
@@ -899,7 +993,10 @@
                                 Foreground="{ThemeResource GaugeFg2Brush}"
                                 Text="{x:Bind ViewModel.QueryStoreMessage, Mode=OneWay}"
                                 TextWrapping="Wrap" />
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.QueryStorePlans, Mode=OneWay}">
+                            <ItemsControl
+                                x:Name="QueryStoreList"
+                                IsTabStop="False"
+                                ItemsSource="{x:Bind ViewModel.QueryStorePlans, Mode=OneWay}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="capture:QueryStorePlanEntry">
                                         <Button
@@ -964,7 +1061,7 @@
                                                     Glyph="&#xE76C;" />
                                                 <TextBlock FontWeight="SemiBold" Text="{x:Bind Name}" />
                                                 <TextBlock
-                                                    FontSize="12.5"
+                                                    FontSize="13"
                                                     Foreground="{ThemeResource GaugeFg2Brush}"
                                                     Text="{x:Bind Summary}"
                                                     TextTrimming="CharacterEllipsis" />
@@ -985,6 +1082,132 @@
                                                 Text="{x:Bind RuleId}" />
                                         </StackPanel>
                                     </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+
+                <!--  Compare (G C): the per-operator delta between the two plans, on the wide centre surface.  -->
+                <Grid
+                    x:Name="ComparePane"
+                    Grid.Row="1"
+                    Background="{ThemeResource GaugeBg0Brush}"
+                    Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Style="{StaticResource GaugePaneHeader}">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Compare" />
+                            <TextBlock
+                                Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                Style="{StaticResource GaugeInlineLabel}"
+                                Text="Sort by" />
+                            <ComboBox
+                                Grid.Column="2"
+                                MinWidth="170"
+                                AutomationProperties.Name="Sort deltas by"
+                                SelectedIndex="0"
+                                SelectionChanged="OnDeltaSortChanged">
+                                <ComboBoxItem Content="Largest cost regression" />
+                                <ComboBoxItem Content="Largest row change" />
+                                <ComboBoxItem Content="Change type" />
+                                <ComboBoxItem Content="Operator name" />
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock
+                        Grid.Row="2"
+                        Margin="14,16,14,0"
+                        Foreground="{ThemeResource GaugeFg2Brush}"
+                        Text="Compare the two latest session plans to see metric deltas."
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                    <Grid
+                        Grid.Row="1"
+                        Padding="14,6"
+                        Background="{ThemeResource GaugeBg2Brush}"
+                        ColumnSpacing="10"
+                        Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="110" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Style="{StaticResource GaugeTableHeaderText}" Text="Operator" />
+                        <TextBlock
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource GaugeTableHeaderText}"
+                            Text="Cost Δ" />
+                        <TextBlock
+                            Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource GaugeTableHeaderText}"
+                            Text="Rows Δ" />
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="2">
+                        <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.DiffDeltas, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PlanDeltaItem">
+                                    <Button
+                                        AutomationProperties.Name="{x:Bind Operator}"
+                                        Click="OnJumpToDelta"
+                                        Style="{StaticResource GaugeRowButton}"
+                                        Tag="{x:Bind TargetNode}">
+                                        <Grid
+                                            Padding="14,6"
+                                            BorderBrush="{ThemeResource GaugeLineBrush}"
+                                            BorderThickness="0,0,0,1"
+                                            ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="110" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{ThemeResource GaugeFg0Brush}"
+                                                        Text="{x:Bind Operator}" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="12"
+                                                        Foreground="{ThemeResource GaugeFg2Brush}"
+                                                        Text="{x:Bind Change}" />
+                                                </StackPanel>
+                                                <TextBlock
+                                                    FontFamily="{StaticResource GaugeMono}"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource GaugeFg2Brush}"
+                                                    Text="{x:Bind ObjectName}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                            <TextBlock
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Right"
+                                                Foreground="{ThemeResource GaugeFg0Brush}"
+                                                Text="{x:Bind CostDeltaText}" Typography.NumeralAlignment="Tabular" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                HorizontalAlignment="Right"
+                                                Foreground="{ThemeResource GaugeFg0Brush}"
+                                                Text="{x:Bind RowsDeltaText}" Typography.NumeralAlignment="Tabular" />
+                                        </Grid>
+                                    </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -1022,11 +1245,11 @@
                                 <TextBlock
                                     AutomationProperties.AutomationId="FixVerdict"
                                     AutomationProperties.HeadingLevel="Level1"
-                                    FontSize="19"
+                                    FontSize="20"
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource GaugeFg0Brush}"
                                     IsTextSelectionEnabled="True"
-                                    LineHeight="25"
+                                    LineHeight="29"
                                     Text="{x:Bind ViewModel.Fix.Verdict, Mode=OneWay}"
                                     TextWrapping="Wrap" />
                                 <TextBlock
@@ -1161,10 +1384,12 @@
                                                         Foreground="{ThemeResource GaugeFg2Brush}"
                                                         Text="{x:Bind Label}" />
                                                     <TextBlock
-                                                        FontSize="19"
+                                                        FontSize="20"
                                                         FontWeight="SemiBold"
                                                         Foreground="{ThemeResource GaugeFg0Brush}"
-                                                        Text="{x:Bind After}" />
+                                                        LineHeight="29"
+                                                        Text="{x:Bind After}"
+                                                        Typography.NumeralAlignment="Tabular" />
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                                         <TextBlock
                                                             FontSize="12"
@@ -1283,7 +1508,6 @@
                                                         AutomationProperties.AutomationId="{x:Bind CopyAutomationId}"
                                                         AutomationProperties.Name="{x:Bind CopyName}"
                                                         Click="OnCopyFixChange"
-                                                        FontSize="12.5"
                                                         Style="{StaticResource GaugeGhostButton}"
                                                         Tag="{x:Bind}"
                                                         ToolTipService.ToolTip="Copy this change">
@@ -1297,7 +1521,7 @@
                                                     </Button>
                                                 </Grid>
 
-                                                <!--  The diff: a − / + gutter, line numbers, crit-dim / ok-dim rows.  -->
+                                                <!--  The diff: line numbers and a − / + sign on a gutter fill, then the line, in the kit's diff-* roles.  -->
                                                 <Border
                                                     AutomationProperties.Name="{x:Bind DiffName}"
                                                     Background="{ThemeResource GaugeBg0Brush}"
@@ -1314,9 +1538,15 @@
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate x:DataType="diag:DiffLine">
                                                                     <Grid>
-                                                                        <Border Background="{ThemeResource GaugeCritDimBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
-                                                                        <Border Background="{ThemeResource GaugeOkDimBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
-                                                                        <Grid Padding="0,1,12,1" ColumnSpacing="6">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="62" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource GaugeDiffDelBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Grid.ColumnSpan="2" Background="{ThemeResource GaugeDiffAddBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Background="{ThemeResource GaugeDiffDelGutterBrush}" Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Border Background="{ThemeResource GaugeDiffAddGutterBrush}" Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
+                                                                        <Grid Grid.ColumnSpan="2" Padding="0,1,12,1" ColumnSpacing="6">
                                                                             <Grid.ColumnDefinitions>
                                                                                 <ColumnDefinition Width="38" />
                                                                                 <ColumnDefinition Width="12" />
@@ -1324,20 +1554,29 @@
                                                                             </Grid.ColumnDefinitions>
                                                                             <TextBlock
                                                                                 HorizontalAlignment="Right"
-                                                                                FontFamily="{StaticResource GaugeMonoNoLigatures}"
-                                                                                FontSize="11.5"
-                                                                                Foreground="{ThemeResource GaugeFg2Brush}"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
+                                                                                FontSize="12"
+                                                                                Foreground="{ThemeResource GaugeFg3Brush}"
                                                                                 Text="{x:Bind NumberText}" />
                                                                             <TextBlock
                                                                                 Grid.Column="1"
-                                                                                FontFamily="{StaticResource GaugeMonoNoLigatures}"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
                                                                                 FontSize="12"
                                                                                 FontWeight="SemiBold"
-                                                                                Foreground="{ThemeResource GaugeFg0Brush}"
-                                                                                Text="{x:Bind Marker}" />
+                                                                                Foreground="{ThemeResource GaugeDiffDelSignBrush}"
+                                                                                Text="{x:Bind Marker}"
+                                                                                Visibility="{x:Bind IsRemoved, Converter={StaticResource BoolToVisibility}}" />
+                                                                            <TextBlock
+                                                                                Grid.Column="1"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
+                                                                                FontSize="12"
+                                                                                FontWeight="SemiBold"
+                                                                                Foreground="{ThemeResource GaugeDiffAddSignBrush}"
+                                                                                Text="{x:Bind Marker}"
+                                                                                Visibility="{x:Bind IsAdded, Converter={StaticResource BoolToVisibility}}" />
                                                                             <TextBlock
                                                                                 Grid.Column="2"
-                                                                                FontFamily="{StaticResource GaugeMonoNoLigatures}"
+                                                                                FontFamily="{StaticResource MonoNoLigaturesFont}"
                                                                                 FontSize="12"
                                                                                 Foreground="{ThemeResource GaugeFg0Brush}"
                                                                                 IsTextSelectionEnabled="True"
@@ -1424,7 +1663,7 @@
                                                         HorizontalAlignment="Right"
                                                         FontWeight="SemiBold"
                                                         Foreground="{ThemeResource GaugeFg0Brush}"
-                                                        Text="{x:Bind BeforeText}" />
+                                                        Text="{x:Bind BeforeText}" Typography.NumeralAlignment="Tabular" />
                                                 </Grid>
                                                 <Grid AutomationProperties.Name="{x:Bind AfterName}" ColumnSpacing="10">
                                                     <Grid.ColumnDefinitions>
@@ -1441,9 +1680,9 @@
                                                         Height="8"
                                                         MinHeight="8"
                                                         VerticalAlignment="Center"
-                                                        Background="{ThemeResource GaugeBg3Brush}"
+                                                        Background="{ThemeResource GaugeBg4Brush}"
                                                         CornerRadius="2"
-                                                        Foreground="{ThemeResource GaugeOkBrush}"
+                                                        Foreground="{ThemeResource GaugeAccentBrush}"
                                                         IsTabStop="False"
                                                         Maximum="1"
                                                         Value="{x:Bind AfterFraction}" />
@@ -1452,7 +1691,7 @@
                                                         HorizontalAlignment="Right"
                                                         FontWeight="SemiBold"
                                                         Foreground="{ThemeResource GaugeFg0Brush}"
-                                                        Text="{x:Bind AfterText}" />
+                                                        Text="{x:Bind AfterText}" Typography.NumeralAlignment="Tabular" />
                                                 </Grid>
                                             </StackPanel>
                                         </DataTemplate>
@@ -1464,8 +1703,9 @@
                 </Grid>
 
                 <!--
-                    Empty state: an 18px heading, the ways in (Open is the view's one primary),
-                    then saved profiles as a table whose names connect.
+                    Empty state (Std §3): the Sagaro lockup for the theme, a 14px heading, one
+                    sentence, the ways in (Open is the view's one primary), then saved profiles
+                    as a table whose names connect.
                 -->
                 <StackPanel
                     Grid.Row="0"
@@ -1475,9 +1715,15 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
                     Visibility="{x:Bind ViewModel.HasNoPlan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Image
+                        x:Name="EmptyLockup"
+                        Width="160"
+                        Margin="0,0,0,28"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.Name="Sagaro" />
                     <TextBlock
                         Margin="0,0,0,6"
-                        FontSize="18"
+                        FontSize="14"
                         FontWeight="SemiBold"
                         Foreground="{ThemeResource GaugeFg0Brush}"
                         Text="No plan loaded" />
@@ -1608,11 +1854,12 @@
                     </Grid>
                 </Border>
 
-                <!--  Busy  -->
+                <!--  Busy: shown with its loading bar, after loading-delay and for at least loading-min.  -->
                 <Grid
+                    x:Name="BusyOverlay"
                     Grid.Row="1"
                     Background="{ThemeResource GaugeScrimBrush}"
-                    Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="Collapsed">
                     <Border
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -1620,15 +1867,15 @@
                         Background="{ThemeResource GaugeBg2Brush}"
                         BorderBrush="{ThemeResource GaugeLine2Brush}"
                         BorderThickness="1"
-                        CornerRadius="{StaticResource GaugeRDialog}">
-                        <StackPanel Orientation="Horizontal" Spacing="12">
-                            <ProgressRing
-                                Width="20"
-                                Height="20"
-                                Foreground="{ThemeResource GaugeAccentBrush}"
+                        CornerRadius="{StaticResource GaugeR4}">
+                        <StackPanel Spacing="10">
+                            <controls:LoadingBar
+                                Width="240"
+                                AutomationProperties.LabeledBy="{x:Bind BusyText}"
+                                Companion="{x:Bind BusyOverlay}"
                                 IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
                             <TextBlock
-                                VerticalAlignment="Center"
+                                x:Name="BusyText"
                                 Foreground="{ThemeResource GaugeFg0Brush}"
                                 Text="{x:Bind ViewModel.BusyMessage, Mode=OneWay}" />
                         </StackPanel>
@@ -1679,7 +1926,6 @@
                                 <TextBlock
                                     x:Name="CostBarHeadline"
                                     VerticalAlignment="Center"
-                                    FontSize="12.5"
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource GaugeFg0Brush}"
                                     TextTrimming="CharacterEllipsis" />
@@ -1695,14 +1941,12 @@
                                         x:Name="PinBaselineButton"
                                         Click="OnPinBaseline"
                                         Content="Pin current as baseline"
-                                        FontSize="12.5"
                                         Style="{StaticResource GaugeGhostButton}"
                                         ToolTipService.ToolTip="Re-anchor the comparison to the plan on screen, once an improvement is banked" />
                                     <Button
                                         x:Name="RefreshCatalogButton"
                                         Click="OnRefreshCatalog"
                                         Content="Refresh schema"
-                                        FontSize="12.5"
                                         Style="{StaticResource GaugeGhostButton}"
                                         ToolTipService.ToolTip="Re-read tables, columns and indexes from the connected database"
                                         Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
@@ -1710,7 +1954,6 @@
                                         x:Name="AnnotationsToggle"
                                         Click="OnToggleInlineAnnotations"
                                         Content="Annotations"
-                                        FontSize="12.5"
                                         IsChecked="True"
                                         ToolTipService.ToolTip="Show end-of-line delta annotations in the editor"
                                         Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
@@ -1736,7 +1979,6 @@
                                 </Grid.ColumnDefinitions>
 
                                 <TextBlock
-                                    FontSize="12.5"
                                     Style="{StaticResource GaugePaneTitle}"
                                     Text="SQL" />
 
@@ -1756,7 +1998,6 @@
                                         x:Name="SqlMappingEntity"
                                         Margin="4,0,0,0"
                                         Click="OnSqlMappingEntity"
-                                        FontSize="12.5"
                                         Style="{StaticResource GaugeEntityLinkSans}"
                                         ToolTipService.ToolTip="Show this operator in the plan"
                                         Visibility="Collapsed" />
@@ -1767,19 +2008,10 @@
                                     Grid.Column="2"
                                     Orientation="Horizontal"
                                     Spacing="8">
-                                    <ProgressRing
-                                        x:Name="EditorBusyRing"
-                                        Width="16"
-                                        Height="16"
-                                        VerticalAlignment="Center"
-                                        Foreground="{ThemeResource GaugeAccentBrush}"
-                                        IsActive="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                     <Button
                                         x:Name="SqlFormatButton"
                                         Click="OnFormatSql"
                                         Content="Format"
-                                        FontSize="12.5"
                                         Style="{StaticResource GaugeGhostButton}"
                                         ToolTipService.ToolTip="Re-lay out the batch, one clause per line (Shift+Alt+F)" />
                                     <Button
@@ -1796,21 +2028,18 @@
                                         x:Name="CancelReplanButton"
                                         Click="OnCancelReplan"
                                         Content="Cancel"
-                                        FontSize="12.5"
                                         Style="{StaticResource GaugeGhostButton}"
                                         Visibility="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                     <Button
                                         x:Name="RunActualButton"
                                         Click="OnRunActual"
                                         Content="Run for actual…"
-                                        FontSize="12.5"
                                         ToolTipService.ToolTip="Execute the batch and capture measured row counts and timings; asks for confirmation first" />
+                                    <!--  Secondary: the Fix view's Apply is the one primary (Std §7). Ctrl+Enter is its main path.  -->
                                     <Button
                                         x:Name="ReplanButton"
                                         AutomationProperties.Name="Re-plan"
                                         Click="OnReplan"
-                                        FontSize="12.5"
-                                        Style="{StaticResource GaugePrimaryButton}"
                                         ToolTipService.ToolTip="Compile the edited batch and swap in its plan (Ctrl+Enter)">
                                         <StackPanel Orientation="Horizontal" Spacing="7">
                                             <FontIcon
@@ -1818,18 +2047,8 @@
                                                 FontSize="12"
                                                 Glyph="&#xE768;" />
                                             <TextBlock Text="Re-plan" />
-                                            <!--  The kbd on a filled button takes the button's ink, not the bg-2 chip.  -->
-                                            <Border
-                                                Padding="5,0"
-                                                VerticalAlignment="Center"
-                                                BorderBrush="{ThemeResource GaugeAccentInkBrush}"
-                                                BorderThickness="1,1,1,2"
-                                                CornerRadius="{StaticResource GaugeR3}">
-                                                <TextBlock
-                                                    FontFamily="{StaticResource GaugeMono}"
-                                                    FontSize="11"
-                                                    FontWeight="Normal"
-                                                    Text="Ctrl &#x21B5;" />
+                                            <Border VerticalAlignment="Center" Style="{StaticResource GaugeKbd}">
+                                                <TextBlock Style="{StaticResource GaugeKbdText}" Text="Ctrl &#x21B5;" />
                                             </Border>
                                         </StackPanel>
                                     </Button>
@@ -1849,10 +2068,11 @@
 
             <!--  Inspector  -->
             <Border
+                x:Name="InspectorPane"
                 Grid.Column="2"
                 Background="{ThemeResource GaugeBg1Brush}"
                 BorderBrush="{ThemeResource GaugeLineBrush}"
-                BorderThickness="1,0,0,0">
+                BorderThickness="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -1870,6 +2090,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Diagnosis" />
@@ -1932,6 +2153,22 @@
                                         Glyph="&#xE8C8;" />
                                 </Button>
                             </StackPanel>
+                            <!--  Only when the inspector is an overlay sheet (below 1200px).  -->
+                            <Button
+                                x:Name="CloseInspectorButton"
+                                Grid.Column="3"
+                                Margin="8,0,0,0"
+                                AutomationProperties.AutomationId="CloseInspector"
+                                AutomationProperties.Name="Close inspector"
+                                Click="OnCloseInspector"
+                                Style="{StaticResource GaugeIconButton}"
+                                ToolTipService.ToolTip="Close inspector (Esc)"
+                                Visibility="Collapsed">
+                                <FontIcon
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="12"
+                                    Glyph="&#xE711;" />
+                            </Button>
                         </Grid>
                     </Border>
 
@@ -1952,27 +2189,27 @@
                                 Spacing="4"
                                 Visibility="{x:Bind ViewModel.IsPlainVoice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock
-                                    FontSize="12.5"
+                                    FontSize="13"
                                     FontWeight="SemiBold"
                                     Foreground="{ThemeResource GaugeFg0Brush}"
                                     IsTextSelectionEnabled="True"
-                                    LineHeight="18"
+                                    LineHeight="19"
                                     Text="{x:Bind ViewModel.Fix.Verdict, Mode=OneWay}"
                                     TextWrapping="Wrap" />
                                 <TextBlock
-                                    FontSize="12.5"
+                                    FontSize="13"
                                     Foreground="{ThemeResource GaugeFg1Brush}"
                                     IsTextSelectionEnabled="True"
-                                    LineHeight="18"
+                                    LineHeight="19"
                                     Text="{x:Bind ViewModel.Fix.Summary, Mode=OneWay}"
                                     TextWrapping="Wrap" />
                             </StackPanel>
                             <RichTextBlock
                                 x:Name="NarrativeText"
-                                FontSize="12.5"
+                                FontSize="13"
                                 Foreground="{ThemeResource GaugeFg1Brush}"
                                 IsTextSelectionEnabled="True"
-                                LineHeight="18"
+                                LineHeight="19"
                                 TextWrapping="Wrap"
                                 Visibility="{x:Bind ViewModel.IsTechnicalVoice, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                         </Grid>
@@ -1990,8 +2227,8 @@
                             AutomationProperties.Name="Inspector view"
                             Style="{StaticResource GaugeSegmented}">
                             <!--
-                                Causes · Steps · Operator always; Indexes, Warnings and Delta
-                                only when they have something to show (calm).
+                                Five fixed options (Std §7: at most five). Indexes and Warnings
+                                are disabled, not hidden, when there is nothing to show.
                             -->
                             <StackPanel Orientation="Horizontal">
                             <RadioButton
@@ -2032,8 +2269,8 @@
                                 Content="Indexes"
                                 GroupName="InspectorTab"
                                 Style="{StaticResource GaugeSegmentItem}"
-                                Tag="2"
-                                Visibility="{x:Bind ViewModel.HasMissingIndexes, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                IsEnabled="{x:Bind ViewModel.HasMissingIndexes, Mode=OneWay}"
+                                Tag="2" />
                             <RadioButton
                                 x:Name="WarningsTab"
                                 AutomationProperties.AutomationId="TabWarnings"
@@ -2042,18 +2279,8 @@
                                 Content="Warnings"
                                 GroupName="InspectorTab"
                                 Style="{StaticResource GaugeSegmentItem}"
-                                Tag="3"
-                                Visibility="{x:Bind ViewModel.HasWarnings, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                            <RadioButton
-                                x:Name="DeltaTab"
-                                AutomationProperties.AutomationId="TabDelta"
-                                AutomationProperties.Name="Delta"
-                                Checked="OnInspectorTabChecked"
-                                Content="Delta"
-                                GroupName="InspectorTab"
-                                Style="{StaticResource GaugeSegmentItem}"
-                                Tag="4"
-                                Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                IsEnabled="{x:Bind ViewModel.HasWarnings, Mode=OneWay}"
+                                Tag="3" />
                             </StackPanel>
                         </Border>
                     </Border>
@@ -2162,7 +2389,6 @@
                                                     AutomationProperties.Name="{x:Bind ShowInPlanName}"
                                                     Click="OnShowCauseInPlan"
                                                     Content="Show in plan"
-                                                    FontSize="12.5"
                                                     Style="{StaticResource GaugeEntityLinkSans}"
                                                     Tag="{x:Bind}"
                                                     ToolTipService.ToolTip="Select this cause's operator on the plan"
@@ -2277,7 +2503,6 @@
                                                                 BorderBrush="{x:Bind themes:GaugeBrushes.RowUnderline(IsSelected), Mode=OneWay}"
                                                                 Click="OnFindingEntity"
                                                                 Content="{x:Bind NodeEntity}"
-                                                                FontSize="12.5"
                                                                 Foreground="{x:Bind themes:GaugeBrushes.RowText(IsSelected), Mode=OneWay}"
                                                                 Style="{StaticResource GaugeEntityLinkSans}"
                                                                 Tag="{x:Bind}"
@@ -2307,7 +2532,7 @@
                                                 BorderThickness="0,0,0,1"
                                                 Visibility="{x:Bind IsSelected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                                                 <StackPanel Spacing="4">
-                                                    <TextBlock Style="{StaticResource SectionHeader}" Text="Why it matters" />
+                                                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Why it matters" />
                                                     <TextBlock
                                                         Foreground="{ThemeResource GaugeFg1Brush}"
                                                         IsTextSelectionEnabled="True"
@@ -2316,7 +2541,7 @@
 
                                                     <TextBlock
                                                         Margin="0,8,0,4"
-                                                        Style="{StaticResource SectionHeader}"
+                                                        Style="{StaticResource GaugeSectionHeader}"
                                                         Text="Fixes, most effective first"
                                                         Visibility="{x:Bind HasFixes, Converter={StaticResource BoolToVisibility}}" />
                                                     <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Fixes}">
@@ -2341,7 +2566,7 @@
                                                                             BorderThickness="1"
                                                                             CornerRadius="{StaticResource GaugeR3}"
                                                                             Visibility="{x:Bind HasSnippet, Converter={StaticResource BoolToVisibility}}">
-                                                                            <TextBlock Style="{StaticResource CodeText}" Text="{x:Bind Snippet}" />
+                                                                            <TextBlock Style="{StaticResource GaugeCodeText}" Text="{x:Bind Snippet}" />
                                                                         </Border>
                                                                         <TextBlock
                                                                             FontSize="12"
@@ -2364,7 +2589,7 @@
                                                         Visibility="{x:Bind HasWhatIf, Converter={StaticResource BoolToVisibility}}">
                                                         <StackPanel Spacing="2">
                                                             <TextBlock
-                                                                FontSize="11.5"
+                                                                FontSize="12"
                                                                 FontWeight="SemiBold"
                                                                 Foreground="{ThemeResource GaugeFg2Brush}"
                                                                 Text="Approximate what-if" />
@@ -2373,7 +2598,7 @@
                                                                 Text="{x:Bind WhatIf.Summary}"
                                                                 TextWrapping="Wrap" />
                                                             <TextBlock
-                                                                FontSize="11.5"
+                                                                FontSize="12"
                                                                 Foreground="{ThemeResource GaugeFg2Brush}"
                                                                 Text="Directional estimate only; re-run the query to measure the real result."
                                                                 TextWrapping="Wrap" />
@@ -2440,7 +2665,7 @@
                                                     </Grid>
                                                     <TextBlock
                                                         Margin="0,6,0,0"
-                                                        FontSize="11.5"
+                                                        FontSize="12"
                                                         Foreground="{ThemeResource GaugeFg2Brush}"
                                                         Text="Triage is saved beside file-backed plans." />
                                                 </StackPanel>
@@ -2465,7 +2690,7 @@
                             <TextBlock
                                 Margin="14,0,14,6"
                                 AutomationProperties.HeadingLevel="Level2"
-                                Style="{StaticResource SectionHeader}"
+                                Style="{StaticResource GaugeSectionHeader}"
                                 Text="What SQL Server does today" />
                             <TextBlock
                                 Margin="14,0,14,0"
@@ -2480,7 +2705,7 @@
                             <TextBlock
                                 Margin="14,16,14,6"
                                 AutomationProperties.HeadingLevel="Level2"
-                                Style="{StaticResource SectionHeader}"
+                                Style="{StaticResource GaugeSectionHeader}"
                                 Text="After the change"
                                 Visibility="{x:Bind ViewModel.Fix.HasAfterSteps, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                             <ItemsControl
@@ -2510,7 +2735,6 @@
                             <StackPanel Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel Padding="14,10,14,10" Spacing="2">
                                     <TextBlock
-                                        FontSize="15"
                                         Style="{StaticResource GaugePaneTitle}"
                                         Text="{x:Bind ViewModel.SelectedDetail.Title, Mode=OneWay}"
                                         TextWrapping="Wrap" />
@@ -2546,7 +2770,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Estimated" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="Estimated" />
                                         <ProgressBar
                                             Grid.Column="1"
                                             VerticalAlignment="Center"
@@ -2555,7 +2779,7 @@
                                             Value="{x:Bind ViewModel.SelectedDetail.EstimatedBar, Mode=OneWay}" />
                                         <TextBlock
                                             Grid.Column="2"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.EstimatedRowsText, Mode=OneWay}" />
                                     </Grid>
                                     <Grid ColumnSpacing="10">
@@ -2564,7 +2788,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Actual" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="Actual" />
                                         <ProgressBar
                                             Grid.Column="1"
                                             VerticalAlignment="Center"
@@ -2573,7 +2797,7 @@
                                             Value="{x:Bind ViewModel.SelectedDetail.ActualBar, Mode=OneWay}" />
                                         <TextBlock
                                             Grid.Column="2"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.ActualRowsText, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock
@@ -2599,10 +2823,10 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Subtree" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="Subtree" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.SubtreeCostText, Mode=OneWay}" />
                                     </Grid>
                                     <Grid ColumnSpacing="8">
@@ -2610,10 +2834,10 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="This operator" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="This operator" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.OperatorCostText, Mode=OneWay}" />
                                     </Grid>
                                     <Grid ColumnSpacing="8">
@@ -2621,15 +2845,15 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Share of statement" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="Share of statement" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.CostShareText, Mode=OneWay}" />
                                     </Grid>
                                     <TextBlock
                                         Margin="0,4,0,0"
-                                        Style="{StaticResource SectionHeader}"
+                                        Style="{StaticResource GaugeSectionHeader}"
                                         Text="CPU vs I/O" />
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
@@ -2637,7 +2861,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="CPU" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="CPU" />
                                         <ProgressBar
                                             Grid.Column="1"
                                             VerticalAlignment="Center"
@@ -2646,7 +2870,7 @@
                                             Value="{x:Bind ViewModel.SelectedDetail.CpuBar, Mode=OneWay}" />
                                         <TextBlock
                                             Grid.Column="2"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.CpuCostText, Mode=OneWay}" />
                                     </Grid>
                                     <Grid ColumnSpacing="10">
@@ -2655,7 +2879,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="I/O" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="I/O" />
                                         <ProgressBar
                                             Grid.Column="1"
                                             VerticalAlignment="Center"
@@ -2664,7 +2888,7 @@
                                             Value="{x:Bind ViewModel.SelectedDetail.IoBar, Mode=OneWay}" />
                                         <TextBlock
                                             Grid.Column="2"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.IoCostText, Mode=OneWay}" />
                                     </Grid>
                                 </StackPanel>
@@ -2685,10 +2909,10 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Elapsed (slowest thread)" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="Elapsed (slowest thread)" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.ElapsedText, Mode=OneWay}" />
                                     </Grid>
                                     <Grid ColumnSpacing="8">
@@ -2696,10 +2920,10 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="CPU (all threads)" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="CPU (all threads)" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.ActualCpuText, Mode=OneWay}" />
                                     </Grid>
                                     <Grid ColumnSpacing="8">
@@ -2707,10 +2931,10 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Style="{StaticResource FieldLabel}" Text="Executions" />
+                                        <TextBlock Style="{StaticResource GaugeFieldLabel}" Text="Executions" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Style="{StaticResource FieldValue}"
+                                            Style="{StaticResource GaugeFieldValue}"
                                             Text="{x:Bind ViewModel.SelectedDetail.ExecutionsText, Mode=OneWay}" />
                                     </Grid>
                                     </StackPanel>
@@ -2728,7 +2952,7 @@
                                 </Border>
                                     <TextBlock
                                         Margin="14,8,14,12"
-                                        Style="{StaticResource CodeText}"
+                                        Style="{StaticResource GaugeCodeText}"
                                         Text="{x:Bind ViewModel.SelectedDetail.SeekPredicate, Mode=OneWay}" />
                                 </StackPanel>
 
@@ -2744,7 +2968,7 @@
                                 </Border>
                                     <TextBlock
                                         Margin="14,8,14,12"
-                                        Style="{StaticResource CodeText}"
+                                        Style="{StaticResource GaugeCodeText}"
                                         Text="{x:Bind ViewModel.SelectedDetail.Predicate, Mode=OneWay}" />
                                 </StackPanel>
 
@@ -2824,7 +3048,7 @@
                                     <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.SelectedDetail.OutputList, Mode=OneWay}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="x:String">
-                                                <TextBlock Style="{StaticResource CodeText}" Text="{x:Bind}" />
+                                                <TextBlock Style="{StaticResource GaugeCodeText}" Text="{x:Bind}" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -2874,7 +3098,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock
                                             VerticalAlignment="Center"
-                                            FontSize="11.5"
+                                            FontSize="12"
                                             Foreground="{ThemeResource GaugeFg2Brush}"
                                             Text="{x:Bind ViewModel.AnnotationHint, Mode=OneWay}"
                                             TextWrapping="Wrap" />
@@ -2915,13 +3139,17 @@
                                     Padding="14,0,14,10"
                                     Spacing="8"
                                     Visibility="Collapsed">
-                                    <ProgressRing
-                                        Width="16"
-                                        Height="16"
-                                        HorizontalAlignment="Left"
-                                        Foreground="{ThemeResource GaugeAccentBrush}"
-                                        IsActive="{x:Bind ViewModel.IsLoadingObjectContext, Mode=OneWay}"
-                                        Visibility="{x:Bind ViewModel.IsLoadingObjectContext, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                    <StackPanel x:Name="ObjectContextLoading" Spacing="6" Visibility="Collapsed">
+                                        <TextBlock
+                                            x:Name="ObjectContextLoadingLabel"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource GaugeFg2Brush}"
+                                            Text="Loading object details…" />
+                                    </StackPanel>
+                                    <controls:LoadingBar
+                                        AutomationProperties.LabeledBy="{x:Bind ObjectContextLoadingLabel}"
+                                        Companion="{x:Bind ObjectContextLoading}"
+                                        IsActive="{x:Bind ViewModel.IsLoadingObjectContext, Mode=OneWay}" />
                                     <TextBlock
                                         Foreground="{ThemeResource GaugeFg2Brush}"
                                         Text="{x:Bind ViewModel.ObjectContextMessage, Mode=OneWay}"
@@ -2937,7 +3165,7 @@
                                             Text="{x:Bind ViewModel.SelectedObjectContext.DisplayName, Mode=OneWay}" />
                                         <TextBlock Foreground="{ThemeResource GaugeFg1Brush}" Text="{x:Bind ViewModel.SelectedObjectContext.RowCountText, Mode=OneWay}" />
                                         <TextBlock Foreground="{ThemeResource GaugeFg1Brush}" Text="{x:Bind ViewModel.SelectedObjectContext.SizeText, Mode=OneWay}" />
-                                        <TextBlock Margin="0,4,0,0" Style="{StaticResource SectionHeader}" Text="Indexes" />
+                                        <TextBlock Margin="0,4,0,0" Style="{StaticResource GaugeSectionHeader}" Text="Indexes" />
                                         <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.SelectedObjectContext.Indexes, Mode=OneWay}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="capture:DatabaseIndexInfo">
@@ -2953,7 +3181,7 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
-                                        <TextBlock Margin="0,4,0,0" Style="{StaticResource SectionHeader}" Text="Statistics" />
+                                        <TextBlock Margin="0,4,0,0" Style="{StaticResource GaugeSectionHeader}" Text="Statistics" />
                                         <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.SelectedObjectContext.Statistics, Mode=OneWay}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate x:DataType="capture:DatabaseStatisticInfo">
@@ -3040,13 +3268,12 @@
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Style="{StaticResource CodeText}" Text="{x:Bind SuggestedCreateStatement}" />
+                                                <TextBlock Style="{StaticResource GaugeCodeText}" Text="{x:Bind SuggestedCreateStatement}" />
                                                 <Button
                                                     Grid.Column="1"
                                                     VerticalAlignment="Top"
                                                     AutomationProperties.Name="Copy the CREATE INDEX statement"
                                                     Click="OnCopyIndexScript"
-                                                    FontSize="12.5"
                                                     Style="{StaticResource GaugeGhostButton}"
                                                     Tag="{x:Bind SuggestedCreateStatement}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -3129,141 +3356,39 @@
                         </StackPanel>
                     </ScrollViewer>
 
-                    <!--  Delta: a pane header with the sort, then a GaugeTable of per-operator changes.  -->
-                    <Grid
-                        x:Name="DeltaPane"
-                        Grid.Row="3"
-                        Visibility="Collapsed">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Border Style="{StaticResource GaugePaneHeader}">
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock
-                                    FontSize="13"
-                                    Style="{StaticResource GaugePaneTitle}"
-                                    Text="Plan comparison" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    HorizontalAlignment="Right"
-                                    Style="{StaticResource GaugeInlineLabel}"
-                                    Text="Sort by" />
-                                <ComboBox
-                                    Grid.Column="2"
-                                    MinWidth="170"
-                                    AutomationProperties.Name="Sort deltas by"
-                                    FontSize="12.5"
-                                    SelectedIndex="0"
-                                    SelectionChanged="OnDeltaSortChanged">
-                                    <ComboBoxItem Content="Largest cost regression" />
-                                    <ComboBoxItem Content="Largest row change" />
-                                    <ComboBoxItem Content="Change type" />
-                                    <ComboBoxItem Content="Operator name" />
-                                </ComboBox>
-                            </Grid>
-                        </Border>
-
-                        <TextBlock
-                            Grid.Row="2"
-                            Margin="14,16,14,0"
-                            Foreground="{ThemeResource GaugeFg2Brush}"
-                            Text="Compare the two latest session plans to see metric deltas."
-                            TextWrapping="Wrap"
-                            Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
-
-                        <Grid
-                            Grid.Row="1"
-                            Padding="14,6"
-                            Background="{ThemeResource GaugeBg2Brush}"
-                            ColumnSpacing="10"
-                            Visibility="{x:Bind ViewModel.HasDiff, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="72" />
-                                <ColumnDefinition Width="72" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource GaugeTableHeaderText}" Text="Operator" />
-                            <TextBlock
-                                Grid.Column="1"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource GaugeTableHeaderText}"
-                                Text="Cost Δ" />
-                            <TextBlock
-                                Grid.Column="2"
-                                HorizontalAlignment="Right"
-                                Style="{StaticResource GaugeTableHeaderText}"
-                                Text="Rows Δ" />
-                        </Grid>
-
-                        <ScrollViewer Grid.Row="2">
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.DiffDeltas, Mode=OneWay}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:PlanDeltaItem">
-                                        <Button
-                                            AutomationProperties.Name="{x:Bind Operator}"
-                                            Click="OnJumpToDelta"
-                                            Style="{StaticResource GaugeRowButton}"
-                                            Tag="{x:Bind TargetNode}">
-                                            <Grid
-                                                Padding="14,6"
-                                                BorderBrush="{ThemeResource GaugeLineBrush}"
-                                                BorderThickness="0,0,0,1"
-                                                ColumnSpacing="10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="72" />
-                                                    <ColumnDefinition Width="72" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <TextBlock
-                                                            FontWeight="SemiBold"
-                                                            Foreground="{ThemeResource GaugeFg0Brush}"
-                                                            Text="{x:Bind Operator}" />
-                                                        <TextBlock
-                                                            VerticalAlignment="Center"
-                                                            FontSize="12"
-                                                            Foreground="{ThemeResource GaugeFg2Brush}"
-                                                            Text="{x:Bind Change}" />
-                                                    </StackPanel>
-                                                    <TextBlock
-                                                        FontFamily="{StaticResource GaugeMono}"
-                                                        FontSize="11.5"
-                                                        Foreground="{ThemeResource GaugeFg2Brush}"
-                                                        Text="{x:Bind ObjectName}"
-                                                        TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                                <TextBlock
-                                                    Grid.Column="1"
-                                                    HorizontalAlignment="Right"
-                                                    Foreground="{ThemeResource GaugeFg0Brush}"
-                                                    Text="{x:Bind CostDeltaText}" />
-                                                <TextBlock
-                                                    Grid.Column="2"
-                                                    HorizontalAlignment="Right"
-                                                    Foreground="{ThemeResource GaugeFg0Brush}"
-                                                    Text="{x:Bind RowsDeltaText}" />
-                                            </Grid>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Grid>
                 </Grid>
             </Border>
+
+            <!--  Inspector splitter: a 1px line in a 5px hit area straddling the inspector's edge.  -->
+            <controls:ColumnSplitter
+                x:Name="InspectorSplitter"
+                Grid.Column="2"
+                Margin="-2,0,0,0"
+                HorizontalAlignment="Left"
+                Canvas.ZIndex="2">
+                <Grid Background="Transparent">
+                    <Rectangle
+                        Width="1"
+                        HorizontalAlignment="Center"
+                        Fill="{ThemeResource GaugeLineBrush}" />
+                </Grid>
+            </controls:ColumnSplitter>
+
+            <!--  Settings and About replace the centre and the inspector; the rail stays.  -->
+            <Grid
+                x:Name="FullViewHost"
+                Grid.Column="1"
+                Grid.ColumnSpan="2"
+                Background="{ThemeResource GaugeBg0Brush}"
+                Visibility="Collapsed">
+                <views:SettingsView x:Name="SettingsPane" Visibility="Collapsed" />
+                <views:AboutView x:Name="AboutPane" Visibility="Collapsed" />
+            </Grid>
         </Grid>
 
         <!--
-            Status bar (24px, bg-2, 11.5px fg-2): counts on the left; the canvas hint and the
-            theme control on the right.
+            Status bar (24px, bg-2, 11.5px fg-2): counts on the left, the canvas hint on the
+            right. The theme is changed only in Settings.
         -->
         <Border Grid.Row="3" Style="{StaticResource GaugeStatusBar}">
             <Grid ColumnSpacing="16">
@@ -3272,6 +3397,23 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <!--  Background work: a re-plan in flight, with its label (Std §3, §9).  -->
+                <StackPanel
+                    x:Name="ReplanWork"
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="ReplanWorkLabel"
+                        Style="{StaticResource GaugeStatusText}"
+                        Text="Re-planning…" />
+                    <controls:LoadingBar
+                        Width="120"
+                        AutomationProperties.LabeledBy="{x:Bind ReplanWorkLabel}"
+                        Companion="{x:Bind ReplanWork}"
+                        IsActive="{x:Bind ViewModel.Editor.IsBusy, Mode=OneWay}" />
+                </StackPanel>
                 <ItemsControl
                     VerticalAlignment="Center"
                     IsTabStop="False"
@@ -3288,27 +3430,10 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <TextBlock
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Style="{StaticResource GaugeStatusText}"
                     Text="Scroll to zoom · drag to pan · double-click an operator to collapse it"
                     TextTrimming="CharacterEllipsis" />
-                <StackPanel
-                    Grid.Column="2"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <TextBlock Style="{StaticResource GaugeStatusText}" Text="Theme" />
-                    <ComboBox
-                        x:Name="ThemePicker"
-                        MinWidth="66"
-                        VerticalAlignment="Center"
-                        AutomationProperties.Name="Theme"
-                        SelectionChanged="OnThemeChanged"
-                        Style="{StaticResource GaugeCompactComboBox}">
-                        <ComboBoxItem Content="System" />
-                        <ComboBoxItem Content="Light" />
-                        <ComboBoxItem Content="Dark" />
-                    </ComboBox>
-                </StackPanel>
             </Grid>
         </Border>
 

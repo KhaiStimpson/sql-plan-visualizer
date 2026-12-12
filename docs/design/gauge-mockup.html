@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SQL Plan Visualizer · Gauge mock-up</title>
+<title>Sagaro PlanLens · Gauge mock-up</title>
 <!-- Views: #main (default), #empty, #connect, #run. Ctrl+K opens the command palette. -->
 <script>try{const s=localStorage.getItem('gauge.theme');if(s==='light'||s==='dark')document.documentElement.dataset.theme=s;}catch{}</script>
 <style>
@@ -748,7 +748,7 @@ svg.i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-widt
 .conn .g-mono { color: var(--gauge-fg-0); }
 .caret::after { content: ""; width: 0; height: 0; border: 4px solid transparent; border-top-color: currentColor; margin: 4px 0 0 2px; }
 
-.layout { display: grid; grid-template-columns: 184px minmax(0, 1fr) minmax(340px, 29%); min-height: 0; }
+.layout { display: grid; grid-template-columns: 172px minmax(0, 1fr) 360px; /* Sagaro app standard §3: 172px rail, 360px inspector */ min-height: 0; }
 
 /* Left nav */
 .g-nav { overflow: auto; }
@@ -919,7 +919,7 @@ input[type=checkbox] { accent-color: var(--gauge-accent); width: 14px; height: 1
 
 <header class="titlebar">
   <svg class="i" viewBox="0 0 16 16" style="color:var(--gauge-accent)"><path d="M2 13h12M4 10l3-4 3 2 3-5"/></svg>
-  <strong>SQL Plan Visualizer</strong><span class="sub" data-view="main" class="on">nested-loop-lookup-storm.sqlplan</span>
+  <strong>PlanLens</strong><span class="sub" data-view="main" class="on">nested-loop-lookup-storm.sqlplan</span>
   <button class="g-btn g-btn--ghost pal" id="open-palette" aria-haspopup="dialog" aria-keyshortcuts="Control+K">Find a command or operator <span class="g-kbd">Ctrl K</span></button>
   <div class="caps" aria-hidden="true"><span>&#x2013;</span><span>&#x25A1;</span><span>&#x2715;</span></div>
 </header>

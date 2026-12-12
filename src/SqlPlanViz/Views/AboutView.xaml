@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    About (Sagaro app standard §5): a centred column on bg-0. The lockup (dark on dark, light on
+    light) at 240px, the product icon at 64px, the name at 20/600, version and commit in 12px
+    mono fg-2, the one-line description, links, and Copy version info.
+-->
+<UserControl
+    x:Class="SqlPlanViz.Views.AboutView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="{ThemeResource GaugeBg0Brush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel
+            MaxWidth="480"
+            Margin="14,56,14,40"
+            HorizontalAlignment="Center"
+            Spacing="0">
+            <Image
+                x:Name="Lockup"
+                Width="240"
+                HorizontalAlignment="Center"
+                AutomationProperties.Name="Sagaro" />
+            <Image
+                Width="64"
+                Height="64"
+                Margin="0,36,0,0"
+                HorizontalAlignment="Center"
+                AutomationProperties.AccessibilityView="Raw"
+                Source="ms-appx:///Assets/planlens-64.png" />
+            <TextBlock
+                Margin="0,14,0,0"
+                HorizontalAlignment="Center"
+                FontSize="20"
+                FontWeight="SemiBold"
+                Foreground="{ThemeResource GaugeFg0Brush}"
+                LineHeight="29"
+                Text="Sagaro PlanLens" />
+            <TextBlock
+                x:Name="VersionText"
+                Margin="0,4,0,0"
+                HorizontalAlignment="Center"
+                FontFamily="{StaticResource GaugeMono}"
+                FontSize="12"
+                Foreground="{ThemeResource GaugeFg2Brush}"
+                IsTextSelectionEnabled="True" />
+            <TextBlock
+                x:Name="DescriptionText"
+                Margin="0,16,0,0"
+                HorizontalAlignment="Center"
+                Foreground="{ThemeResource GaugeFg1Brush}"
+                LineHeight="19"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+            <StackPanel
+                Margin="0,18,0,0"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="20">
+                <HyperlinkButton
+                    x:Name="RepoLink"
+                    AutomationProperties.AutomationId="AboutGitHub"
+                    AutomationProperties.Name="Source code on GitHub"
+                    Content="GitHub"
+                    Style="{StaticResource GaugeEntityLinkSans}" />
+                <HyperlinkButton
+                    x:Name="WebsiteLink"
+                    AutomationProperties.AutomationId="AboutWebsite"
+                    AutomationProperties.Name="Sagaro PlanLens website"
+                    Content="sagaro.stimpson.dev/planlens"
+                    Style="{StaticResource GaugeEntityLinkSans}" />
+            </StackPanel>
+            <Button
+                Margin="0,24,0,0"
+                HorizontalAlignment="Center"
+                AutomationProperties.AutomationId="CopyVersionInfo"
+                Click="OnCopyVersionInfo"
+                Content="Copy version info"
+                ToolTipService.ToolTip="Copies the version, commit, Windows version, .NET runtime and Windows App SDK version" />
+            <TextBlock
+                x:Name="CopiedText"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Center"
+                FontSize="12"
+                Foreground="{ThemeResource GaugeFg2Brush}"
+                Text="Copied." />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

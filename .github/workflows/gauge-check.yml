@@ -1,0 +1,26 @@
+name: gauge-check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  gauge-check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      # gauge-design-kit is a private repo, so CI can't compare the vendored files with it.
+      # The generated-output drift check and every other rule still run; run the full check
+      # locally with -KitPath before bumping GAUGE_COMMIT.
+      - name: Gauge check
+        shell: pwsh
+        run: pwsh tools/gauge/gauge-check.ps1 -SkipKitDrift
+      - name: Tests
+        run: dotnet test tests/SqlPlanViz.Tests

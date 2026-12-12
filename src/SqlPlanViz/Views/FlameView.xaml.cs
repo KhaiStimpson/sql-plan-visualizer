@@ -139,12 +139,14 @@ public sealed partial class FlameView : UserControl
             var yPx = frame.Depth * (RowHeight + RowGap);
 
             // The sequential tm-1 … tm-9 ramp: the widest frames take the strongest step, and
-            // tm-fg reads on every step. Selected is the accent with a sel-edge; the hottest
-            // frame (largest self share) gets an accent outline.
+            // tm-fg reads on every step. Selected is a selected record like every list (sel
+            // fill, sel-fg 600 text, a 2px sel-edge leading edge); the hottest frame (largest
+            // self share) gets an accent outline. Frames aren't focus stops, so it can't be
+            // mistaken for the focus ring, which goes round the whole view.
             var fraction = totalWidth <= 0 ? 0 : frame.Width / totalWidth;
             var isSelected = ReferenceEquals(SelectedNode, node);
             var isHot = frame.NodeId == _hotNodeId;
-            var fill = isSelected ? _palette.Selection : _palette.RampStep(fraction);
+            var fill = isSelected ? _palette.Sel : _palette.RampStep(fraction);
             var outline = isSelected ? _palette.SelEdge : isHot ? _palette.Selection : _palette.Surface;
 
             var border = new Border
@@ -153,7 +155,7 @@ public sealed partial class FlameView : UserControl
                 Height = RowHeight,
                 Background = new SolidColorBrush(fill),
                 BorderBrush = new SolidColorBrush(outline),
-                BorderThickness = new Thickness(isSelected || isHot ? 2 : 1),
+                BorderThickness = isSelected ? new Thickness(2, 0, 0, 0) : new Thickness(isHot ? 2 : 1),
                 CornerRadius = new CornerRadius(3),
                 Opacity = frame.IsApproximate && !isSelected ? 0.7 : 1,
                 Tag = node,
@@ -166,9 +168,9 @@ public sealed partial class FlameView : UserControl
                 Margin = new Thickness(5, 0, 5, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                Foreground = new SolidColorBrush(isSelected ? _palette.Tokens.AccentInk : _palette.Tokens.TmFg),
+                Foreground = new SolidColorBrush(isSelected ? _palette.SelFg : _palette.Tokens.TmFg),
                 FontWeight = isSelected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
-                FontSize = 11.5,
+                FontSize = 12,
             };
             border.Child = text;
 

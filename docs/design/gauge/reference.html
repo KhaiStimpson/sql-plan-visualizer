@@ -31,7 +31,50 @@ main { min-width: 0; overflow: auto; }
 .insp .row { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px; }
 .insp .g-callout { margin: 12px 14px 0; }
 .menu-host { position: relative; }
-.menu-host .g-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; }
+.menu-host .g-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 20; transform-origin: top right; }
+.menu-host--start { display: inline-block; }
+.menu-host--start .g-menu { right: auto; left: 0; transform-origin: top left; }
+.motion { border-top: 1px solid var(--gauge-line); }
+.demos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 24px; padding: 12px 14px 18px; }
+.demos h3 { margin: 0 0 4px; color: var(--gauge-fg-0); font-size: 13px; font-weight: 600; }
+.demos p { margin: 0 0 8px; color: var(--gauge-fg-2); font-size: 12.5px; }
+.demos .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.demos .g-progress { margin: 4px 0 10px; }
+.demos .sheet { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--gauge-line-2); border-radius: var(--gauge-r-3); background: var(--gauge-bg-1); }
+.demos .sheet p { color: var(--gauge-fg-1); }
+.demos ul.rows { margin: 8px 0 0; padding: 0; list-style: none; }
+.demos ul.rows li { padding: 5px 8px; border-top: 1px solid var(--gauge-line); }
+.demos .out { min-height: 1.45em; margin-top: 6px; color: var(--gauge-fg-2); font-size: 12.5px; }
+/* Code views: syn-*, diff-* and find-* tokens. Code sits on bg-0. */
+.code { border-top: 1px solid var(--gauge-line); }
+.code-body { display: grid; gap: 12px; padding: 12px 14px 18px; }
+.code-body h3 { margin: 0 0 4px; color: var(--gauge-fg-0); font-size: 13px; font-weight: 600; }
+.src, .diff { margin: 0; padding: 8px 0; overflow-x: auto; border: 1px solid var(--gauge-line); border-radius: var(--gauge-r-3); background: var(--gauge-bg-0); color: var(--gauge-syn-text); font: 12px/1.45 var(--gauge-mono); }
+.src { padding: 8px 12px; }
+.k { color: var(--gauge-syn-keyword); } .c { color: var(--gauge-syn-control); } .t { color: var(--gauge-syn-type); }
+.m { color: var(--gauge-syn-method); } .l { color: var(--gauge-syn-local); } .pa { color: var(--gauge-syn-param); }
+.s { color: var(--gauge-syn-string); } .n { color: var(--gauge-syn-number); } .cm { color: var(--gauge-syn-comment); font-style: italic; }
+.p { color: var(--gauge-syn-punct); } .ns { color: var(--gauge-syn-namespace); } .pr { color: var(--gauge-syn-property); }
+.meta { color: var(--gauge-fg-2); }
+.find { border-radius: 2px; background: var(--gauge-find-match); }
+.find--current { background: var(--gauge-find-current); outline: 1px solid var(--gauge-find-current-edge); }
+.diff .ln { display: grid; grid-template-columns: 3ch 3ch 2ch minmax(0, 1fr); white-space: pre; }
+.diff .no { padding-right: 1ch; color: var(--gauge-fg-2); text-align: right; }
+.diff .sign { text-align: center; }
+.diff .hunk { padding: 0 12px; background: var(--gauge-diff-hunk); color: var(--gauge-diff-hunk-fg); }
+.diff .add { background: var(--gauge-diff-add); } .diff .add > :is(.no, .sign) { background: var(--gauge-diff-add-gutter); } .diff .add .sign { color: var(--gauge-diff-add-sign); }
+.diff .del { background: var(--gauge-diff-del); } .diff .del > :is(.no, .sign) { background: var(--gauge-diff-del-gutter); } .diff .del .sign { color: var(--gauge-diff-del-sign); }
+.diff .chg .sign { color: var(--gauge-diff-change-sign); }
+.diff .focus { background: var(--gauge-diff-focus); box-shadow: inset 2px 0 var(--gauge-diff-focus-edge); }
+.w-add { background: var(--gauge-diff-add-word); } .w-del { background: var(--gauge-diff-del-word); } .w-chg { background: var(--gauge-diff-change-word); }
+@media (forced-colors: active) {
+  .find { forced-color-adjust: none; background: Mark; color: MarkText; }
+  .find--current { outline: 2px solid CanvasText; }
+  :is(.w-add, .w-del, .w-chg) { text-decoration: underline; }
+  /* Forced colours drop box-shadow, so the focus edge becomes a border. */
+  .diff .ln { padding-left: 4px; }
+  .diff .focus { padding-left: 0; border-left: 4px solid Highlight; }
+}
 .g-statusbar label { display: inline-flex; align-items: center; gap: 6px; }
 .g-statusbar .g-field { min-height: 20px; padding: 0 4px; font-size: 11.5px; }
 .g-statusbar .end { margin-left: auto; }
@@ -69,6 +112,89 @@ main { min-width: 0; overflow: auto; }
     </div>
   </div>
   <table class="g-table" aria-label="Jobs"><thead><tr><th scope="col">Job</th><th scope="col">State</th><th scope="col" class="g-num">Attempts</th></tr></thead><tbody></tbody></table>
+  <section class="motion" aria-labelledby="motion-h">
+    <div class="g-pane-h"><h2 id="motion-h">Motion</h2><span class="g-facts">One example per role. With reduced motion on, each change is instant.</span></div>
+    <div class="demos">
+      <div>
+        <h3>State</h3>
+        <p>Hover, press and toggle change colour only.</p>
+        <div class="row"><button class="g-btn" type="button">Secondary</button><button class="g-btn g-btn--primary" type="button">Primary</button><button class="g-btn" type="button" aria-pressed="false" id="demo-toggle">Follow output</button></div>
+      </div>
+      <div>
+        <h3>Reveal</h3>
+        <p>A menu fades in and grows from its button.</p>
+        <div class="menu-host menu-host--start">
+          <button class="g-btn" type="button" id="demo-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="demo-menu">Sort by</button>
+          <div class="g-menu" id="demo-menu" role="menu" aria-labelledby="demo-menu-btn" hidden>
+            <button role="menuitemradio" aria-checked="true" tabindex="-1">Newest first</button>
+            <button role="menuitemradio" aria-checked="false" tabindex="-1">Oldest first</button>
+            <button role="menuitemradio" aria-checked="false" tabindex="-1">Most attempts</button>
+          </div>
+        </div>
+        <div class="out" id="demo-menu-out" role="status"></div>
+      </div>
+      <div>
+        <h3>Panel</h3>
+        <p>A sheet slides in from the right and fades. It leaves faster than it arrives.</p>
+        <button class="g-btn" type="button" id="demo-panel-btn" aria-expanded="false" aria-controls="demo-panel">Show filters</button>
+        <div class="g-panel sheet" id="demo-panel" role="region" aria-label="Filters" hidden>
+          <p>Filters would go here.</p>
+          <button class="g-btn" type="button" id="demo-panel-close">Close filters</button>
+        </div>
+      </div>
+      <div>
+        <h3>Progress</h3>
+        <p>A value eases to each new step. A label always says what is happening.</p>
+        <div id="demo-upload-label">Uploading logs · 20%</div>
+        <div class="g-progress" role="progressbar" aria-labelledby="demo-upload-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="demo-upload" style="--g-value: 20%"><span></span></div>
+        <div class="row"><button class="g-btn" type="button" id="demo-step">Add 20%</button></div>
+      </div>
+      <div>
+        <h3>Loading</h3>
+        <p>The indicator waits 300ms, so a fast load shows nothing. Once shown, it stays at least 400ms.</p>
+        <div class="row"><button class="g-btn" type="button" data-load="150">Load in 150ms</button><button class="g-btn" type="button" data-load="350">Load in 350ms</button><button class="g-btn" type="button" data-load="1500">Load in 1.5s</button></div>
+        <div id="demo-loader" hidden>
+          <div class="out" id="demo-loader-label">Loading jobs…</div>
+          <div class="g-progress g-progress--indeterminate" role="progressbar" aria-labelledby="demo-loader-label"><span></span></div>
+        </div>
+        <div class="out" id="demo-load-out" role="status"></div>
+      </div>
+      <div>
+        <h3>Layout</h3>
+        <p>The list fades in as a whole. Added rows fade in and removed rows fade out.</p>
+        <div class="row"><button class="g-btn" type="button" id="demo-add">Add row</button><button class="g-btn" type="button" id="demo-remove">Remove row</button></div>
+        <ul class="g-appear rows" id="demo-rows" aria-label="Example rows"><li>worker-1</li><li>worker-2</li><li>worker-3</li></ul>
+      </div>
+    </div>
+  </section>
+  <section class="code" aria-labelledby="code-h">
+    <div class="g-pane-h"><h2 id="code-h">Code</h2><span class="g-facts">Find “attempts” · 4 matches · 3 of 4</span></div>
+    <div class="code-body">
+      <div>
+        <h3 id="src-h">Syntax and find</h3>
+<pre class="src" aria-labelledby="src-h"><code><span class="cm">// Retry a failed job for up to three <span class="find">attempts</span>.</span>
+<span class="k">namespace</span> <span class="ns">Kelpie</span><span class="p">.</span><span class="ns">Jobs</span><span class="p">;</span>
+
+<span class="k">public sealed class</span> <span class="t">RetryPolicy</span><span class="p">(</span><span class="k">int</span> <span class="pa">max<span class="find">Attempts</span></span> <span class="p">=</span> <span class="n">3</span><span class="p">)</span>
+<span class="p">{</span>
+    <span class="k">public bool</span> <span class="m">ShouldRetry</span><span class="p">(</span><span class="t">Job</span> <span class="pa">job</span><span class="p">,</span> <span class="t">Exception</span> <span class="pa">error</span><span class="p">)</span>
+    <span class="p">{</span>
+        <span class="c">if</span> <span class="p">(</span><span class="pa">job</span><span class="p">.</span><span class="pr"><span class="find find--current">Attempts</span></span> <span class="p">&gt;=</span> <span class="pa">max<span class="find">Attempts</span></span><span class="p">)</span> <span class="c">return</span> <span class="k">false</span><span class="p">;</span>
+        <span class="k">var</span> <span class="l">reason</span> <span class="p">=</span> <span class="s">"output unavailable"</span><span class="p">;</span>
+        <span class="c">return</span> <span class="pa">error</span> <span class="k">is</span> <span class="t">IOException</span><span class="p">;</span>
+    <span class="p">}</span>
+<span class="p">}</span></code></pre>
+      </div>
+      <div>
+        <h3 id="frame-h">Stack frame</h3>
+<pre class="src" aria-labelledby="frame-h"><code><span class="meta">at</span> <span class="ns">Kelpie.Jobs</span><span class="p">.</span><span class="t">RetryPolicy</span><span class="p">.</span><span class="m">ShouldRetry</span><span class="p">(</span><span class="t">Job</span> <span class="pa">job</span><span class="p">,</span> <span class="t">Exception</span> <span class="pa">error</span><span class="p">)</span> <span class="meta">in RetryPolicy.cs:line 8</span></code></pre>
+      </div>
+      <div>
+        <h3 id="diff-h">Diff</h3>
+        <div class="diff" role="group" aria-labelledby="diff-h"><div class="hunk">@@ -6,4 +6,4 @@ ShouldRetry</div><div class="ln"><span class="no">6</span><span class="no">6</span><span class="sign"> </span><span>    <span class="p">{</span></span></div><div class="ln del"><span class="no">7</span><span class="no"></span><span class="sign">-</span><span>        <span class="c">if</span> <span class="p">(</span><span class="pa">job</span><span class="p">.</span><span class="pr">Attempts</span> <span class="w-del"><span class="p">&gt;</span></span> <span class="pa">maxAttempts</span><span class="p">)</span> <span class="c">return</span> <span class="k">false</span><span class="p">;</span></span></div><div class="ln add"><span class="no"></span><span class="no">7</span><span class="sign">+</span><span>        <span class="c">if</span> <span class="p">(</span><span class="pa">job</span><span class="p">.</span><span class="pr">Attempts</span> <span class="w-add"><span class="p">&gt;=</span></span> <span class="pa">maxAttempts</span><span class="p">)</span> <span class="c">return</span> <span class="k">false</span><span class="p">;</span></span></div><div class="ln chg"><span class="no">8</span><span class="no">8</span><span class="sign">~</span><span>        <span class="k">var</span> <span class="l">reason</span> <span class="p">=</span> <span class="s">"output <span class="w-chg">unavailable</span>"</span><span class="p">;</span></span></div><div class="ln focus"><span class="no">9</span><span class="no">9</span><span class="sign"> </span><span>        <span class="c">return</span> <span class="pa">error</span> <span class="k">is</span> <span class="t">IOException</span><span class="p">;</span></span></div></div>
+      </div>
+    </div>
+  </section>
 </main>
 <aside class="insp" aria-labelledby="details">
   <div class="g-pane-h"><h2 id="details">Job details</h2>
@@ -79,6 +205,7 @@ main { min-width: 0; overflow: auto; }
         <button role="menuitem" tabindex="-1" data-action="pin">Pin to status bar</button>
         <hr>
         <button role="menuitem" tabindex="-1" data-action="cancel">Cancel job</button>
+        <button role="menuitem" tabindex="-1" data-action="delete">Delete job…</button>
       </div>
     </div>
   </div>
@@ -95,6 +222,12 @@ main { min-width: 0; overflow: auto; }
 <div class="g-palette" id="palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
   <input id="palette-input" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" placeholder="Type a command or job" autocomplete="off">
   <ul id="palette-list" role="listbox" aria-label="Commands"></ul>
+</div>
+
+<div class="g-dialog" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-h" aria-describedby="confirm-body" hidden>
+  <h2 id="confirm-h"></h2>
+  <p id="confirm-body">This removes the job and its logs. It can't be undone.</p>
+  <div class="g-actions"><button class="g-btn" type="button" id="confirm-keep">Keep job</button><button class="g-btn g-btn--danger" type="button" id="confirm-delete">Delete job</button></div>
 </div>
 
 <script>
@@ -181,42 +314,75 @@ $('#theme').value = document.documentElement.dataset.theme || '';
 $('#theme').onchange = e => setTheme(e.target.value);
 
 // Menu button: Enter, Space or Down opens on the first item; Up opens on the last.
-const more = $('#more'), menu = $('#more-menu');
-const items = () => [...menu.querySelectorAll('[role=menuitem]')];
-function openMenu(index) {
-  menu.hidden = false;
-  more.setAttribute('aria-expanded', 'true');
-  const list = items();
-  list.at(index).focus();
+function menuButton(button, menu, onRun) {
+  const host = button.closest('.menu-host');
+  const items = () => [...menu.querySelectorAll('[role^=menuitem]')];
+  function open(index) {
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    items().at(index).focus();
+  }
+  function close(refocus) {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+    if (refocus) button.focus();
+  }
+  button.onclick = () => (menu.hidden ? open(0) : close(true));
+  button.onkeydown = e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); open(0); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); open(-1); }
+  };
+  menu.onkeydown = e => {
+    const list = items(), i = list.indexOf(document.activeElement);
+    const move = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
+    if (move !== undefined) { e.preventDefault(); list[(move + list.length) % list.length].focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    else if (e.key === 'Tab') close(false);
+  };
+  menu.onclick = e => {
+    const item = e.target.closest('[role^=menuitem]');
+    if (!item) return;
+    onRun(item);
+    close(true);
+  };
+  document.addEventListener('pointerdown', e => { if (!host.contains(e.target)) close(false); });
 }
-function closeMenu(refocus) {
-  if (menu.hidden) return;
-  menu.hidden = true;
-  more.setAttribute('aria-expanded', 'false');
-  if (refocus) more.focus();
-}
-more.onclick = () => (menu.hidden ? openMenu(0) : closeMenu(true));
-more.onkeydown = e => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); openMenu(0); }
-  if (e.key === 'ArrowUp') { e.preventDefault(); openMenu(-1); }
-};
-menu.onkeydown = e => {
-  const list = items(), i = list.indexOf(document.activeElement);
-  const move = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
-  if (move !== undefined) { e.preventDefault(); list[(move + list.length) % list.length].focus(); }
-  else if (e.key === 'Escape') { e.preventDefault(); closeMenu(true); }
-  else if (e.key === 'Tab') closeMenu(false);
-};
-menu.onclick = e => {
-  const item = e.target.closest('[role=menuitem]');
-  if (!item) return;
+menuButton($('#more'), $('#more-menu'), item => {
   const action = item.dataset.action;
   if (action === 'copy') say('Copied ' + selected.id + '.');
   if (action === 'pin') $('#pinned').textContent = 'Pinned: ' + selected.id;
   if (action === 'cancel') say('Cancel requested for ' + selected.id + '.');
-  closeMenu(true);
+  // The menu returns focus to its button after this runs, so open the dialog afterwards.
+  if (action === 'delete') setTimeout(() => openConfirm($('#more')));
+});
+
+// Confirmation dialog: focus starts on the safe choice, Tab stays inside, Escape keeps the job.
+const confirmBox = $('#confirm');
+let confirmOpener = null;
+function openConfirm(from) {
+  confirmOpener = from;
+  $('#confirm-h').textContent = 'Delete ' + selected.id + '?';
+  confirmBox.hidden = $('#scrim').hidden = false;
+  $('#confirm-keep').focus();
+}
+function closeConfirm(deleted) {
+  if (confirmBox.hidden) return;
+  confirmBox.hidden = $('#scrim').hidden = true;
+  say(deleted ? 'Delete requested for ' + selected.id + '.' : 'Kept ' + selected.id + '.');
+  if (confirmOpener) confirmOpener.focus();
+}
+$('#confirm-keep').onclick = () => closeConfirm(false);
+$('#confirm-delete').onclick = () => closeConfirm(true);
+confirmBox.onkeydown = e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeConfirm(false); }
+  if (e.key === 'Tab') {
+    const buttons = [...confirmBox.querySelectorAll('button')];
+    const i = buttons.indexOf(document.activeElement);
+    e.preventDefault();
+    buttons[(i + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+  }
 };
-document.addEventListener('pointerdown', e => { if (!e.target.closest('.menu-host')) closeMenu(false); });
 
 // Command palette: focus stays in the input; arrows move the active option.
 const palette = $('#palette'), input = $('#palette-input'), list = $('#palette-list');
@@ -285,11 +451,75 @@ input.onkeydown = e => {
   else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
   else if (e.key === 'Tab') e.preventDefault();
 };
-$('#scrim').onclick = () => closePalette();
+$('#scrim').onclick = () => (confirmBox.hidden ? closePalette() : closeConfirm(false));
 $('#open-palette').onclick = openPalette;
 document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette.hidden ? openPalette() : closePalette(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && confirmBox.hidden) { e.preventDefault(); palette.hidden ? openPalette() : closePalette(); }
 });
+
+// Motion demos. Timings come from theme.css, so reduced motion reaches them too.
+const token = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--gauge-' + name)) || 0;
+$('#demo-toggle').onclick = e => {
+  const b = e.currentTarget;
+  b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+};
+menuButton($('#demo-menu-btn'), $('#demo-menu'), item => {
+  for (const other of $('#demo-menu').querySelectorAll('[role=menuitemradio]')) other.setAttribute('aria-checked', String(other === item));
+  $('#demo-menu-out').textContent = 'Sorted: ' + item.textContent.toLowerCase() + '.';
+});
+
+const panelBtn = $('#demo-panel-btn'), panel = $('#demo-panel');
+function showPanel(show) {
+  panel.hidden = !show;
+  panelBtn.setAttribute('aria-expanded', String(show));
+  panelBtn.textContent = show ? 'Hide filters' : 'Show filters';
+}
+panelBtn.onclick = () => showPanel(panel.hidden);
+$('#demo-panel-close').onclick = () => { showPanel(false); panelBtn.focus(); };
+
+let upload = 20;
+$('#demo-step').onclick = () => {
+  upload = upload >= 100 ? 0 : upload + 20;
+  const bar = $('#demo-upload');
+  bar.style.setProperty('--g-value', upload + '%');
+  bar.setAttribute('aria-valuenow', upload);
+  $('#demo-upload-label').textContent = upload === 100 ? 'Upload complete · 100%' : 'Uploading logs · ' + upload + '%';
+};
+
+// Wait loading-delay before showing the indicator. Once shown, keep it up for loading-min.
+const loadButtons = document.querySelectorAll('[data-load]');
+for (const b of loadButtons) b.onclick = () => {
+  const loader = $('#demo-loader');
+  let shownAt = 0;
+  for (const other of loadButtons) other.disabled = true;
+  $('#demo-load-out').textContent = '';
+  const timer = setTimeout(() => { loader.hidden = false; shownAt = performance.now(); }, token('loading-delay'));
+  setTimeout(() => {
+    clearTimeout(timer);
+    const hold = shownAt ? Math.max(0, token('loading-min') - (performance.now() - shownAt)) : 0;
+    setTimeout(() => {
+      loader.hidden = true;
+      for (const other of loadButtons) other.disabled = false;
+      $('#demo-load-out').textContent = shownAt ? 'Loaded.' : 'Loaded before an indicator was needed.';
+      b.focus();
+    }, hold);
+  }, Number(b.dataset.load));
+};
+
+const rows = $('#demo-rows');
+let nextRow = 4;
+$('#demo-add').onclick = () => {
+  const li = document.createElement('li');
+  li.className = 'g-appear';
+  li.textContent = 'worker-' + nextRow++;
+  rows.append(li);
+};
+$('#demo-remove').onclick = () => {
+  const li = [...rows.querySelectorAll('li:not(.g-leaving)')].at(-1);
+  if (!li) return;
+  li.classList.add('g-leaving');
+  setTimeout(() => li.remove(), token('motion-base'));
+};
 
 render();
 </script>

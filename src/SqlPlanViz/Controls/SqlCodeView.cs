@@ -36,7 +36,7 @@ public sealed class SqlCodeView : UserControl
     private readonly Dictionary<SqlTokenKind, SolidColorBrush> _brushes = [];
 
     private SqlSyntaxPalette _palette = SqlSyntaxPalette.For(isDark: false);
-    private SolidColorBrush _lineNumberBrush = new(Colors.Gray);
+    private SolidColorBrush _lineNumberBrush = new(Themes.GaugeTokens.Dark.Fg3);
     private SolidColorBrush _spanBrush = new(Colors.Transparent);
     private SolidColorBrush _rowBrush = new(Colors.Transparent);
     private SolidColorBrush _accentBrush = new(Colors.Transparent);
@@ -231,7 +231,7 @@ public sealed class SqlCodeView : UserControl
 
     private void AddNotice(string message) => _lines.Children.Add(new TextBlock
     {
-        FontSize = 11,
+        FontSize = 12,
         FontStyle = Windows.UI.Text.FontStyle.Italic,
         Foreground = _lineNumberBrush,
         Margin = new Thickness(GutterWidth + 3, 6, 0, 0),

@@ -1,5 +1,12 @@
 # Gauge design system — plan
 
+> **Superseded in part (2026-12-12).** The Sagaro app standard now decides layout and the
+> rules below where they differ: a 172px rail and a 360px resizable inspector, disabled (not
+> hidden) actions, the theme changed only in Settings, and the vendored kit pinned in
+> `docs/design/gauge/GAUGE_COMMIT`. The mock-up has been updated to match; where this plan and
+> the standard disagree, the standard wins.
+
+
 Status: complete (awaiting review) · Branch: `claude/gauge-design-system` · Written: 2026-11-21
 
 ## Goal

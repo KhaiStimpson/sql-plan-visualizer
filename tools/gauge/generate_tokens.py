@@ -1,20 +1,43 @@
 """Generates the app's Gauge token files from docs/design/gauge/tokens.json.
 
-Outputs (both checked in, never hand-edited):
+Outputs (all checked in, never hand-edited):
   src/SqlPlanViz/Themes/GaugeTheme.xaml  - Color + SolidColorBrush per token role, per theme,
                                            plus the Fluent resource overrides (literal colours,
-                                           so each theme dictionary is self-contained).
-  src/SqlPlanViz/Themes/GaugeTokens.cs   - the same values as static Colors for Win2D.
+                                           so each theme dictionary is self-contained), radii
+                                           and the motion durations and easings.
+  src/SqlPlanViz/Themes/GaugeTokens.cs   - the same colour values as static Colors for Win2D.
+  src/SqlPlanViz/Themes/GaugeMotion.cs   - the motion tokens as constants.
 
-Run from the repo root:  python tools/gauge/generate_tokens.py
+Run from the repo root:  python tools/gauge/generate_tokens.py [--out <folder>]
+With --out the three files are written to <folder> instead of src/SqlPlanViz/Themes, which is
+how tools/gauge/gauge-check.ps1 checks that the checked-in output is current.
 """
+import argparse
 import json
 import pathlib
+import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 TOKENS = json.loads((ROOT / "docs/design/gauge/tokens.json").read_text(encoding="utf-8"))
-THEMES = TOKENS["themes"]
-ROLES = list(THEMES["dark"].keys())
+RAW_THEMES = TOKENS["themes"]
+ROLES = list(RAW_THEMES["dark"].keys())
+if set(RAW_THEMES["light"]) != set(ROLES):
+    sys.exit(f"tokens.json: dark and light roles differ: {set(ROLES) ^ set(RAW_THEMES['light'])}")
+
+
+def resolve(theme: dict, role: str, seen=()) -> str:
+    """A "{role}" value refers to another role in the same theme."""
+    value = theme[role]
+    m = re.fullmatch(r"\{([a-z0-9-]+)\}", value)
+    if not m:
+        return value
+    if m.group(1) in seen:
+        sys.exit(f"tokens.json: reference cycle through {role}")
+    return resolve(theme, m.group(1), seen + (role,))
+
+
+THEMES = {name: {role: resolve(t, role) for role in t} for name, t in RAW_THEMES.items()}
 
 
 def pascal(role: str) -> str:
@@ -114,6 +137,10 @@ FLUENT_BRUSH_ONLY = {
     "MenuFlyoutItemForeground": "fg-1",
     "MenuFlyoutItemForegroundPointerOver": "fg-0",
     "MenuFlyoutItemForegroundPressed": "fg-0",
+    "MenuFlyoutItemKeyboardAcceleratorTextForeground": "fg-2",
+    "MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver": "fg-2",
+    "MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed": "fg-2",
+    "MenuFlyoutItemBackground": "bg-2",
     "ComboBoxDropDownBackground": "bg-2",
     "ComboBoxDropDownBorderBrush": "line-2",
     "ComboBoxItemBackgroundPointerOver": "bg-4",
@@ -229,7 +256,25 @@ HC = {
 }
 for i in range(1, 10):
     HC[f"tm-{i}"] = "SystemColorWindowColor"
-assert set(HC) == set(ROLES), set(ROLES) ^ set(HC)
+HC.update({
+    "accent-hover": "SystemColorHighlightColor",
+    "crit-ink": "SystemColorWindowColor", "crit-hover": "SystemColorWindowTextColor",
+    # Code views: fills drop out, text and edges carry the meaning.
+    "diff-hunk": "SystemColorWindowColor", "diff-hunk-fg": "SystemColorGrayTextColor",
+    "diff-focus": "SystemColorWindowColor", "diff-focus-edge": "SystemColorHighlightColor",
+})
+for role in ROLES:
+    if role in HC:
+        continue
+    if role.startswith("syn-") or role.endswith("-sign"):
+        HC[role] = "SystemColorWindowTextColor"
+    elif role.endswith("-edge") or role == "find-occurrence-mark":
+        HC[role] = "SystemColorHighlightColor"
+    elif role.startswith(("diff-", "find-")):
+        HC[role] = "SystemColorWindowColor"
+missing = set(ROLES) ^ set(HC)
+if missing:
+    sys.exit(f"generate_tokens.py: no high-contrast mapping for {sorted(missing)}")
 
 # In high contrast, leave Fluent's own HC resources alone: only the Gauge roles are defined.
 INCLUDE_FLUENT = True
@@ -262,8 +307,73 @@ def theme_dict(key: str, theme: str | None) -> str:
     return "\n".join(out)
 
 
-def radius(name: str) -> str:
-    return TOKENS["shared"][name].replace("px", "")
+def px(value: str) -> str:
+    if not value.endswith("px"):
+        sys.exit(f"tokens.json: expected a px value, got {value!r}")
+    return value[:-2]
+
+
+def ms(value: str) -> int:
+    if not value.endswith("ms"):
+        sys.exit(f"tokens.json: expected a ms value, got {value!r}")
+    return int(value[:-2])
+
+
+def bezier(value: str):
+    m = re.fullmatch(r"cubic-bezier\(([^)]*)\)", value)
+    if not m:
+        sys.exit(f"tokens.json: expected cubic-bezier(...), got {value!r}")
+    nums = [float(x) for x in m.group(1).split(",")]
+    return nums
+
+
+def num(x: float) -> str:
+    return f"{x:g}"
+
+
+# Shared keys this script understands. A new key fails the run, so a kit change can't be
+# dropped silently.
+SHARED = TOKENS["shared"]
+RADII = sorted(k for k in SHARED if re.fullmatch(r"r-\d+", k))
+unknown_shared = set(SHARED) - set(RADII) - {"sans", "mono"}
+if unknown_shared:
+    sys.exit(f"generate_tokens.py: unknown shared tokens {sorted(unknown_shared)}")
+
+MOTION = TOKENS["motion"]
+REDUCED = TOKENS["reduced-motion"]
+DURATIONS = {"motion-fast": "Fast", "motion-base": "Base", "motion-slow": "Slow"}
+EASES = {"ease-standard": "Standard", "ease-enter": "Enter", "ease-exit": "Exit"}
+EXTRA_MS = {"loading-delay": "LoadingDelay", "loading-min": "LoadingMin",
+            "indeterminate-cycle": "IndeterminateCycle"}
+KNOWN_MOTION = set(DURATIONS) | set(EASES) | set(EXTRA_MS) | {"motion-shift"}
+unknown_motion = (set(MOTION) - KNOWN_MOTION) | (set(REDUCED) - set(DURATIONS))
+if unknown_motion:
+    sys.exit(f"generate_tokens.py: unknown motion tokens {sorted(unknown_motion)}")
+
+
+def duration_xaml(value_ms: int) -> str:
+    return f"0:0:{value_ms / 1000:.3f}".rstrip("0").rstrip(".")
+
+
+def shared_xaml() -> str:
+    out = []
+    for key in RADII:
+        out.append(f'    <CornerRadius x:Key="Gauge{pascal(key)}">{px(SHARED[key])}</CornerRadius>')
+    out.append("")
+    out.append("    <!--")
+    out.append("        Motion (COMPONENTS.md \"Motion\"). Durations for an animation's Duration; the *Time")
+    out.append("        strings feed a key frame's KeyTime and the GaugeEase* strings its KeySpline, the same")
+    out.append("        way Fluent's own ControlNormalAnimationDuration and ControlFastOutSlowInKeySpline do.")
+    out.append("        Reduced motion is applied from code (GaugeMotion.Reduced), by overriding these keys.")
+    out.append("    -->")
+    for key, name in DURATIONS.items():
+        out.append(f'    <Duration x:Key="GaugeMotion{name}">{duration_xaml(ms(MOTION[key]))}</Duration>')
+    for key, name in DURATIONS.items():
+        out.append(f'    <x:String x:Key="GaugeMotion{name}Time">{duration_xaml(ms(MOTION[key]))}</x:String>')
+    for key, name in EASES.items():
+        x1, y1, x2, y2 = bezier(MOTION[key])
+        out.append(f'    <x:String x:Key="GaugeEase{name}">{num(x1)},{num(y1)},{num(x2)},{num(y2)}</x:String>')
+    return "\n".join(out)
 
 
 XAML = f'''<?xml version="1.0" encoding="utf-8"?>
@@ -284,15 +394,10 @@ XAML = f'''<?xml version="1.0" encoding="utf-8"?>
 {theme_dict("HighContrast", None)}
     </ResourceDictionary.ThemeDictionaries>
 
-    <!--  Shared: type and radii  -->
+    <!--  Shared: type, radii and motion  -->
     <FontFamily x:Key="GaugeSans">Segoe UI Variable Text, Segoe UI Variable, Segoe UI</FontFamily>
     <FontFamily x:Key="GaugeMono">Cascadia Code, Cascadia Mono, Consolas</FontFamily>
-    <x:Double x:Key="GaugeFontSize">13</x:Double>
-    <x:Double x:Key="GaugeMonoFontSize">12</x:Double>
-    <CornerRadius x:Key="GaugeR1">{radius("r-1")}</CornerRadius>
-    <CornerRadius x:Key="GaugeR2">{radius("r-2")}</CornerRadius>
-    <CornerRadius x:Key="GaugeR3">{radius("r-3")}</CornerRadius>
-    <CornerRadius x:Key="GaugeRDialog">6</CornerRadius>
+{shared_xaml()}
 </ResourceDictionary>
 '''
 
@@ -340,6 +445,50 @@ public static class GaugeTokens
 }}
 '''
 
-(ROOT / "src/SqlPlanViz/Themes/GaugeTheme.xaml").write_text(XAML, encoding="utf-8")
-(ROOT / "src/SqlPlanViz/Themes/GaugeTokens.cs").write_text(CS, encoding="utf-8")
-print("wrote GaugeTheme.xaml and GaugeTokens.cs:", len(ROLES), "roles")
+def ts(value_ms: int) -> str:
+    return f"TimeSpan.FromMilliseconds({value_ms})"
+
+
+def motion_cs() -> str:
+    lines = []
+    for key, name in DURATIONS.items():
+        lines.append(f"    /// <summary><c>{key}</c>: {MOTION[key]}.</summary>")
+        lines.append(f"    public static readonly TimeSpan {name} = {ts(ms(MOTION[key]))};")
+    for key, name in DURATIONS.items():
+        lines.append(f"    /// <summary><c>{key}</c> under reduced motion: {REDUCED[key]}.</summary>")
+        lines.append(f"    public static readonly TimeSpan Reduced{name} = {ts(ms(REDUCED[key]))};")
+    for key, name in EASES.items():
+        x1, y1, x2, y2 = bezier(MOTION[key])
+        lines.append(f"    /// <summary><c>{key}</c>: {MOTION[key]}.</summary>")
+        lines.append(f"    public static readonly (Point P1, Point P2) Ease{name} = (new Point({num(x1)}, {num(y1)}), new Point({num(x2)}, {num(y2)}));")
+    lines.append(f"    /// <summary><c>motion-shift</c>: {MOTION['motion-shift']}, the slide distance for panels.</summary>")
+    lines.append(f"    public const double ShiftPx = {px(MOTION['motion-shift'])};")
+    for key, name in EXTRA_MS.items():
+        lines.append(f"    /// <summary><c>{key}</c>: {MOTION[key]}.</summary>")
+        lines.append(f"    public static readonly TimeSpan {name} = {ts(ms(MOTION[key]))};")
+    return "\n".join(lines)
+
+
+MOTION_CS = f'''// <auto-generated>
+// GENERATED by tools/gauge/generate_tokens.py from the "motion" and "reduced-motion" groups of
+// docs/design/gauge/tokens.json. Do not edit by hand: change tokens.json and re-run the script.
+// The runtime part (Reduced, Duration) is in GaugeMotion.Runtime.cs.
+// </auto-generated>
+using Windows.Foundation;
+
+namespace SqlPlanViz.Themes;
+
+public static partial class GaugeMotion
+{{
+{motion_cs()}
+}}
+'''
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--out", type=pathlib.Path, default=ROOT / "src/SqlPlanViz/Themes")
+args = parser.parse_args()
+args.out.mkdir(parents=True, exist_ok=True)
+for name, text in (("GaugeTheme.xaml", XAML), ("GaugeTokens.cs", CS), ("GaugeMotion.cs", MOTION_CS)):
+    # newline="\n" so the output is the same bytes on every OS.
+    (args.out / name).write_text(text, encoding="utf-8", newline="\n")
+print(f"wrote GaugeTheme.xaml, GaugeTokens.cs and GaugeMotion.cs to {args.out}: {len(ROLES)} roles")

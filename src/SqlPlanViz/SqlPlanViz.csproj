@@ -10,10 +10,20 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>SqlPlanViz</AssemblyName>
+    <!--  The exe is PlanLens.exe. The namespace and project keep the SqlPlanViz name: users never
+          see them, and renaming them is churn with no user value.  -->
+    <AssemblyName>PlanLens</AssemblyName>
     <RootNamespace>SqlPlanViz</RootNamespace>
-    <ApplicationIcon></ApplicationIcon>
+    <Product>Sagaro PlanLens</Product>
+    <Company>Sagaro</Company>
+    <AssemblyTitle>Sagaro PlanLens</AssemblyTitle>
+    <Description>Sagaro PlanLens</Description>
+    <ApplicationIcon>Assets\PlanLens.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
   <!--
     §5 packaging: unpackaged + self-contained. The Windows App SDK runtime ships inside
@@ -40,5 +50,17 @@
          parameter discovery and the batch safety analyzer (docs/live-plan-editor-plan.md). -->
     <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" Version="180.78.1" />
   </ItemGroup>
+
+  <!--  About shows the commit: put the short hash in SourceRevisionId, which the SDK appends to
+        the informational version ("1.0.0+abc1234"). Runs after Source Link sets the full hash.  -->
+  <Target Name="PlanLensShortRevision" AfterTargets="InitializeSourceControlInformation" BeforeTargets="AddSourceRevisionToInformationalVersion;GetAssemblyVersion;GenerateAssemblyInfo">
+    <Exec Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_PlanLensRevision" />
+      <Output TaskParameter="ExitCode" PropertyName="_PlanLensRevisionExit" />
+    </Exec>
+    <PropertyGroup Condition="'$(_PlanLensRevisionExit)' == '0'">
+      <SourceRevisionId>$(_PlanLensRevision)</SourceRevisionId>
+    </PropertyGroup>
+  </Target>
 
 </Project>

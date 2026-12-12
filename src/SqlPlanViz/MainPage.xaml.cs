@@ -37,8 +37,11 @@ public sealed partial class MainPage : Page
         Canvas.SearchRequested += OnSearchRequested;
         SetUpEditor();
         SetViewMode(ViewMode.Tree);
-        ThemePicker.SelectedIndex = (int)ThemeService.Preference;
         UpdateMetricAvailability();
+        SetUpSettingsViews();
+        SetUpShell();
+        SetUpEntityLinks();
+        SetUpKeyboard();
 
         // Code-built text (the narrative) and data-bound row brushes take literal Gauge
         // colours, so they are re-evaluated when the theme changes.
@@ -60,6 +63,7 @@ public sealed partial class MainPage : Page
         // The palette button's passthrough rect follows the button whenever it moves or resizes.
         PaletteButton.SizeChanged += (_, _) => TitleBarLayoutChanged?.Invoke(this, EventArgs.Empty);
         AppTitleBar.SizeChanged += (_, _) => TitleBarLayoutChanged?.Invoke(this, EventArgs.Empty);
+        Palette.OpenChanged += (_, _) => TitleBarLayoutChanged?.Invoke(this, EventArgs.Empty);
 
         // Start on the canvas rather than letting the first title-bar control take focus.
         Loaded += (_, _) => Canvas.Focus(FocusState.Pointer);
@@ -138,6 +142,15 @@ public sealed partial class MainPage : Page
             TogglePalette();
         };
         KeyboardAccelerators.Add(palette);
+
+        // Ctrl+, opens Settings from anywhere, including the SQL editor (Std §10).
+        var settings = new KeyboardAccelerator { Key = (VirtualKey)188, Modifiers = VirtualKeyModifiers.Control };
+        settings.Invoked += (_, args) =>
+        {
+            args.Handled = true;
+            OpenSettings();
+        };
+        KeyboardAccelerators.Add(settings);
 
         // Shift+Alt+F formats from anywhere in the page, matching the toolbar button.
         var format = new KeyboardAccelerator { Key = VirtualKey.F, Modifiers = VirtualKeyModifiers.Shift | VirtualKeyModifiers.Menu };
@@ -243,6 +256,12 @@ public sealed partial class MainPage : Page
         dialog.DefaultButton = ContentDialogButton.Close;
         dialog.IsPrimaryButtonEnabled = false;
 
+        // A batch that may change data is a high-risk approval: the danger button (Std §7).
+        if (!report.IsReadOnly)
+        {
+            dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
+        }
+
         view.ConfirmationChanged += (_, confirmed) => dialog.IsPrimaryButtonEnabled = confirmed;
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || !view.IsConfirmed)
@@ -291,8 +310,8 @@ public sealed partial class MainPage : Page
         var session = ViewModel.TuningSession;
         session.IsStale = ViewModel.Editor.IsStale;
 
-        // The verdict is a word (Better / Worse) first, so it reads without the colour; the
-        // colour (ok / crit) only reinforces it. Everything after the word stays fg-0.
+        // The verdict is a word (Better / Worse) first, so it reads without the colour. Only
+        // Worse is coloured (crit): "better" is never decorated green (Std §7).
         var parts = session.Headline.Split("  ·  ", 2);
         CostBarHeadline.Inlines.Clear();
         var verdict = new Microsoft.UI.Xaml.Documents.Run { Text = parts[0] };
@@ -300,7 +319,6 @@ public sealed partial class MainPage : Page
             ? null
             : session.Direction switch
             {
-                TuningDirection.Improved when session.HasComparison => "GaugeOkBrush",
                 TuningDirection.Regressed when session.HasComparison => "GaugeCritBrush",
                 _ => null,
             };
@@ -489,13 +507,14 @@ public sealed partial class MainPage : Page
         {
             Canvas.SetDiff(ViewModel.CurrentDiff);
             UpdateTuningSurfaces();
+            // A comparison lands the user on the Compare view; the canvas keeps its diff overlay.
             if (ViewModel.CurrentDiff is not null)
             {
-                DeltaTab.IsChecked = true;
+                SetViewMode(ViewMode.Compare);
             }
-            else
+            else if (ViewModel.ViewMode == ViewMode.Compare)
             {
-                EnsureVisibleInspectorTab();
+                SetViewMode(ViewMode.Tree);
             }
         }
 
@@ -630,13 +649,9 @@ public sealed partial class MainPage : Page
     /// <summary>Counts in the tab labels, so a spill three levels deep isn't invisible (§8).</summary>
     private void UpdateTabLabels()
     {
-        IndexesTab.Content = ViewModel.MissingIndexCount > 0
-            ? $"Indexes {ViewModel.MissingIndexCount}"
-            : "Indexes";
-
-        WarningsTab.Content = ViewModel.WarningCount > 0
-            ? $"Warnings {ViewModel.WarningCount}"
-            : "Warnings";
+        // Always counted, "0" included: an empty tab is disabled rather than hidden.
+        IndexesTab.Content = $"Indexes {ViewModel.MissingIndexCount}";
+        WarningsTab.Content = $"Warnings {ViewModel.WarningCount}";
 
         EnsureVisibleInspectorTab();
     }
@@ -901,7 +916,7 @@ public sealed partial class MainPage : Page
 
     private void OnZoomOut(object sender, RoutedEventArgs e) => Canvas.ZoomBy(1 / 1.25f);
 
-    private void OnFit(object sender, RoutedEventArgs e) => Canvas.FitToView();
+    private void OnFit(object sender, RoutedEventArgs e) => Canvas.FitToViewAnimated();
 
     private void OnTogglePlayback(object sender, RoutedEventArgs e) => Canvas.TogglePlayback();
 
@@ -938,6 +953,12 @@ public sealed partial class MainPage : Page
     /// </summary>
     private void SetViewMode(ViewMode mode)
     {
+        // Esc and the rail leave Settings and About for the view the user came from.
+        if (mode is not (ViewMode.Settings or ViewMode.About))
+        {
+            _workingView = mode;
+        }
+
         ViewModel.ViewMode = mode;
 
         // The rail's current item follows the view however it was reached.
@@ -949,6 +970,8 @@ public sealed partial class MainPage : Page
             RailRanked.IsChecked = mode == ViewMode.Ranked;
             RailHistory.IsChecked = mode == ViewMode.History;
             RailLibrary.IsChecked = mode == ViewMode.Library;
+            RailCompare.IsChecked = mode == ViewMode.Compare;
+            RailSettings.IsChecked = mode is ViewMode.Settings or ViewMode.About;
             TreeModeRadio.IsChecked = !_flameMode;
             FlameModeRadio.IsChecked = _flameMode;
         }
@@ -964,23 +987,168 @@ public sealed partial class MainPage : Page
         QueryStorePane.Visibility = mode == ViewMode.History ? Visibility.Visible : Visibility.Collapsed;
         AntiPatternPane.Visibility = mode == ViewMode.Library ? Visibility.Visible : Visibility.Collapsed;
         FixPane.Visibility = mode == ViewMode.Fix ? Visibility.Visible : Visibility.Collapsed;
+        ComparePane.Visibility = mode == ViewMode.Compare ? Visibility.Visible : Visibility.Collapsed;
 
         // Weigh by, Blame, Detail and Tree/Flame only mean something on the canvas (calm).
         CanvasControls.Visibility = tree ? Visibility.Visible : Visibility.Collapsed;
+
+        // Settings and About replace the working area and the inspector; the rail stays.
+        var full = mode is ViewMode.Settings or ViewMode.About;
+        FullViewHost.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        SettingsPane.Visibility = mode == ViewMode.Settings ? Visibility.Visible : Visibility.Collapsed;
+        AboutPane.Visibility = mode == ViewMode.About ? Visibility.Visible : Visibility.Collapsed;
+        LeftContent.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        ApplyInspectorLayout();
+        if (mode == ViewMode.Settings)
+        {
+            SettingsPane.Refresh(ConnectionProfiles.ToList());
+        }
 
         if (mode == ViewMode.History)
         {
             _ = ViewModel.LoadQueryStoreAsync();
         }
+
+        // Peers (Gauge navigate role): the new view fades in over motion-fast.
+        if (mode != _shownView)
+        {
+            _shownView = mode;
+            UIElement? shown = mode switch
+            {
+                ViewMode.Tree => _flameMode ? Flame : Canvas,
+                ViewMode.Ranked => OperatorListPane,
+                ViewMode.History => QueryStorePane,
+                ViewMode.Library => AntiPatternPane,
+                ViewMode.Fix => FixPane,
+                ViewMode.Compare => ComparePane,
+                ViewMode.Settings => SettingsPane,
+                ViewMode.About => AboutPane,
+                _ => null,
+            };
+            FadeIn(shown, GaugeMotion.Fast);
+        }
+    }
+
+    private ViewMode? _shownView;
+
+    /// <summary>A whole surface fades in (never row by row); nothing under reduced motion.</summary>
+    private static void FadeIn(UIElement? element, TimeSpan duration)
+    {
+        if (element is null || GaugeMotion.Reduced)
+        {
+            return;
+        }
+
+        var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimationUsingKeyFrames();
+        animation.KeyFrames.Add(new Microsoft.UI.Xaml.Media.Animation.DiscreteDoubleKeyFrame { KeyTime = Microsoft.UI.Xaml.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.Zero), Value = 0 });
+        animation.KeyFrames.Add(new Microsoft.UI.Xaml.Media.Animation.SplineDoubleKeyFrame
+        {
+            KeyTime = Microsoft.UI.Xaml.Media.Animation.KeyTime.FromTimeSpan(duration),
+            Value = 1,
+            KeySpline = GaugeMotion.Spline(GaugeMotion.EaseStandard),
+        });
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, element);
+        Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, "Opacity");
+        var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        storyboard.Children.Add(animation);
+        storyboard.Begin();
     }
 
     private bool _syncingRail;
+
+    /// <summary>The last view that wasn't Settings or About: where Esc goes back to.</summary>
+    private ViewMode _workingView = ViewMode.Tree;
+
+    private void SetUpSettingsViews()
+    {
+        SettingsPane.ConnectRequested += (_, profile) =>
+        {
+            ConnectProfile(profile);
+            SetViewMode(_workingView);
+        };
+        SettingsPane.RemoveRequested += async (_, profile) => await RemoveProfileAsync(profile);
+        SettingsPane.AboutRequested += (_, _) => SetViewMode(ViewMode.About);
+
+        // Esc leaves Settings or About for the previous view. Handled at the page so it works
+        // wherever focus is inside them; the palette and dialogs handle their own Esc first.
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Escape && ViewModel.ViewMode is ViewMode.Settings or ViewMode.About && !Palette.IsOpen)
+            {
+                e.Handled = true;
+                LeaveSettings();
+            }
+        };
+    }
+
+    /// <summary>Opens Settings: rail gear, Ctrl+, , G S and the palette's "Open settings".</summary>
+    private void OpenSettings()
+    {
+        SetViewMode(ViewMode.Settings);
+        DispatcherQueue.TryEnqueue(() => SettingsPane.FocusFirst());
+    }
+
+    private void OpenAbout() => SetViewMode(ViewMode.About);
+
+    private void LeaveSettings()
+    {
+        SetViewMode(ViewModel.ViewMode == ViewMode.About ? ViewMode.Settings : _workingView);
+        if (ViewModel.ViewMode != ViewMode.Settings)
+        {
+            RailItemFor(_workingView)?.Focus(FocusState.Keyboard);
+        }
+    }
+
+    private RadioButton? RailItemFor(ViewMode mode) => mode switch
+    {
+        ViewMode.Fix => RailFix,
+        ViewMode.Tree => RailTree,
+        ViewMode.Ranked => RailRanked,
+        ViewMode.History => RailHistory,
+        ViewMode.Library => RailLibrary,
+        ViewMode.Compare => RailCompare,
+        ViewMode.Settings or ViewMode.About => RailSettings,
+        _ => null,
+    };
+
+    /// <summary>Removing a saved profile is destructive, so it is confirmed; Cancel is the default.</summary>
+    private async Task RemoveProfileAsync(ConnectionProfile profile)
+    {
+        var dialog = CreateDialog(
+            $"Remove \u201c{profile.Name}\u201d?",
+            "The profile and any password saved with it are deleted. This doesn't change the server.",
+            null);
+        dialog.PrimaryButtonText = "Remove profile";
+        dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
+        dialog.CloseButtonText = "Cancel";
+        dialog.DefaultButton = ContentDialogButton.Close;
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        {
+            return;
+        }
+
+        if (profile.PasswordIsVaulted)
+        {
+            _profilePasswords.Remove(profile.Server, profile.UserId);
+        }
+
+        _profileStore.Delete(profile.Name);
+        RefreshConnectionProfiles();
+        SettingsPane.Refresh(ConnectionProfiles.ToList());
+    }
 
     private void OnRailItemChecked(object sender, RoutedEventArgs e)
     {
         if (!_syncingRail && sender is RadioButton { Tag: string tag } && Enum.TryParse<ViewMode>(tag, out var mode))
         {
-            SetViewMode(mode);
+            if (mode == ViewMode.Settings)
+            {
+                OpenSettings();
+            }
+            else
+            {
+                SetViewMode(mode);
+            }
         }
     }
 
@@ -1103,6 +1271,9 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>x:Bind helper: a disabled button's tooltip says why it can't run.</summary>
+    public static string WhyDisabled(bool enabled, string whatItDoes, string whyNot) => enabled ? whatItDoes : whyNot;
+
     /// <summary>x:Bind helper: Gauge's disabled treatment (45% opacity) for a non-control group.</summary>
     public static double EnabledOpacity(bool enabled) => enabled ? 1 : 0.45;
 
@@ -1180,17 +1351,17 @@ public sealed partial class MainPage : Page
     private void OnInspectorTabChecked(object sender, RoutedEventArgs e)
     {
         // IsChecked="True" in XAML raises Checked while the page is still being built.
-        if (sender is not RadioButton { Tag: string tag } || FindingsPane is null || DeltaPane is null || StepsPane is null)
+        if (sender is not RadioButton { Tag: string tag } || FindingsPane is null || StepsPane is null)
         {
             return;
         }
 
         var index = int.Parse(tag, System.Globalization.CultureInfo.InvariantCulture);
+        FadeIn(index switch { 0 => FindingsPane, 1 => OperatorPane, 2 => IndexesPane, 3 => WarningsPane, _ => StepsPane }, GaugeMotion.Fast);
         FindingsPane.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         OperatorPane.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
         IndexesPane.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
         WarningsPane.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-        DeltaPane.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
         StepsPane.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -1215,7 +1386,7 @@ public sealed partial class MainPage : Page
     private void OnFocusHotPath(object sender, RoutedEventArgs e)
     {
         Canvas.FocusHotPath();
-        Canvas.FitToView();
+        Canvas.FitToViewAnimated();
     }
 
     private void OnCopyDiagnosis(object sender, RoutedEventArgs e)
@@ -1266,14 +1437,6 @@ public sealed partial class MainPage : Page
     }
 
     #endregion
-
-    private void OnThemeChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (ThemePicker is { SelectedIndex: >= 0 } picker)
-        {
-            ThemeService.SetPreference((ThemePreference)picker.SelectedIndex);
-        }
-    }
 
     /// <summary>Renders the structured narrative: entity links, bold metrics, mono object names.</summary>
     private void RenderNarrative()
@@ -1356,13 +1519,22 @@ public sealed partial class MainPage : Page
             header.Children.Add(element);
         }
 
-        return new ContentDialog
+        var dialog = new ContentDialog
         {
             XamlRoot = Content.XamlRoot,
             Title = header,
             Content = content,
             RequestedTheme = ActualTheme,
         };
+
+        // Reduced motion: the panel storyboards become a motion-fast fade with no grow.
+        if (GaugeMotion.Reduced)
+        {
+            dialog.Resources["GaugeMotionBaseTime"] = dialog.Resources["GaugeMotionFastTime"] = GaugeMotion.Fast.ToString();
+            dialog.Resources["GaugePanelScaleFrom"] = 1.0;
+        }
+
+        return dialog;
     }
 
     /// <summary>A Gauge brush resolved against this page's current theme (code-built UI).</summary>
@@ -1371,7 +1543,6 @@ public sealed partial class MainPage : Page
         var tokens = GaugeTokens.For(ActualTheme);
         return key switch
         {
-            "GaugeOkBrush" => new SolidColorBrush(tokens.Ok),
             "GaugeCritBrush" => new SolidColorBrush(tokens.Crit),
             "GaugeWarnBrush" => new SolidColorBrush(tokens.Warn),
             _ => null,
@@ -1394,8 +1565,9 @@ public sealed partial class MainPage : Page
     }
 
     /// <summary>
-    /// Everything the palette can reach, grouped as Plan / Connection / View / Operators. Only
-    /// commands that can run right now are listed, so nothing in the palette is a dead end.
+    /// Everything the palette can reach, grouped as Plan / Fix / Connection / Go to / View /
+    /// Operators. Only commands that can run right now are listed, so nothing in the palette is
+    /// a dead end; the Go to group lists every view.
     /// </summary>
     private List<PaletteCommand> BuildPaletteCommands()
     {
@@ -1406,8 +1578,6 @@ public sealed partial class MainPage : Page
             new("Plan", "Paste Showplan XML", () => OnPasteXml(this, none)),
             new("Plan", "Capture a plan from SQL Server…", () => OnCapture(this, none)),
         };
-
-        AddFixPaletteCommands(commands);
 
         if (ViewModel.HasPlan)
         {
@@ -1430,11 +1600,19 @@ public sealed partial class MainPage : Page
             commands.Add(new("Plan", "Re-run and compare", () => OnRerunAndCompare(this, none)));
         }
 
+        if (ViewModel.SelectedStatement is not null)
+        {
+            commands.Add(new("Plan", "Copy diagnosis as Markdown", () => OnCopyDiagnosis(this, none)));
+        }
+
         if (ViewModel.CanUseRegressionBaseline)
         {
             commands.Add(new("Plan", "Save baseline beside plan", () => OnSaveRegressionBaseline(this, none)));
             commands.Add(new("Plan", "Check current plan against baseline", () => OnCheckRegressionBaseline(this, none)));
         }
+
+        // After the whole Plan group, so each group is listed once.
+        AddFixPaletteCommands(commands);
 
         commands.Add(new("Connection", "Connect…", () => OnConnect(this, none)));
         if (ViewModel.IsConnected)
@@ -1449,12 +1627,22 @@ public sealed partial class MainPage : Page
             commands.Add(new("Connection", $"Connect to \u201c{profile.Name}\u201d", () => ConnectProfile(captured), ProfileTarget(profile.Server, profile.Database)));
         }
 
+        // Go to: every view, with its G-chord as the hint (Std §4). Always listed.
+        commands.Add(new("Go to", "Fix", () => SetViewMode(ViewMode.Fix), "G F"));
+        commands.Add(new("Go to", "Plan tree", () => SetFlameMode(false), "G P"));
+        commands.Add(new("Go to", "Flame view", () => SetFlameMode(true)));
+        commands.Add(new("Go to", "Ranked by self time", () => SetViewMode(ViewMode.Ranked), "G R"));
+        commands.Add(new("Go to", "Query Store history", () => SetViewMode(ViewMode.History), "G Q"));
+        commands.Add(new("Go to", "Anti-pattern library", () => SetViewMode(ViewMode.Library), "G A"));
+        if (ViewModel.HasDiff)
+        {
+            commands.Add(new("Go to", "Compare", () => SetViewMode(ViewMode.Compare), "G C"));
+        }
+
+        commands.Add(new("Go to", "Open settings", OpenSettings, "Ctrl+,  ·  G S"));
+        commands.Add(new("Go to", "About Sagaro PlanLens", OpenAbout));
+
         AddCalmViewPaletteCommands(commands);
-        commands.Add(new("View", "Plan tree", () => SetFlameMode(false)));
-        commands.Add(new("View", "Flame view", () => SetFlameMode(true)));
-        commands.Add(new("View", "Ranked by self time", () => SetViewMode(ViewMode.Ranked)));
-        commands.Add(new("View", "Query Store history", () => SetViewMode(ViewMode.History)));
-        commands.Add(new("View", "Anti-pattern library", () => SetViewMode(ViewMode.Library)));
         if (ViewModel.HasPlan)
         {
             commands.Add(new("View", "Focus the hot path", () => { SetViewMode(ViewMode.Tree); OnFocusHotPath(this, none); }));
@@ -1462,10 +1650,6 @@ public sealed partial class MainPage : Page
             commands.Add(new("View", "Collapse all subtrees", () => { SetViewMode(ViewMode.Tree); OnCollapseAll(this, none); }));
             commands.Add(new("View", "Expand everything", () => { SetViewMode(ViewMode.Tree); OnExpandAll(this, none); }));
         }
-
-        commands.Add(new("View", "Theme: follow the system", () => ThemePicker.SelectedIndex = (int)ThemePreference.System));
-        commands.Add(new("View", "Theme: light", () => ThemePicker.SelectedIndex = (int)ThemePreference.Light));
-        commands.Add(new("View", "Theme: dark", () => ThemePicker.SelectedIndex = (int)ThemePreference.Dark));
 
         // Every operator in the current statement; choosing one selects it on the canvas.
         if (ViewModel.SelectedStatement is { } statement)
@@ -1497,9 +1681,13 @@ public sealed partial class MainPage : Page
             return;
         }
 
+        // With the palette open its scrim covers the title bar too, so the whole bar (bar the
+        // caption buttons) passes clicks through to it instead of starting a window drag.
         var scale = XamlRoot.RasterizationScale;
-        var transform = PaletteButton.TransformToVisual(null);
-        var bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, PaletteButton.ActualWidth, PaletteButton.ActualHeight));
+        var target = Palette.IsOpen ? (FrameworkElement)AppTitleBar : PaletteButton;
+        var width = Palette.IsOpen ? Math.Max(0, AppTitleBar.ActualWidth - CaptionReserve) : PaletteButton.ActualWidth;
+        var transform = target.TransformToVisual(null);
+        var bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, width, target.ActualHeight));
         var rect = new Windows.Graphics.RectInt32(
             (int)Math.Round(bounds.X * scale),
             (int)Math.Round(bounds.Y * scale),
@@ -1510,9 +1698,8 @@ public sealed partial class MainPage : Page
             .SetRegionRects(Microsoft.UI.Input.NonClientRegionKind.Passthrough, [rect]);
     }
 
-    /// <summary>The inspector is minmax(340px, 29%) of the content width, as in the mock-up.</summary>
-    private void OnContentSizeChanged(object sender, SizeChangedEventArgs e) =>
-        InspectorColumn.Width = new GridLength(Math.Max(340, Math.Round(e.NewSize.Width * 0.29)));
+    /// <summary>The caption buttons' width at the right of the title bar (3 × 46px).</summary>
+    private const double CaptionReserve = 138;
 
     #region Drag and drop
 

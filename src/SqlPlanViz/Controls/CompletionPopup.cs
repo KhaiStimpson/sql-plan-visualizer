@@ -188,7 +188,7 @@ public sealed class CompletionPopup
         {
             Text = item.KindGlyph,
             FontFamily = Themes.GaugeFonts.Mono,
-            FontSize = 11,
+            FontSize = 12,
             Opacity = 0.75,
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -197,7 +197,7 @@ public sealed class CompletionPopup
         {
             Text = item.Label,
             FontFamily = Themes.GaugeFonts.Mono,
-            FontSize = 12.5,
+            FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
         };
 
@@ -213,7 +213,7 @@ public sealed class CompletionPopup
         var detail = new TextBlock
         {
             Text = item.Detail,
-            FontSize = 11.5,
+            FontSize = 12,
             Foreground = new SolidColorBrush(_tokens.Fg2),
             TextTrimming = TextTrimming.CharacterEllipsis,
             TextAlignment = TextAlignment.Right,

@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Settings (Sagaro app standard §5): a full view that replaces the working area. Appearance
+    (Theme, Reduced motion), Connections, Data, and a row that opens About. The theme is
+    changed only here.
+-->
+<UserControl
+    x:Class="SqlPlanViz.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:capture="using:SqlPlanViz.Capture"
+    xmlns:local="using:SqlPlanViz"
+    Background="{ThemeResource GaugeBg0Brush}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Style="{StaticResource GaugePaneHeader}">
+            <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Settings" />
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel
+                MaxWidth="720"
+                Padding="14,8,14,32"
+                HorizontalAlignment="Left">
+
+                <!--  Appearance  -->
+                <TextBlock Style="{StaticResource GaugeSettingsSection}" Text="Appearance" />
+                <Grid Style="{StaticResource GaugeSettingsRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="ThemeLabel" Foreground="{ThemeResource GaugeFg0Brush}" Text="Theme" />
+                        <TextBlock Style="{StaticResource GaugeSettingsHint}" Text="System follows Windows." />
+                    </StackPanel>
+                    <Border
+                        Grid.Column="1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        AutomationProperties.LabeledBy="{Binding ElementName=ThemeLabel}"
+                        Style="{StaticResource GaugeSegmented}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton
+                                x:Name="ThemeSystem"
+                                AutomationProperties.AutomationId="ThemeSystem"
+                                AutomationProperties.Name="Theme: System"
+                                Checked="OnThemeChecked"
+                                Content="System"
+                                GroupName="SettingsTheme"
+                                Style="{StaticResource GaugeSegmentItemFirst}"
+                                Tag="System" />
+                            <RadioButton
+                                x:Name="ThemeLight"
+                                AutomationProperties.AutomationId="ThemeLight"
+                                AutomationProperties.Name="Theme: Light"
+                                Checked="OnThemeChecked"
+                                Content="Light"
+                                GroupName="SettingsTheme"
+                                Style="{StaticResource GaugeSegmentItem}"
+                                Tag="Light" />
+                            <RadioButton
+                                x:Name="ThemeDark"
+                                AutomationProperties.AutomationId="ThemeDark"
+                                AutomationProperties.Name="Theme: Dark"
+                                Checked="OnThemeChecked"
+                                Content="Dark"
+                                GroupName="SettingsTheme"
+                                Style="{StaticResource GaugeSegmentItem}"
+                                Tag="Dark" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Grid Style="{StaticResource GaugeSettingsRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="MotionLabel" Foreground="{ThemeResource GaugeFg0Brush}" Text="Reduced motion" />
+                        <TextBlock Style="{StaticResource GaugeSettingsHint}" Text="System follows Windows' animation effects." />
+                    </StackPanel>
+                    <Border
+                        Grid.Column="1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        AutomationProperties.LabeledBy="{Binding ElementName=MotionLabel}"
+                        Style="{StaticResource GaugeSegmented}">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton
+                                x:Name="MotionSystem"
+                                AutomationProperties.AutomationId="MotionSystem"
+                                AutomationProperties.Name="Reduced motion: System"
+                                Checked="OnMotionChecked"
+                                Content="System"
+                                GroupName="SettingsMotion"
+                                Style="{StaticResource GaugeSegmentItemFirst}"
+                                Tag="System" />
+                            <RadioButton
+                                x:Name="MotionOn"
+                                AutomationProperties.AutomationId="MotionOn"
+                                AutomationProperties.Name="Reduced motion: On"
+                                Checked="OnMotionChecked"
+                                Content="On"
+                                GroupName="SettingsMotion"
+                                Style="{StaticResource GaugeSegmentItem}"
+                                Tag="On" />
+                            <RadioButton
+                                x:Name="MotionOff"
+                                AutomationProperties.AutomationId="MotionOff"
+                                AutomationProperties.Name="Reduced motion: Off"
+                                Checked="OnMotionChecked"
+                                Content="Off"
+                                GroupName="SettingsMotion"
+                                Style="{StaticResource GaugeSegmentItem}"
+                                Tag="Off" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!--  Connections  -->
+                <TextBlock Style="{StaticResource GaugeSettingsSection}" Text="Connections" />
+                <TextBlock
+                    x:Name="NoProfilesText"
+                    Margin="0,0,0,8"
+                    Foreground="{ThemeResource GaugeFg2Brush}"
+                    Text="No saved profiles yet. Save one when you connect, and it appears here."
+                    TextWrapping="Wrap" />
+                <Border
+                    x:Name="ProfilesTable"
+                    BorderBrush="{ThemeResource GaugeLineBrush}"
+                    BorderThickness="1">
+                    <StackPanel>
+                        <Grid
+                            Padding="14,6"
+                            Background="{ThemeResource GaugeBg2Brush}"
+                            ColumnSpacing="14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="114" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource GaugeTableHeaderText}" Text="Profile" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Style="{StaticResource GaugeTableHeaderText}"
+                                Text="Server · database" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Style="{StaticResource GaugeTableHeaderText}"
+                                Text="Authentication" />
+                        </Grid>
+                        <ItemsControl x:Name="ProfilesList" IsTabStop="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="capture:ConnectionProfile">
+                                    <Grid
+                                        Padding="14,6"
+                                        BorderBrush="{ThemeResource GaugeLineBrush}"
+                                        BorderThickness="0,1,0,0"
+                                        ColumnSpacing="14">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="114" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            Foreground="{ThemeResource GaugeFg0Brush}"
+                                            Text="{x:Bind Name}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            FontFamily="{StaticResource GaugeMono}"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource GaugeFg0Brush}"
+                                            Text="{x:Bind local:MainPage.ProfileTarget(Server, Database)}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            Foreground="{ThemeResource GaugeFg1Brush}"
+                                            Text="{x:Bind local:MainPage.ProfileAuth(Auth, PasswordIsVaulted, IsRawConnectionString)}" />
+                                        <StackPanel
+                                            Grid.Column="3"
+                                            Orientation="Horizontal"
+                                            Spacing="8">
+                                            <Button
+                                                AutomationProperties.Name="{x:Bind local:AppText.ConnectTo(Name)}"
+                                                Click="OnConnectProfile"
+                                                Content="Connect"
+                                                Style="{StaticResource GaugeGhostButton}"
+                                                Tag="{x:Bind}" />
+                                            <Button
+                                                AutomationProperties.Name="{x:Bind local:AppText.RemoveProfile(Name)}"
+                                                Click="OnRemoveProfile"
+                                                Content="Remove"
+                                                Style="{StaticResource GaugeGhostButton}"
+                                                Tag="{x:Bind}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!--  Data  -->
+                <TextBlock Style="{StaticResource GaugeSettingsSection}" Text="Data" />
+                <Grid Style="{StaticResource GaugeSettingsRow}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource GaugeFg0Brush}"
+                        Text="Data folder" />
+                    <TextBlock
+                        x:Name="DataFolderText"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        FontFamily="{StaticResource GaugeMono}"
+                        FontSize="12"
+                        Foreground="{ThemeResource GaugeFg1Brush}"
+                        IsTextSelectionEnabled="True"
+                        TextTrimming="CharacterEllipsis" />
+                    <Button
+                        Grid.Column="2"
+                        AutomationProperties.AutomationId="OpenDataFolder"
+                        Click="OnOpenDataFolder"
+                        Content="Open folder"
+                        Style="{StaticResource GaugeGhostButton}" />
+                </Grid>
+
+                <!--  About  -->
+                <TextBlock Style="{StaticResource GaugeSettingsSection}" Text="About" />
+                <Grid Style="{StaticResource GaugeSettingsRow}">
+                    <HyperlinkButton
+                        AutomationProperties.AutomationId="SettingsAbout"
+                        Click="OnAbout"
+                        Content="About Sagaro PlanLens"
+                        Style="{StaticResource GaugeEntityLinkSans}" />
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

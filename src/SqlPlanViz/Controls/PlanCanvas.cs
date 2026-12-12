@@ -259,8 +259,54 @@ public sealed partial class PlanCanvas : UserControl
 
     #region Public commands
 
+    /// <summary>
+    /// Fit, moving the viewport there over motion-slow with ease-standard (Gauge layout role);
+    /// instant under reduced motion. The user's own zoom and pan stay direct.
+    /// </summary>
+    public void FitToViewAnimated()
+    {
+        var fromScale = _scale;
+        var fromOffset = _offset;
+        FitToView();
+        if (Themes.GaugeMotion.Reduced || _layout is null || _pendingFit)
+        {
+            return;
+        }
+
+        var toScale = _scale;
+        var toOffset = _offset;
+        if (Math.Abs(toScale - fromScale) < 1e-4 && Vector2.Distance(toOffset, fromOffset) < 0.5f)
+        {
+            return;
+        }
+
+        _viewportTimer?.Stop();
+        var started = DateTime.UtcNow;
+        var duration = Themes.GaugeMotion.Slow.TotalMilliseconds;
+        _viewportTimer = DispatcherQueue.CreateTimer();
+        _viewportTimer.Interval = TimeSpan.FromMilliseconds(16);
+        _viewportTimer.Tick += (timer, _) =>
+        {
+            var linear = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / duration);
+            var p = (float)Themes.GaugeMotion.Evaluate(Themes.GaugeMotion.EaseStandard, linear);
+            _scale = fromScale + (toScale - fromScale) * p;
+            _offset = Vector2.Lerp(fromOffset, toOffset, p);
+            Redraw();
+            if (linear >= 1)
+            {
+                timer.Stop();
+            }
+        };
+        _scale = fromScale;
+        _offset = fromOffset;
+        _viewportTimer.Start();
+    }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _viewportTimer;
+
     public void FitToView()
     {
+        _viewportTimer?.Stop();
         if (_layout is null || _canvas.ActualWidth <= 0 || _canvas.ActualHeight <= 0)
         {
             // Nothing to fit to yet — retry when the canvas gets a size.
@@ -481,7 +527,10 @@ public sealed partial class PlanCanvas : UserControl
     public void StartPlayback()
     {
         StopPlayback();
-        if (_layout is null || _layout.Edges.Count == 0)
+
+        // Playback is movement the user starts, but under reduced motion nothing moves: the plan
+        // stays as it is, which is the playback's final frame.
+        if (_layout is null || _layout.Edges.Count == 0 || Themes.GaugeMotion.Reduced)
         {
             return;
         }
@@ -602,20 +651,20 @@ public sealed partial class PlanCanvas : UserControl
         // Operator name: 13px 600 fg-0.
         _titleFormat = Format(Themes.GaugeFonts.SansSingle, 13f, semibold: true);
 
-        // Object line: 11.5px mono in the code role.
-        _subtitleFormat = Format(Themes.GaugeFonts.MonoSingle, 11.5f);
+        // Object line: 12px mono in the code role.
+        _subtitleFormat = Format(Themes.GaugeFonts.MonoSingle, 12f);
 
-        // Headline and facts: 11.5px sans.
-        _metaFormat = Format(Themes.GaugeFonts.SansSingle, 11.5f);
+        // Headline and facts: 12px sans (secondary text).
+        _metaFormat = Format(Themes.GaugeFonts.SansSingle, 12f);
 
-        // Severity word, top-right: 11.5px 600.
-        _badgeFormat = Format(Themes.GaugeFonts.SansSingle, 11.5f, semibold: true, CanvasHorizontalAlignment.Right);
+        // Severity word, top-right: 12.5px 600, the severity-label size.
+        _badgeFormat = Format(Themes.GaugeFonts.SansSingle, 12.5f, semibold: true, CanvasHorizontalAlignment.Right);
 
         // Collapse handle glyph and edge row labels.
         _expanderFormat = Format(Themes.GaugeFonts.SansSingle, 12f, align: CanvasHorizontalAlignment.Center);
         _expanderFormat.VerticalAlignment = CanvasVerticalAlignment.Center;
-        _edgeLabelFormat = Format(Themes.GaugeFonts.MonoSingle, 11f);
-        _legendFormat = Format(Themes.GaugeFonts.SansSingle, 11.5f);
+        _edgeLabelFormat = Format(Themes.GaugeFonts.MonoSingle, 12f);
+        _legendFormat = Format(Themes.GaugeFonts.SansSingle, 12f);
         _legendFormat.VerticalAlignment = CanvasVerticalAlignment.Center;
     }
 
@@ -1398,7 +1447,7 @@ public sealed partial class PlanCanvas : UserControl
             return delta.Kind switch
             {
                 PlanDiffKind.Added => ("new", NodeTone.None),
-                _ when delta.CostDelta < -1e-9 => ("better", NodeTone.Ok),
+                _ when delta.CostDelta < -1e-9 => ("better", NodeTone.None),
                 _ when delta.CostDelta > 1e-9 => ("worse", NodeTone.Crit),
                 PlanDiffKind.Changed => ("changed", NodeTone.None),
                 _ => (null, NodeTone.None),
@@ -1931,6 +1980,12 @@ public sealed partial class PlanCanvas : UserControl
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        // Alt+arrows are the page's selection history, not canvas navigation.
+        if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+        {
+            return;
+        }
+
         switch (e.Key)
         {
             case VirtualKey.Add:
@@ -1958,12 +2013,6 @@ public sealed partial class PlanCanvas : UserControl
                 break;
             case VirtualKey.Down:
                 MoveSelection(horizontalOffset: 0, verticalOffset: 1);
-                break;
-            case VirtualKey.N:
-                MoveFinding(1);
-                break;
-            case VirtualKey.P:
-                MoveFinding(-1);
                 break;
             case VirtualKey.F:
                 FitToView();
@@ -2008,7 +2057,8 @@ public sealed partial class PlanCanvas : UserControl
         BringIntoView(target);
     }
 
-    private void MoveFinding(int direction)
+    /// <summary>J / K on the canvas: the next or previous operator in finding order.</summary>
+    public void StepFinding(int direction)
     {
         if (Statement?.Findings.SelectMany(f => f.Nodes).Distinct().ToList() is not { Count: > 0 } nodes)
         {

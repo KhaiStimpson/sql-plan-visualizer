@@ -25,7 +25,7 @@ public sealed partial class SqlEditorControl
 
     private readonly TextBlock _findStatus = new()
     {
-        FontSize = 11,
+        FontSize = 11.5,
         MinWidth = 46,
         VerticalAlignment = VerticalAlignment.Center,
     };
@@ -92,8 +92,8 @@ public sealed partial class SqlEditorControl
 
         _findOverlay = new Border
         {
-            Background = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0xFF, 0xFF, 0xFF)),
-            BorderBrush = new SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0xD8, 0xDC, 0xE2)),
+            Background = new SolidColorBrush(Themes.GaugeTokens.For(ActualTheme).Bg2),
+            BorderBrush = new SolidColorBrush(Themes.GaugeTokens.For(ActualTheme).Line2),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(6),
@@ -308,10 +308,17 @@ public sealed partial class SqlEditorControl
 
             var from = Math.Max(matchStart, lineStart) - lineStart;
             var to = Math.Min(matchEnd, lineEnd) - lineStart;
-            var brush = i == _findMatchIndex ? _theme.FindMatchActiveFill : _theme.FindMatchFill;
+            var current = i == _findMatchIndex;
+            var brush = current ? _theme.FindMatchActiveFill : _theme.FindMatchFill;
             var x0 = ColumnXExact(line, from);
             var x1 = ColumnXExact(line, to);
-            ds.FillRectangle(x0, y, Math.Max(2f, x1 - x0), _lineHeight, brush);
+            var width = Math.Max(2f, x1 - x0);
+            ds.FillRectangle(x0, y, width, _lineHeight, brush);
+            if (current)
+            {
+                // find-current-edge: a 1px outline around the current match (PLATFORMS.md "Find").
+                ds.DrawRectangle(x0 + 0.5f, y + 0.5f, width - 1f, _lineHeight - 1f, _theme.FindMatchActiveEdge, 1f);
+            }
         }
     }
 }

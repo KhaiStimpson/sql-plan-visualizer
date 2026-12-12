@@ -235,7 +235,7 @@ public sealed class PlanCaptureService
         var builder = new SqlConnectionStringBuilder
         {
             DataSource = settings.Server.Trim(),
-            ApplicationName = "SQL Plan Visualizer",
+            ApplicationName = "Sagaro PlanLens",
             ConnectTimeout = 15,
             Encrypt = settings.Encrypt,
             TrustServerCertificate = settings.TrustServerCertificate,
@@ -287,7 +287,7 @@ public sealed class PlanCaptureService
 
         if (!builder.ContainsKey("Application Name"))
         {
-            builder.ApplicationName = "SQL Plan Visualizer";
+            builder.ApplicationName = "Sagaro PlanLens";
         }
 
         if (!builder.ContainsKey("Connect Timeout"))

@@ -1,0 +1,4 @@
+docs/design/gauge/** -text
+src/SqlPlanViz/Themes/GaugeTheme.xaml text eol=lf
+src/SqlPlanViz/Themes/GaugeTokens.cs text eol=lf
+src/SqlPlanViz/Themes/GaugeMotion.cs text eol=lf

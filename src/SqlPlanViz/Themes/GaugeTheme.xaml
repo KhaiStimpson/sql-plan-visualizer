@@ -11,24 +11,27 @@
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
             <!--  Gauge roles  -->
-            <Color x:Key="GaugeBg0">#FF1E1E1E</Color>
-            <Color x:Key="GaugeBg1">#FF252525</Color>
-            <Color x:Key="GaugeBg2">#FF2B2B2B</Color>
-            <Color x:Key="GaugeBg3">#FF333333</Color>
+            <Color x:Key="GaugeBg0">#FF181818</Color>
+            <Color x:Key="GaugeBg1">#FF222222</Color>
+            <Color x:Key="GaugeBg2">#FF2C2C2C</Color>
+            <Color x:Key="GaugeBg3">#FF363636</Color>
             <Color x:Key="GaugeBg4">#FF444444</Color>
-            <Color x:Key="GaugeLine">#FF3C3C3C</Color>
-            <Color x:Key="GaugeLine2">#FF555555</Color>
+            <Color x:Key="GaugeLine">#FF454545</Color>
+            <Color x:Key="GaugeLine2">#FF5A5A5A</Color>
             <Color x:Key="GaugeLineCtl">#FF767676</Color>
             <Color x:Key="GaugeFg0">#FFF2F2F2</Color>
-            <Color x:Key="GaugeFg1">#FFDCDCDC</Color>
-            <Color x:Key="GaugeFg2">#FFC4C4C4</Color>
-            <Color x:Key="GaugeFg3">#FF9E9E9E</Color>
+            <Color x:Key="GaugeFg1">#FFD0D0D0</Color>
+            <Color x:Key="GaugeFg2">#FFB4B4B4</Color>
+            <Color x:Key="GaugeFg3">#FF949494</Color>
             <Color x:Key="GaugeAccent">#FF7CC0FF</Color>
             <Color x:Key="GaugeAccentDim">#227CC0FF</Color>
             <Color x:Key="GaugeAccentInk">#FF06263F</Color>
-            <Color x:Key="GaugeSel">#FF0A4A78</Color>
+            <Color x:Key="GaugeAccentHover">#FF86CFFF</Color>
+            <Color x:Key="GaugeSel">#FF17344F</Color>
             <Color x:Key="GaugeCrit">#FFFF7B72</Color>
             <Color x:Key="GaugeCritDim">#1FFF7B72</Color>
+            <Color x:Key="GaugeCritInk">#FF3D0B07</Color>
+            <Color x:Key="GaugeCritHover">#FFFF857B</Color>
             <Color x:Key="GaugeWarn">#FFE9B44C</Color>
             <Color x:Key="GaugeWarnDim">#1FE9B44C</Color>
             <Color x:Key="GaugeInfo">#FF7CC0FF</Color>
@@ -52,26 +55,77 @@
             <Color x:Key="GaugeTm7">#FF33363A</Color>
             <Color x:Key="GaugeTm8">#FF323437</Color>
             <Color x:Key="GaugeTm9">#FF313335</Color>
+            <Color x:Key="GaugeDiffAdd">#FF28342D</Color>
+            <Color x:Key="GaugeDiffAddGutter">#FF2B3931</Color>
+            <Color x:Key="GaugeDiffAddWord">#FF1F4D2B</Color>
+            <Color x:Key="GaugeDiffAddSign">#FF6FCF97</Color>
+            <Color x:Key="GaugeDiffDel">#FF402C2B</Color>
+            <Color x:Key="GaugeDiffDelGutter">#FF482F2E</Color>
+            <Color x:Key="GaugeDiffDelWord">#FF64221F</Color>
+            <Color x:Key="GaugeDiffDelSign">#FFFF7B72</Color>
+            <Color x:Key="GaugeDiffChangeWord">#FF1F3E5C</Color>
+            <Color x:Key="GaugeDiffChangeSign">#FF7CC0FF</Color>
+            <Color x:Key="GaugeDiffHunk">#FF2C2C2C</Color>
+            <Color x:Key="GaugeDiffHunkFg">#FF949494</Color>
+            <Color x:Key="GaugeDiffFocus">#FF2D3741</Color>
+            <Color x:Key="GaugeDiffFocusEdge">#FF7CC0FF</Color>
+            <Color x:Key="GaugeFindMatch">#24E9B44C</Color>
+            <Color x:Key="GaugeFindCurrent">#38E9B44C</Color>
+            <Color x:Key="GaugeFindCurrentEdge">#FFE9B44C</Color>
+            <Color x:Key="GaugeFindOccurrence">#26F2F2F2</Color>
+            <Color x:Key="GaugeFindOccurrenceEdge">#8CF2F2F2</Color>
+            <Color x:Key="GaugeFindOccurrenceMark">#FFB4B4B4</Color>
+            <Color x:Key="GaugeFindRulerThumb">#1FF2F2F2</Color>
+            <Color x:Key="GaugeFindRulerThumbEdge">#55F2F2F2</Color>
+            <Color x:Key="GaugeSynText">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynKeyword">#FF86B6E2</Color>
+            <Color x:Key="GaugeSynControl">#FFD8A0DF</Color>
+            <Color x:Key="GaugeSynType">#FF4EC9B0</Color>
+            <Color x:Key="GaugeSynStruct">#FF86C691</Color>
+            <Color x:Key="GaugeSynInterface">#FFB8D7A3</Color>
+            <Color x:Key="GaugeSynEnum">#FFB8D7A3</Color>
+            <Color x:Key="GaugeSynTypeParam">#FFB8D7A3</Color>
+            <Color x:Key="GaugeSynMethod">#FFDCDCAA</Color>
+            <Color x:Key="GaugeSynProperty">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynField">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynConstant">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynEnumMember">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynEvent">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynLocal">#FF9CDCFE</Color>
+            <Color x:Key="GaugeSynParam">#FF9CDCFE</Color>
+            <Color x:Key="GaugeSynVariable">#FF9CDCFE</Color>
+            <Color x:Key="GaugeSynNamespace">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynString">#FFD9A691</Color>
+            <Color x:Key="GaugeSynNumber">#FFB5CEA8</Color>
+            <Color x:Key="GaugeSynComment">#FFB4B4B4</Color>
+            <Color x:Key="GaugeSynDocTag">#FFB4B4B4</Color>
+            <Color x:Key="GaugeSynExcluded">#FFB4B4B4</Color>
+            <Color x:Key="GaugeSynLabel">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynOperator">#FFD0D0D0</Color>
+            <Color x:Key="GaugeSynPunct">#FFB4B4B4</Color>
             <Color x:Key="GaugeShadow">#88000000</Color>
             <Color x:Key="GaugeScrim">#99050709</Color>
-            <SolidColorBrush x:Key="GaugeBg0Brush" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="GaugeBg1Brush" Color="#FF252525" />
-            <SolidColorBrush x:Key="GaugeBg2Brush" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="GaugeBg3Brush" Color="#FF333333" />
+            <SolidColorBrush x:Key="GaugeBg0Brush" Color="#FF181818" />
+            <SolidColorBrush x:Key="GaugeBg1Brush" Color="#FF222222" />
+            <SolidColorBrush x:Key="GaugeBg2Brush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="GaugeBg3Brush" Color="#FF363636" />
             <SolidColorBrush x:Key="GaugeBg4Brush" Color="#FF444444" />
-            <SolidColorBrush x:Key="GaugeLineBrush" Color="#FF3C3C3C" />
-            <SolidColorBrush x:Key="GaugeLine2Brush" Color="#FF555555" />
+            <SolidColorBrush x:Key="GaugeLineBrush" Color="#FF454545" />
+            <SolidColorBrush x:Key="GaugeLine2Brush" Color="#FF5A5A5A" />
             <SolidColorBrush x:Key="GaugeLineCtlBrush" Color="#FF767676" />
             <SolidColorBrush x:Key="GaugeFg0Brush" Color="#FFF2F2F2" />
-            <SolidColorBrush x:Key="GaugeFg1Brush" Color="#FFDCDCDC" />
-            <SolidColorBrush x:Key="GaugeFg2Brush" Color="#FFC4C4C4" />
-            <SolidColorBrush x:Key="GaugeFg3Brush" Color="#FF9E9E9E" />
+            <SolidColorBrush x:Key="GaugeFg1Brush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeFg2Brush" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="GaugeFg3Brush" Color="#FF949494" />
             <SolidColorBrush x:Key="GaugeAccentBrush" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="GaugeAccentDimBrush" Color="#227CC0FF" />
             <SolidColorBrush x:Key="GaugeAccentInkBrush" Color="#FF06263F" />
-            <SolidColorBrush x:Key="GaugeSelBrush" Color="#FF0A4A78" />
+            <SolidColorBrush x:Key="GaugeAccentHoverBrush" Color="#FF86CFFF" />
+            <SolidColorBrush x:Key="GaugeSelBrush" Color="#FF17344F" />
             <SolidColorBrush x:Key="GaugeCritBrush" Color="#FFFF7B72" />
             <SolidColorBrush x:Key="GaugeCritDimBrush" Color="#1FFF7B72" />
+            <SolidColorBrush x:Key="GaugeCritInkBrush" Color="#FF3D0B07" />
+            <SolidColorBrush x:Key="GaugeCritHoverBrush" Color="#FFFF857B" />
             <SolidColorBrush x:Key="GaugeWarnBrush" Color="#FFE9B44C" />
             <SolidColorBrush x:Key="GaugeWarnDimBrush" Color="#1FE9B44C" />
             <SolidColorBrush x:Key="GaugeInfoBrush" Color="#FF7CC0FF" />
@@ -95,18 +149,66 @@
             <SolidColorBrush x:Key="GaugeTm7Brush" Color="#FF33363A" />
             <SolidColorBrush x:Key="GaugeTm8Brush" Color="#FF323437" />
             <SolidColorBrush x:Key="GaugeTm9Brush" Color="#FF313335" />
+            <SolidColorBrush x:Key="GaugeDiffAddBrush" Color="#FF28342D" />
+            <SolidColorBrush x:Key="GaugeDiffAddGutterBrush" Color="#FF2B3931" />
+            <SolidColorBrush x:Key="GaugeDiffAddWordBrush" Color="#FF1F4D2B" />
+            <SolidColorBrush x:Key="GaugeDiffAddSignBrush" Color="#FF6FCF97" />
+            <SolidColorBrush x:Key="GaugeDiffDelBrush" Color="#FF402C2B" />
+            <SolidColorBrush x:Key="GaugeDiffDelGutterBrush" Color="#FF482F2E" />
+            <SolidColorBrush x:Key="GaugeDiffDelWordBrush" Color="#FF64221F" />
+            <SolidColorBrush x:Key="GaugeDiffDelSignBrush" Color="#FFFF7B72" />
+            <SolidColorBrush x:Key="GaugeDiffChangeWordBrush" Color="#FF1F3E5C" />
+            <SolidColorBrush x:Key="GaugeDiffChangeSignBrush" Color="#FF7CC0FF" />
+            <SolidColorBrush x:Key="GaugeDiffHunkBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="GaugeDiffHunkFgBrush" Color="#FF949494" />
+            <SolidColorBrush x:Key="GaugeDiffFocusBrush" Color="#FF2D3741" />
+            <SolidColorBrush x:Key="GaugeDiffFocusEdgeBrush" Color="#FF7CC0FF" />
+            <SolidColorBrush x:Key="GaugeFindMatchBrush" Color="#24E9B44C" />
+            <SolidColorBrush x:Key="GaugeFindCurrentBrush" Color="#38E9B44C" />
+            <SolidColorBrush x:Key="GaugeFindCurrentEdgeBrush" Color="#FFE9B44C" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceBrush" Color="#26F2F2F2" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceEdgeBrush" Color="#8CF2F2F2" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceMarkBrush" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="GaugeFindRulerThumbBrush" Color="#1FF2F2F2" />
+            <SolidColorBrush x:Key="GaugeFindRulerThumbEdgeBrush" Color="#55F2F2F2" />
+            <SolidColorBrush x:Key="GaugeSynTextBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynKeywordBrush" Color="#FF86B6E2" />
+            <SolidColorBrush x:Key="GaugeSynControlBrush" Color="#FFD8A0DF" />
+            <SolidColorBrush x:Key="GaugeSynTypeBrush" Color="#FF4EC9B0" />
+            <SolidColorBrush x:Key="GaugeSynStructBrush" Color="#FF86C691" />
+            <SolidColorBrush x:Key="GaugeSynInterfaceBrush" Color="#FFB8D7A3" />
+            <SolidColorBrush x:Key="GaugeSynEnumBrush" Color="#FFB8D7A3" />
+            <SolidColorBrush x:Key="GaugeSynTypeParamBrush" Color="#FFB8D7A3" />
+            <SolidColorBrush x:Key="GaugeSynMethodBrush" Color="#FFDCDCAA" />
+            <SolidColorBrush x:Key="GaugeSynPropertyBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynFieldBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynConstantBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynEnumMemberBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynEventBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynLocalBrush" Color="#FF9CDCFE" />
+            <SolidColorBrush x:Key="GaugeSynParamBrush" Color="#FF9CDCFE" />
+            <SolidColorBrush x:Key="GaugeSynVariableBrush" Color="#FF9CDCFE" />
+            <SolidColorBrush x:Key="GaugeSynNamespaceBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynStringBrush" Color="#FFD9A691" />
+            <SolidColorBrush x:Key="GaugeSynNumberBrush" Color="#FFB5CEA8" />
+            <SolidColorBrush x:Key="GaugeSynCommentBrush" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="GaugeSynDocTagBrush" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="GaugeSynExcludedBrush" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="GaugeSynLabelBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynOperatorBrush" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="GaugeSynPunctBrush" Color="#FFB4B4B4" />
             <SolidColorBrush x:Key="GaugeShadowBrush" Color="#88000000" />
             <SolidColorBrush x:Key="GaugeScrimBrush" Color="#99050709" />
 
             <!--  Fluent overrides: stock controls read as Gauge  -->
             <Color x:Key="TextFillColorPrimary">#FFF2F2F2</Color>
             <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FFF2F2F2" />
-            <Color x:Key="TextFillColorSecondary">#FFC4C4C4</Color>
-            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FFC4C4C4" />
-            <Color x:Key="TextFillColorTertiary">#FF9E9E9E</Color>
-            <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#FF9E9E9E" />
-            <Color x:Key="TextFillColorDisabled">#FF9E9E9E</Color>
-            <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#FF9E9E9E" />
+            <Color x:Key="TextFillColorSecondary">#FFB4B4B4</Color>
+            <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FFB4B4B4" />
+            <Color x:Key="TextFillColorTertiary">#FF949494</Color>
+            <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#FF949494" />
+            <Color x:Key="TextFillColorDisabled">#FF949494</Color>
+            <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#FF949494" />
             <Color x:Key="AccentTextFillColorPrimary">#FF7CC0FF</Color>
             <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FF7CC0FF" />
             <Color x:Key="AccentTextFillColorSecondary">#FF7CC0FF</Color>
@@ -117,50 +219,50 @@
             <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FF06263F" />
             <Color x:Key="TextOnAccentFillColorSecondary">#FF06263F</Color>
             <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#FF06263F" />
-            <Color x:Key="ControlFillColorDefault">#FF333333</Color>
-            <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FF333333" />
+            <Color x:Key="ControlFillColorDefault">#FF363636</Color>
+            <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FF363636" />
             <Color x:Key="ControlFillColorSecondary">#FF444444</Color>
             <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#FF444444" />
             <Color x:Key="ControlFillColorTertiary">#FF444444</Color>
             <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#FF444444" />
-            <Color x:Key="ControlFillColorDisabled">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#FF2B2B2B" />
-            <Color x:Key="ControlFillColorInputActive">#FF1E1E1E</Color>
-            <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="#FF1E1E1E" />
-            <Color x:Key="ControlAltFillColorSecondary">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="ControlAltFillColorSecondaryBrush" Color="#FF2B2B2B" />
-            <Color x:Key="ControlAltFillColorTertiary">#FF333333</Color>
-            <SolidColorBrush x:Key="ControlAltFillColorTertiaryBrush" Color="#FF333333" />
+            <Color x:Key="ControlFillColorDisabled">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#FF2C2C2C" />
+            <Color x:Key="ControlFillColorInputActive">#FF181818</Color>
+            <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="#FF181818" />
+            <Color x:Key="ControlAltFillColorSecondary">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="ControlAltFillColorSecondaryBrush" Color="#FF2C2C2C" />
+            <Color x:Key="ControlAltFillColorTertiary">#FF363636</Color>
+            <SolidColorBrush x:Key="ControlAltFillColorTertiaryBrush" Color="#FF363636" />
             <Color x:Key="ControlAltFillColorQuarternary">#FF444444</Color>
             <SolidColorBrush x:Key="ControlAltFillColorQuarternaryBrush" Color="#FF444444" />
-            <Color x:Key="ControlSolidFillColorDefault">#FF333333</Color>
-            <SolidColorBrush x:Key="ControlSolidFillColorDefaultBrush" Color="#FF333333" />
-            <Color x:Key="SubtleFillColorSecondary">#FF333333</Color>
-            <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#FF333333" />
+            <Color x:Key="ControlSolidFillColorDefault">#FF363636</Color>
+            <SolidColorBrush x:Key="ControlSolidFillColorDefaultBrush" Color="#FF363636" />
+            <Color x:Key="SubtleFillColorSecondary">#FF363636</Color>
+            <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#FF363636" />
             <Color x:Key="SubtleFillColorTertiary">#FF444444</Color>
             <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#FF444444" />
-            <Color x:Key="ControlStrokeColorDefault">#FF555555</Color>
-            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FF555555" />
-            <Color x:Key="ControlStrokeColorSecondary">#FF555555</Color>
-            <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#FF555555" />
+            <Color x:Key="ControlStrokeColorDefault">#FF5A5A5A</Color>
+            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FF5A5A5A" />
+            <Color x:Key="ControlStrokeColorSecondary">#FF5A5A5A</Color>
+            <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#FF5A5A5A" />
             <Color x:Key="ControlStrongStrokeColorDefault">#FF767676</Color>
             <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#FF767676" />
-            <Color x:Key="ControlStrongStrokeColorDisabled">#FF555555</Color>
-            <SolidColorBrush x:Key="ControlStrongStrokeColorDisabledBrush" Color="#FF555555" />
-            <Color x:Key="CardStrokeColorDefault">#FF3C3C3C</Color>
-            <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#FF3C3C3C" />
-            <Color x:Key="CardStrokeColorDefaultSolid">#FF3C3C3C</Color>
-            <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="#FF3C3C3C" />
-            <Color x:Key="SurfaceStrokeColorDefault">#FF555555</Color>
-            <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#FF555555" />
-            <Color x:Key="SurfaceStrokeColorFlyout">#FF555555</Color>
-            <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="#FF555555" />
-            <Color x:Key="DividerStrokeColorDefault">#FF3C3C3C</Color>
-            <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#FF3C3C3C" />
+            <Color x:Key="ControlStrongStrokeColorDisabled">#FF5A5A5A</Color>
+            <SolidColorBrush x:Key="ControlStrongStrokeColorDisabledBrush" Color="#FF5A5A5A" />
+            <Color x:Key="CardStrokeColorDefault">#FF454545</Color>
+            <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#FF454545" />
+            <Color x:Key="CardStrokeColorDefaultSolid">#FF454545</Color>
+            <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="#FF454545" />
+            <Color x:Key="SurfaceStrokeColorDefault">#FF5A5A5A</Color>
+            <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#FF5A5A5A" />
+            <Color x:Key="SurfaceStrokeColorFlyout">#FF5A5A5A</Color>
+            <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="#FF5A5A5A" />
+            <Color x:Key="DividerStrokeColorDefault">#FF454545</Color>
+            <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#FF454545" />
             <Color x:Key="FocusStrokeColorOuter">#FF7CC0FF</Color>
             <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="#FF7CC0FF" />
-            <Color x:Key="FocusStrokeColorInner">#FF1E1E1E</Color>
-            <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="#FF1E1E1E" />
+            <Color x:Key="FocusStrokeColorInner">#FF181818</Color>
+            <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="#FF181818" />
             <Color x:Key="AccentFillColorDefault">#FF7CC0FF</Color>
             <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FF7CC0FF" />
             <Color x:Key="AccentFillColorSecondary">#FF7CC0FF</Color>
@@ -169,30 +271,30 @@
             <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#FF7CC0FF" />
             <Color x:Key="AccentFillColorDisabled">#FF444444</Color>
             <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="#FF444444" />
-            <Color x:Key="CardBackgroundFillColorDefault">#FF252525</Color>
-            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FF252525" />
-            <Color x:Key="CardBackgroundFillColorSecondary">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#FF2B2B2B" />
-            <Color x:Key="LayerFillColorDefault">#FF252525</Color>
-            <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#FF252525" />
-            <Color x:Key="LayerFillColorAlt">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#FF2B2B2B" />
-            <Color x:Key="LayerOnMicaBaseAltFillColorDefault">#FF252525</Color>
-            <SolidColorBrush x:Key="LayerOnMicaBaseAltFillColorDefaultBrush" Color="#FF252525" />
-            <Color x:Key="SolidBackgroundFillColorBase">#FF1E1E1E</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#FF1E1E1E" />
-            <Color x:Key="SolidBackgroundFillColorBaseAlt">#FF252525</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#FF252525" />
-            <Color x:Key="SolidBackgroundFillColorSecondary">#FF252525</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#FF252525" />
-            <Color x:Key="SolidBackgroundFillColorTertiary">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#FF2B2B2B" />
-            <Color x:Key="SolidBackgroundFillColorQuarternary">#FF333333</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#FF333333" />
-            <Color x:Key="AcrylicBackgroundFillColorDefault">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="#FF2B2B2B" />
-            <Color x:Key="AcrylicInAppFillColorDefault">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FF2B2B2B" />
+            <Color x:Key="CardBackgroundFillColorDefault">#FF222222</Color>
+            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FF222222" />
+            <Color x:Key="CardBackgroundFillColorSecondary">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#FF2C2C2C" />
+            <Color x:Key="LayerFillColorDefault">#FF222222</Color>
+            <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#FF222222" />
+            <Color x:Key="LayerFillColorAlt">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#FF2C2C2C" />
+            <Color x:Key="LayerOnMicaBaseAltFillColorDefault">#FF222222</Color>
+            <SolidColorBrush x:Key="LayerOnMicaBaseAltFillColorDefaultBrush" Color="#FF222222" />
+            <Color x:Key="SolidBackgroundFillColorBase">#FF181818</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#FF181818" />
+            <Color x:Key="SolidBackgroundFillColorBaseAlt">#FF222222</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#FF222222" />
+            <Color x:Key="SolidBackgroundFillColorSecondary">#FF222222</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#FF222222" />
+            <Color x:Key="SolidBackgroundFillColorTertiary">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#FF2C2C2C" />
+            <Color x:Key="SolidBackgroundFillColorQuarternary">#FF363636</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#FF363636" />
+            <Color x:Key="AcrylicBackgroundFillColorDefault">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="#FF2C2C2C" />
+            <Color x:Key="AcrylicInAppFillColorDefault">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FF2C2C2C" />
             <Color x:Key="SmokeFillColorDefault">#99050709</Color>
             <SolidColorBrush x:Key="SmokeFillColorDefaultBrush" Color="#99050709" />
             <Color x:Key="SystemFillColorCritical">#FFFF7B72</Color>
@@ -203,8 +305,8 @@
             <SolidColorBrush x:Key="SystemFillColorSuccessBrush" Color="#FF6FCF97" />
             <Color x:Key="SystemFillColorAttention">#FF7CC0FF</Color>
             <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="#FF7CC0FF" />
-            <Color x:Key="SystemFillColorNeutral">#FFC4C4C4</Color>
-            <SolidColorBrush x:Key="SystemFillColorNeutralBrush" Color="#FFC4C4C4" />
+            <Color x:Key="SystemFillColorNeutral">#FFB4B4B4</Color>
+            <SolidColorBrush x:Key="SystemFillColorNeutralBrush" Color="#FFB4B4B4" />
             <Color x:Key="SystemFillColorCriticalBackground">#1FFF7B72</Color>
             <SolidColorBrush x:Key="SystemFillColorCriticalBackgroundBrush" Color="#1FFF7B72" />
             <Color x:Key="SystemFillColorCautionBackground">#1FE9B44C</Color>
@@ -213,95 +315,99 @@
             <SolidColorBrush x:Key="SystemFillColorSuccessBackgroundBrush" Color="#1F6FCF97" />
             <Color x:Key="SystemFillColorAttentionBackground">#1F7CC0FF</Color>
             <SolidColorBrush x:Key="SystemFillColorAttentionBackgroundBrush" Color="#1F7CC0FF" />
-            <Color x:Key="SystemFillColorNeutralBackground">#FF2B2B2B</Color>
-            <SolidColorBrush x:Key="SystemFillColorNeutralBackgroundBrush" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#FF555555" />
-            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#FF555555" />
+            <Color x:Key="SystemFillColorNeutralBackground">#FF2C2C2C</Color>
+            <SolidColorBrush x:Key="SystemFillColorNeutralBackgroundBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#FF5A5A5A" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#FF5A5A5A" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#FF444444" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#FF444444" />
-            <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#FFDCDCDC" />
+            <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#FFD0D0D0" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#FFF2F2F2" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#FFF2F2F2" />
-            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FF555555" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackground" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FF5A5A5A" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#FF444444" />
-            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#FF0A4A78" />
-            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#FF0A4A78" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#FF17344F" />
+            <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#FF17344F" />
             <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#FF7CC0FF" />
-            <SolidColorBrush x:Key="ToolTipBackground" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="ToolTipForeground" Color="#FFDCDCDC" />
-            <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#FF555555" />
-            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="ContentDialogBorderBrush" Color="#FF555555" />
-            <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="ContentDialogForeground" Color="#FFDCDCDC" />
+            <SolidColorBrush x:Key="ToolTipBackground" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="ToolTipForeground" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#FF5A5A5A" />
+            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="ContentDialogBorderBrush" Color="#FF5A5A5A" />
+            <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="ContentDialogForeground" Color="#FFD0D0D0" />
             <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="#99050709" />
             <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#FF767676" />
-            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#FF9E9E9E" />
-            <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#FFC4C4C4" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#FF949494" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#FFB4B4B4" />
             <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#FF767676" />
-            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#FF1E1E1E" />
+            <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#FF181818" />
             <SolidColorBrush x:Key="TextControlForeground" Color="#FFF2F2F2" />
             <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#FFF2F2F2" />
             <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#FFF2F2F2" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FF9E9E9E" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FF9E9E9E" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FF9E9E9E" />
-            <SolidColorBrush x:Key="TextControlBackground" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FF1E1E1E" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FF949494" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FF949494" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FF949494" />
+            <SolidColorBrush x:Key="TextControlBackground" Color="#FF181818" />
+            <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FF181818" />
+            <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FF181818" />
             <SolidColorBrush x:Key="TextControlBorderBrush" Color="#FF767676" />
-            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FF9E9E9E" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FF949494" />
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#FF7CC0FF" />
-            <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#FF0A4A78" />
+            <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#FF17344F" />
             <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#FF7CC0FF" />
-            <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBackground" Color="#FF252525" />
-            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBorderBrush" Color="#FF555555" />
-            <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#FF555555" />
+            <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#FF181818" />
+            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBackground" Color="#FF222222" />
+            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBorderBrush" Color="#FF5A5A5A" />
+            <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#FF5A5A5A" />
             <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#FF767676" />
             <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#FF7CC0FF" />
-            <SolidColorBrush x:Key="ComboBoxBackground" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#FF1E1E1E" />
+            <SolidColorBrush x:Key="ComboBoxBackground" Color="#FF181818" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FF181818" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundPressed" Color="#FF181818" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FF181818" />
+            <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#FF181818" />
             <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#FF767676" />
-            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#FF9E9E9E" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#FF949494" />
             <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="ComboBoxForeground" Color="#FFF2F2F2" />
             <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="#FFF2F2F2" />
-            <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#FF9E9E9E" />
-            <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#FFDCDCDC" />
-            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#FF1E1E1E" />
-            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#FF1E1E1E" />
+            <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#FF949494" />
+            <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#FF181818" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#FF181818" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#FF767676" />
-            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#FF9E9E9E" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#FF949494" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FF06263F" />
             <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FF06263F" />
-            <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="#FFDCDCDC" />
-            <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="#FFDCDCDC" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FF0A4A78" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FF0A4A78" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FF2B2B2B" />
+            <SolidColorBrush x:Key="CheckBoxForegroundUnchecked" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="#FFD0D0D0" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FF17344F" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FF17344F" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FF2C2C2C" />
             <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#FFFFFFFF" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#FF0A4A78" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#FF17344F" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="#FF7CC0FF" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPressedBrush" Color="#FF7CC0FF" />
-            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#FF2B2B2B" />
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#FF555555" />
+            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#FF2C2C2C" />
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#FF5A5A5A" />
             <SolidColorBrush x:Key="InfoBarErrorSeverityIconBackground" Color="#FFFF7B72" />
             <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#FFE9B44C" />
             <SolidColorBrush x:Key="InfoBarSuccessSeverityIconBackground" Color="#FF6FCF97" />
@@ -318,23 +424,26 @@
         <ResourceDictionary x:Key="Light">
             <!--  Gauge roles  -->
             <Color x:Key="GaugeBg0">#FFFFFFFF</Color>
-            <Color x:Key="GaugeBg1">#FFFAFAFA</Color>
-            <Color x:Key="GaugeBg2">#FFF3F3F3</Color>
+            <Color x:Key="GaugeBg1">#FFF6F6F7</Color>
+            <Color x:Key="GaugeBg2">#FFECECEE</Color>
             <Color x:Key="GaugeBg3">#FFE8E8E8</Color>
             <Color x:Key="GaugeBg4">#FFDCDCDC</Color>
-            <Color x:Key="GaugeLine">#FFE1E1E1</Color>
-            <Color x:Key="GaugeLine2">#FFC6C6C6</Color>
+            <Color x:Key="GaugeLine">#FFD4D4D8</Color>
+            <Color x:Key="GaugeLine2">#FFBDBDC2</Color>
             <Color x:Key="GaugeLineCtl">#FF858585</Color>
             <Color x:Key="GaugeFg0">#FF1B1B1B</Color>
             <Color x:Key="GaugeFg1">#FF2F2F2F</Color>
             <Color x:Key="GaugeFg2">#FF4D4D4D</Color>
-            <Color x:Key="GaugeFg3">#FF6B6B6B</Color>
+            <Color x:Key="GaugeFg3">#FF666666</Color>
             <Color x:Key="GaugeAccent">#FF0A64C8</Color>
             <Color x:Key="GaugeAccentDim">#1A0A64C8</Color>
             <Color x:Key="GaugeAccentInk">#FFFFFFFF</Color>
+            <Color x:Key="GaugeAccentHover">#FF0B6CD8</Color>
             <Color x:Key="GaugeSel">#FFD6E6F8</Color>
             <Color x:Key="GaugeCrit">#FFB42318</Color>
             <Color x:Key="GaugeCritDim">#14B42318</Color>
+            <Color x:Key="GaugeCritInk">#FFFFFFFF</Color>
+            <Color x:Key="GaugeCritHover">#FFC2261A</Color>
             <Color x:Key="GaugeWarn">#FF8A5700</Color>
             <Color x:Key="GaugeWarnDim">#148A5700</Color>
             <Color x:Key="GaugeInfo">#FF0A64C8</Color>
@@ -358,26 +467,77 @@
             <Color x:Key="GaugeTm7">#FFDFE1E4</Color>
             <Color x:Key="GaugeTm8">#FFE2E3E6</Color>
             <Color x:Key="GaugeTm9">#FFE4E5E7</Color>
+            <Color x:Key="GaugeDiffAdd">#FFEBF3ED</Color>
+            <Color x:Key="GaugeDiffAddGutter">#FFE4EFE7</Color>
+            <Color x:Key="GaugeDiffAddWord">#FFC9E7D1</Color>
+            <Color x:Key="GaugeDiffAddSign">#FF1D7A3A</Color>
+            <Color x:Key="GaugeDiffDel">#FFFAF0EF</Color>
+            <Color x:Key="GaugeDiffDelGutter">#FFF8E9E8</Color>
+            <Color x:Key="GaugeDiffDelWord">#FFF6D3CF</Color>
+            <Color x:Key="GaugeDiffDelSign">#FFB42318</Color>
+            <Color x:Key="GaugeDiffChangeWord">#FFC9DDF4</Color>
+            <Color x:Key="GaugeDiffChangeSign">#FF0A64C8</Color>
+            <Color x:Key="GaugeDiffHunk">#FFECECEE</Color>
+            <Color x:Key="GaugeDiffHunkFg">#FF666666</Color>
+            <Color x:Key="GaugeDiffFocus">#FFE3EDF9</Color>
+            <Color x:Key="GaugeDiffFocusEdge">#FF0A64C8</Color>
+            <Color x:Key="GaugeFindMatch">#33E9B44C</Color>
+            <Color x:Key="GaugeFindCurrent">#66E9B44C</Color>
+            <Color x:Key="GaugeFindCurrentEdge">#FF8A5700</Color>
+            <Color x:Key="GaugeFindOccurrence">#1F6B6B6B</Color>
+            <Color x:Key="GaugeFindOccurrenceEdge">#996B6B6B</Color>
+            <Color x:Key="GaugeFindOccurrenceMark">#FF4D4D4D</Color>
+            <Color x:Key="GaugeFindRulerThumb">#1C1B1B1B</Color>
+            <Color x:Key="GaugeFindRulerThumbEdge">#521B1B1B</Color>
+            <Color x:Key="GaugeSynText">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynKeyword">#FF0000FF</Color>
+            <Color x:Key="GaugeSynControl">#FF8F08C4</Color>
+            <Color x:Key="GaugeSynType">#FF1E697B</Color>
+            <Color x:Key="GaugeSynStruct">#FF1E697B</Color>
+            <Color x:Key="GaugeSynInterface">#FF1E697B</Color>
+            <Color x:Key="GaugeSynEnum">#FF1E697B</Color>
+            <Color x:Key="GaugeSynTypeParam">#FF1E697B</Color>
+            <Color x:Key="GaugeSynMethod">#FF74531F</Color>
+            <Color x:Key="GaugeSynProperty">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynField">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynConstant">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynEnumMember">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynEvent">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynLocal">#FF1F377F</Color>
+            <Color x:Key="GaugeSynParam">#FF1F377F</Color>
+            <Color x:Key="GaugeSynVariable">#FF1F377F</Color>
+            <Color x:Key="GaugeSynNamespace">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynString">#FFA31515</Color>
+            <Color x:Key="GaugeSynNumber">#FF066A47</Color>
+            <Color x:Key="GaugeSynComment">#FF4D4D4D</Color>
+            <Color x:Key="GaugeSynDocTag">#FF4D4D4D</Color>
+            <Color x:Key="GaugeSynExcluded">#FF4D4D4D</Color>
+            <Color x:Key="GaugeSynLabel">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynOperator">#FF2F2F2F</Color>
+            <Color x:Key="GaugeSynPunct">#FF4D4D4D</Color>
             <Color x:Key="GaugeShadow">#26000000</Color>
             <Color x:Key="GaugeScrim">#40000000</Color>
             <SolidColorBrush x:Key="GaugeBg0Brush" Color="#FFFFFFFF" />
-            <SolidColorBrush x:Key="GaugeBg1Brush" Color="#FFFAFAFA" />
-            <SolidColorBrush x:Key="GaugeBg2Brush" Color="#FFF3F3F3" />
+            <SolidColorBrush x:Key="GaugeBg1Brush" Color="#FFF6F6F7" />
+            <SolidColorBrush x:Key="GaugeBg2Brush" Color="#FFECECEE" />
             <SolidColorBrush x:Key="GaugeBg3Brush" Color="#FFE8E8E8" />
             <SolidColorBrush x:Key="GaugeBg4Brush" Color="#FFDCDCDC" />
-            <SolidColorBrush x:Key="GaugeLineBrush" Color="#FFE1E1E1" />
-            <SolidColorBrush x:Key="GaugeLine2Brush" Color="#FFC6C6C6" />
+            <SolidColorBrush x:Key="GaugeLineBrush" Color="#FFD4D4D8" />
+            <SolidColorBrush x:Key="GaugeLine2Brush" Color="#FFBDBDC2" />
             <SolidColorBrush x:Key="GaugeLineCtlBrush" Color="#FF858585" />
             <SolidColorBrush x:Key="GaugeFg0Brush" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="GaugeFg1Brush" Color="#FF2F2F2F" />
             <SolidColorBrush x:Key="GaugeFg2Brush" Color="#FF4D4D4D" />
-            <SolidColorBrush x:Key="GaugeFg3Brush" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="GaugeFg3Brush" Color="#FF666666" />
             <SolidColorBrush x:Key="GaugeAccentBrush" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="GaugeAccentDimBrush" Color="#1A0A64C8" />
             <SolidColorBrush x:Key="GaugeAccentInkBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="GaugeAccentHoverBrush" Color="#FF0B6CD8" />
             <SolidColorBrush x:Key="GaugeSelBrush" Color="#FFD6E6F8" />
             <SolidColorBrush x:Key="GaugeCritBrush" Color="#FFB42318" />
             <SolidColorBrush x:Key="GaugeCritDimBrush" Color="#14B42318" />
+            <SolidColorBrush x:Key="GaugeCritInkBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="GaugeCritHoverBrush" Color="#FFC2261A" />
             <SolidColorBrush x:Key="GaugeWarnBrush" Color="#FF8A5700" />
             <SolidColorBrush x:Key="GaugeWarnDimBrush" Color="#148A5700" />
             <SolidColorBrush x:Key="GaugeInfoBrush" Color="#FF0A64C8" />
@@ -401,6 +561,54 @@
             <SolidColorBrush x:Key="GaugeTm7Brush" Color="#FFDFE1E4" />
             <SolidColorBrush x:Key="GaugeTm8Brush" Color="#FFE2E3E6" />
             <SolidColorBrush x:Key="GaugeTm9Brush" Color="#FFE4E5E7" />
+            <SolidColorBrush x:Key="GaugeDiffAddBrush" Color="#FFEBF3ED" />
+            <SolidColorBrush x:Key="GaugeDiffAddGutterBrush" Color="#FFE4EFE7" />
+            <SolidColorBrush x:Key="GaugeDiffAddWordBrush" Color="#FFC9E7D1" />
+            <SolidColorBrush x:Key="GaugeDiffAddSignBrush" Color="#FF1D7A3A" />
+            <SolidColorBrush x:Key="GaugeDiffDelBrush" Color="#FFFAF0EF" />
+            <SolidColorBrush x:Key="GaugeDiffDelGutterBrush" Color="#FFF8E9E8" />
+            <SolidColorBrush x:Key="GaugeDiffDelWordBrush" Color="#FFF6D3CF" />
+            <SolidColorBrush x:Key="GaugeDiffDelSignBrush" Color="#FFB42318" />
+            <SolidColorBrush x:Key="GaugeDiffChangeWordBrush" Color="#FFC9DDF4" />
+            <SolidColorBrush x:Key="GaugeDiffChangeSignBrush" Color="#FF0A64C8" />
+            <SolidColorBrush x:Key="GaugeDiffHunkBrush" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="GaugeDiffHunkFgBrush" Color="#FF666666" />
+            <SolidColorBrush x:Key="GaugeDiffFocusBrush" Color="#FFE3EDF9" />
+            <SolidColorBrush x:Key="GaugeDiffFocusEdgeBrush" Color="#FF0A64C8" />
+            <SolidColorBrush x:Key="GaugeFindMatchBrush" Color="#33E9B44C" />
+            <SolidColorBrush x:Key="GaugeFindCurrentBrush" Color="#66E9B44C" />
+            <SolidColorBrush x:Key="GaugeFindCurrentEdgeBrush" Color="#FF8A5700" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceBrush" Color="#1F6B6B6B" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceEdgeBrush" Color="#996B6B6B" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceMarkBrush" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="GaugeFindRulerThumbBrush" Color="#1C1B1B1B" />
+            <SolidColorBrush x:Key="GaugeFindRulerThumbEdgeBrush" Color="#521B1B1B" />
+            <SolidColorBrush x:Key="GaugeSynTextBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynKeywordBrush" Color="#FF0000FF" />
+            <SolidColorBrush x:Key="GaugeSynControlBrush" Color="#FF8F08C4" />
+            <SolidColorBrush x:Key="GaugeSynTypeBrush" Color="#FF1E697B" />
+            <SolidColorBrush x:Key="GaugeSynStructBrush" Color="#FF1E697B" />
+            <SolidColorBrush x:Key="GaugeSynInterfaceBrush" Color="#FF1E697B" />
+            <SolidColorBrush x:Key="GaugeSynEnumBrush" Color="#FF1E697B" />
+            <SolidColorBrush x:Key="GaugeSynTypeParamBrush" Color="#FF1E697B" />
+            <SolidColorBrush x:Key="GaugeSynMethodBrush" Color="#FF74531F" />
+            <SolidColorBrush x:Key="GaugeSynPropertyBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynFieldBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynConstantBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynEnumMemberBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynEventBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynLocalBrush" Color="#FF1F377F" />
+            <SolidColorBrush x:Key="GaugeSynParamBrush" Color="#FF1F377F" />
+            <SolidColorBrush x:Key="GaugeSynVariableBrush" Color="#FF1F377F" />
+            <SolidColorBrush x:Key="GaugeSynNamespaceBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynStringBrush" Color="#FFA31515" />
+            <SolidColorBrush x:Key="GaugeSynNumberBrush" Color="#FF066A47" />
+            <SolidColorBrush x:Key="GaugeSynCommentBrush" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="GaugeSynDocTagBrush" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="GaugeSynExcludedBrush" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="GaugeSynLabelBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynOperatorBrush" Color="#FF2F2F2F" />
+            <SolidColorBrush x:Key="GaugeSynPunctBrush" Color="#FF4D4D4D" />
             <SolidColorBrush x:Key="GaugeShadowBrush" Color="#26000000" />
             <SolidColorBrush x:Key="GaugeScrimBrush" Color="#40000000" />
 
@@ -409,10 +617,10 @@
             <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FF1B1B1B" />
             <Color x:Key="TextFillColorSecondary">#FF4D4D4D</Color>
             <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FF4D4D4D" />
-            <Color x:Key="TextFillColorTertiary">#FF6B6B6B</Color>
-            <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#FF6B6B6B" />
-            <Color x:Key="TextFillColorDisabled">#FF6B6B6B</Color>
-            <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#FF6B6B6B" />
+            <Color x:Key="TextFillColorTertiary">#FF666666</Color>
+            <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#FF666666" />
+            <Color x:Key="TextFillColorDisabled">#FF666666</Color>
+            <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#FF666666" />
             <Color x:Key="AccentTextFillColorPrimary">#FF0A64C8</Color>
             <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#FF0A64C8" />
             <Color x:Key="AccentTextFillColorSecondary">#FF0A64C8</Color>
@@ -429,12 +637,12 @@
             <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#FFDCDCDC" />
             <Color x:Key="ControlFillColorTertiary">#FFDCDCDC</Color>
             <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#FFDCDCDC" />
-            <Color x:Key="ControlFillColorDisabled">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#FFF3F3F3" />
+            <Color x:Key="ControlFillColorDisabled">#FFECECEE</Color>
+            <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#FFECECEE" />
             <Color x:Key="ControlFillColorInputActive">#FFFFFFFF</Color>
             <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="#FFFFFFFF" />
-            <Color x:Key="ControlAltFillColorSecondary">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="ControlAltFillColorSecondaryBrush" Color="#FFF3F3F3" />
+            <Color x:Key="ControlAltFillColorSecondary">#FFECECEE</Color>
+            <SolidColorBrush x:Key="ControlAltFillColorSecondaryBrush" Color="#FFECECEE" />
             <Color x:Key="ControlAltFillColorTertiary">#FFE8E8E8</Color>
             <SolidColorBrush x:Key="ControlAltFillColorTertiaryBrush" Color="#FFE8E8E8" />
             <Color x:Key="ControlAltFillColorQuarternary">#FFDCDCDC</Color>
@@ -445,24 +653,24 @@
             <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#FFE8E8E8" />
             <Color x:Key="SubtleFillColorTertiary">#FFDCDCDC</Color>
             <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#FFDCDCDC" />
-            <Color x:Key="ControlStrokeColorDefault">#FFC6C6C6</Color>
-            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FFC6C6C6" />
-            <Color x:Key="ControlStrokeColorSecondary">#FFC6C6C6</Color>
-            <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#FFC6C6C6" />
+            <Color x:Key="ControlStrokeColorDefault">#FFBDBDC2</Color>
+            <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#FFBDBDC2" />
+            <Color x:Key="ControlStrokeColorSecondary">#FFBDBDC2</Color>
+            <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#FFBDBDC2" />
             <Color x:Key="ControlStrongStrokeColorDefault">#FF858585</Color>
             <SolidColorBrush x:Key="ControlStrongStrokeColorDefaultBrush" Color="#FF858585" />
-            <Color x:Key="ControlStrongStrokeColorDisabled">#FFC6C6C6</Color>
-            <SolidColorBrush x:Key="ControlStrongStrokeColorDisabledBrush" Color="#FFC6C6C6" />
-            <Color x:Key="CardStrokeColorDefault">#FFE1E1E1</Color>
-            <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#FFE1E1E1" />
-            <Color x:Key="CardStrokeColorDefaultSolid">#FFE1E1E1</Color>
-            <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="#FFE1E1E1" />
-            <Color x:Key="SurfaceStrokeColorDefault">#FFC6C6C6</Color>
-            <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#FFC6C6C6" />
-            <Color x:Key="SurfaceStrokeColorFlyout">#FFC6C6C6</Color>
-            <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="#FFC6C6C6" />
-            <Color x:Key="DividerStrokeColorDefault">#FFE1E1E1</Color>
-            <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#FFE1E1E1" />
+            <Color x:Key="ControlStrongStrokeColorDisabled">#FFBDBDC2</Color>
+            <SolidColorBrush x:Key="ControlStrongStrokeColorDisabledBrush" Color="#FFBDBDC2" />
+            <Color x:Key="CardStrokeColorDefault">#FFD4D4D8</Color>
+            <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#FFD4D4D8" />
+            <Color x:Key="CardStrokeColorDefaultSolid">#FFD4D4D8</Color>
+            <SolidColorBrush x:Key="CardStrokeColorDefaultSolidBrush" Color="#FFD4D4D8" />
+            <Color x:Key="SurfaceStrokeColorDefault">#FFBDBDC2</Color>
+            <SolidColorBrush x:Key="SurfaceStrokeColorDefaultBrush" Color="#FFBDBDC2" />
+            <Color x:Key="SurfaceStrokeColorFlyout">#FFBDBDC2</Color>
+            <SolidColorBrush x:Key="SurfaceStrokeColorFlyoutBrush" Color="#FFBDBDC2" />
+            <Color x:Key="DividerStrokeColorDefault">#FFD4D4D8</Color>
+            <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#FFD4D4D8" />
             <Color x:Key="FocusStrokeColorOuter">#FF0A64C8</Color>
             <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="#FF0A64C8" />
             <Color x:Key="FocusStrokeColorInner">#FFFFFFFF</Color>
@@ -475,30 +683,30 @@
             <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#FF0A64C8" />
             <Color x:Key="AccentFillColorDisabled">#FFDCDCDC</Color>
             <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="#FFDCDCDC" />
-            <Color x:Key="CardBackgroundFillColorDefault">#FFFAFAFA</Color>
-            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FFFAFAFA" />
-            <Color x:Key="CardBackgroundFillColorSecondary">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#FFF3F3F3" />
-            <Color x:Key="LayerFillColorDefault">#FFFAFAFA</Color>
-            <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#FFFAFAFA" />
-            <Color x:Key="LayerFillColorAlt">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#FFF3F3F3" />
-            <Color x:Key="LayerOnMicaBaseAltFillColorDefault">#FFFAFAFA</Color>
-            <SolidColorBrush x:Key="LayerOnMicaBaseAltFillColorDefaultBrush" Color="#FFFAFAFA" />
+            <Color x:Key="CardBackgroundFillColorDefault">#FFF6F6F7</Color>
+            <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FFF6F6F7" />
+            <Color x:Key="CardBackgroundFillColorSecondary">#FFECECEE</Color>
+            <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#FFECECEE" />
+            <Color x:Key="LayerFillColorDefault">#FFF6F6F7</Color>
+            <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#FFF6F6F7" />
+            <Color x:Key="LayerFillColorAlt">#FFECECEE</Color>
+            <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#FFECECEE" />
+            <Color x:Key="LayerOnMicaBaseAltFillColorDefault">#FFF6F6F7</Color>
+            <SolidColorBrush x:Key="LayerOnMicaBaseAltFillColorDefaultBrush" Color="#FFF6F6F7" />
             <Color x:Key="SolidBackgroundFillColorBase">#FFFFFFFF</Color>
             <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#FFFFFFFF" />
-            <Color x:Key="SolidBackgroundFillColorBaseAlt">#FFFAFAFA</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#FFFAFAFA" />
-            <Color x:Key="SolidBackgroundFillColorSecondary">#FFFAFAFA</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#FFFAFAFA" />
-            <Color x:Key="SolidBackgroundFillColorTertiary">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#FFF3F3F3" />
+            <Color x:Key="SolidBackgroundFillColorBaseAlt">#FFF6F6F7</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorBaseAltBrush" Color="#FFF6F6F7" />
+            <Color x:Key="SolidBackgroundFillColorSecondary">#FFF6F6F7</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#FFF6F6F7" />
+            <Color x:Key="SolidBackgroundFillColorTertiary">#FFECECEE</Color>
+            <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#FFECECEE" />
             <Color x:Key="SolidBackgroundFillColorQuarternary">#FFE8E8E8</Color>
             <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#FFE8E8E8" />
-            <Color x:Key="AcrylicBackgroundFillColorDefault">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="#FFF3F3F3" />
-            <Color x:Key="AcrylicInAppFillColorDefault">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FFF3F3F3" />
+            <Color x:Key="AcrylicBackgroundFillColorDefault">#FFECECEE</Color>
+            <SolidColorBrush x:Key="AcrylicBackgroundFillColorDefaultBrush" Color="#FFECECEE" />
+            <Color x:Key="AcrylicInAppFillColorDefault">#FFECECEE</Color>
+            <SolidColorBrush x:Key="AcrylicInAppFillColorDefaultBrush" Color="#FFECECEE" />
             <Color x:Key="SmokeFillColorDefault">#40000000</Color>
             <SolidColorBrush x:Key="SmokeFillColorDefaultBrush" Color="#40000000" />
             <Color x:Key="SystemFillColorCritical">#FFB42318</Color>
@@ -519,55 +727,59 @@
             <SolidColorBrush x:Key="SystemFillColorSuccessBackgroundBrush" Color="#141D7A3A" />
             <Color x:Key="SystemFillColorAttentionBackground">#140A64C8</Color>
             <SolidColorBrush x:Key="SystemFillColorAttentionBackgroundBrush" Color="#140A64C8" />
-            <Color x:Key="SystemFillColorNeutralBackground">#FFF3F3F3</Color>
-            <SolidColorBrush x:Key="SystemFillColorNeutralBackgroundBrush" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#FFC6C6C6" />
-            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#FFC6C6C6" />
+            <Color x:Key="SystemFillColorNeutralBackground">#FFECECEE</Color>
+            <SolidColorBrush x:Key="SystemFillColorNeutralBackgroundBrush" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#FFBDBDC2" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#FFBDBDC2" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#FFDCDCDC" />
             <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#FFDCDCDC" />
             <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#FF2F2F2F" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#FF1B1B1B" />
-            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FFC6C6C6" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackground" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FFBDBDC2" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#FFDCDCDC" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#FFD6E6F8" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#FFD6E6F8" />
             <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#FF0A64C8" />
-            <SolidColorBrush x:Key="ToolTipBackground" Color="#FFF3F3F3" />
+            <SolidColorBrush x:Key="ToolTipBackground" Color="#FFECECEE" />
             <SolidColorBrush x:Key="ToolTipForeground" Color="#FF2F2F2F" />
-            <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#FFC6C6C6" />
-            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="ContentDialogBorderBrush" Color="#FFC6C6C6" />
-            <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#FFF3F3F3" />
+            <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#FFBDBDC2" />
+            <SolidColorBrush x:Key="ContentDialogBackground" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="ContentDialogBorderBrush" Color="#FFBDBDC2" />
+            <SolidColorBrush x:Key="ContentDialogTopOverlay" Color="#FFECECEE" />
             <SolidColorBrush x:Key="ContentDialogForeground" Color="#FF2F2F2F" />
             <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="#40000000" />
             <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#FF858585" />
-            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#FF666666" />
             <SolidColorBrush x:Key="ScrollBarThumbFillPressed" Color="#FF4D4D4D" />
             <SolidColorBrush x:Key="ScrollBarPanningThumbBackground" Color="#FF858585" />
             <SolidColorBrush x:Key="ApplicationPageBackgroundThemeBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="TextControlForeground" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#FF1B1B1B" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FF6B6B6B" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FF6B6B6B" />
-            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#FF666666" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#FF666666" />
+            <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#FF666666" />
             <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="TextControlBorderBrush" Color="#FF858585" />
-            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#FF666666" />
             <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#FFD6E6F8" />
             <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#FFFFFFFF" />
-            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBackground" Color="#FFFAFAFA" />
-            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBorderBrush" Color="#FFC6C6C6" />
-            <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#FFC6C6C6" />
+            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBackground" Color="#FFF6F6F7" />
+            <SolidColorBrush x:Key="AutoSuggestBoxSuggestionsListBorderBrush" Color="#FFBDBDC2" />
+            <SolidColorBrush x:Key="ControlElevationBorderBrush" Color="#FFBDBDC2" />
             <SolidColorBrush x:Key="AccentControlElevationBorderBrush" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="TextControlElevationBorderBrush" Color="#FF858585" />
             <SolidColorBrush x:Key="TextControlElevationBorderFocusedBrush" Color="#FF0A64C8" />
@@ -577,17 +789,17 @@
             <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="ComboBoxBackgroundUnfocused" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#FF858585" />
-            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#FF666666" />
             <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="ComboBoxForeground" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="#FF1B1B1B" />
-            <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#FF666666" />
             <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#FF2F2F2F" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUnchecked" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUnchecked" Color="#FF858585" />
-            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#FF6B6B6B" />
+            <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" Color="#FF666666" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#FF0A64C8" />
@@ -597,17 +809,17 @@
             <SolidColorBrush x:Key="CheckBoxForegroundChecked" Color="#FF2F2F2F" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#FFD6E6F8" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#FFD6E6F8" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FFF3F3F3" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#FFECECEE" />
             <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#FFD6E6F8" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPointerOverBrush" Color="#FF0A64C8" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorPressedBrush" Color="#FF0A64C8" />
-            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#FFF3F3F3" />
-            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#FFC6C6C6" />
+            <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#FFECECEE" />
+            <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#FFBDBDC2" />
             <SolidColorBrush x:Key="InfoBarErrorSeverityIconBackground" Color="#FFB42318" />
             <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#FF8A5700" />
             <SolidColorBrush x:Key="InfoBarSuccessSeverityIconBackground" Color="#FF1D7A3A" />
@@ -638,9 +850,12 @@
             <Color x:Key="GaugeAccent">{ThemeResource SystemColorHighlightColor}</Color>
             <Color x:Key="GaugeAccentDim">{ThemeResource SystemColorWindowColor}</Color>
             <Color x:Key="GaugeAccentInk">{ThemeResource SystemColorHighlightTextColor}</Color>
+            <Color x:Key="GaugeAccentHover">{ThemeResource SystemColorHighlightColor}</Color>
             <Color x:Key="GaugeSel">{ThemeResource SystemColorHighlightColor}</Color>
             <Color x:Key="GaugeCrit">{ThemeResource SystemColorWindowTextColor}</Color>
             <Color x:Key="GaugeCritDim">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeCritInk">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeCritHover">{ThemeResource SystemColorWindowTextColor}</Color>
             <Color x:Key="GaugeWarn">{ThemeResource SystemColorWindowTextColor}</Color>
             <Color x:Key="GaugeWarnDim">{ThemeResource SystemColorWindowColor}</Color>
             <Color x:Key="GaugeInfo">{ThemeResource SystemColorWindowTextColor}</Color>
@@ -664,6 +879,54 @@
             <Color x:Key="GaugeTm7">{ThemeResource SystemColorWindowColor}</Color>
             <Color x:Key="GaugeTm8">{ThemeResource SystemColorWindowColor}</Color>
             <Color x:Key="GaugeTm9">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffAdd">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffAddGutter">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffAddWord">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffAddSign">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeDiffDel">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffDelGutter">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffDelWord">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffDelSign">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeDiffChangeWord">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffChangeSign">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeDiffHunk">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffHunkFg">{ThemeResource SystemColorGrayTextColor}</Color>
+            <Color x:Key="GaugeDiffFocus">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeDiffFocusEdge">{ThemeResource SystemColorHighlightColor}</Color>
+            <Color x:Key="GaugeFindMatch">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeFindCurrent">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeFindCurrentEdge">{ThemeResource SystemColorHighlightColor}</Color>
+            <Color x:Key="GaugeFindOccurrence">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeFindOccurrenceEdge">{ThemeResource SystemColorHighlightColor}</Color>
+            <Color x:Key="GaugeFindOccurrenceMark">{ThemeResource SystemColorHighlightColor}</Color>
+            <Color x:Key="GaugeFindRulerThumb">{ThemeResource SystemColorWindowColor}</Color>
+            <Color x:Key="GaugeFindRulerThumbEdge">{ThemeResource SystemColorHighlightColor}</Color>
+            <Color x:Key="GaugeSynText">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynKeyword">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynControl">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynType">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynStruct">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynInterface">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynEnum">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynTypeParam">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynMethod">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynProperty">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynField">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynConstant">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynEnumMember">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynEvent">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynLocal">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynParam">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynVariable">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynNamespace">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynString">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynNumber">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynComment">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynDocTag">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynExcluded">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynLabel">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynOperator">{ThemeResource SystemColorWindowTextColor}</Color>
+            <Color x:Key="GaugeSynPunct">{ThemeResource SystemColorWindowTextColor}</Color>
             <Color x:Key="GaugeShadow">{ThemeResource SystemColorWindowColor}</Color>
             <Color x:Key="GaugeScrim">{ThemeResource SystemColorWindowColor}</Color>
             <SolidColorBrush x:Key="GaugeBg0Brush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -681,9 +944,12 @@
             <SolidColorBrush x:Key="GaugeAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="GaugeAccentDimBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="GaugeAccentInkBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="GaugeAccentHoverBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="GaugeSelBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="GaugeCritBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="GaugeCritDimBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeCritInkBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeCritHoverBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="GaugeWarnBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="GaugeWarnDimBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="GaugeInfoBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -707,20 +973,80 @@
             <SolidColorBrush x:Key="GaugeTm7Brush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="GaugeTm8Brush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="GaugeTm9Brush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffAddBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffAddGutterBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffAddWordBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffAddSignBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeDiffDelBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffDelGutterBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffDelWordBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffDelSignBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeDiffChangeWordBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffChangeSignBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeDiffHunkBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffHunkFgBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="GaugeDiffFocusBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeDiffFocusEdgeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="GaugeFindMatchBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeFindCurrentBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeFindCurrentEdgeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceEdgeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="GaugeFindOccurrenceMarkBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="GaugeFindRulerThumbBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GaugeFindRulerThumbEdgeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="GaugeSynTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynKeywordBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynControlBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynTypeBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynStructBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynInterfaceBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynEnumBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynTypeParamBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynMethodBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynPropertyBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynFieldBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynConstantBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynEnumMemberBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynEventBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynLocalBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynParamBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynVariableBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynNamespaceBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynStringBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynNumberBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynCommentBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynDocTagBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynExcludedBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynLabelBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynOperatorBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="GaugeSynPunctBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="GaugeShadowBrush" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="GaugeScrimBrush" Color="{ThemeResource SystemColorWindowColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <!--  Shared: type and radii  -->
+    <!--  Shared: type, radii and motion  -->
     <FontFamily x:Key="GaugeSans">Segoe UI Variable Text, Segoe UI Variable, Segoe UI</FontFamily>
     <FontFamily x:Key="GaugeMono">Cascadia Code, Cascadia Mono, Consolas</FontFamily>
-    <!--  Diffs show text the user will copy or run: ">=" must not be drawn as a ligature.  -->
-    <FontFamily x:Key="GaugeMonoNoLigatures">Cascadia Mono, Consolas</FontFamily>
-    <x:Double x:Key="GaugeFontSize">13</x:Double>
-    <x:Double x:Key="GaugeMonoFontSize">12</x:Double>
     <CornerRadius x:Key="GaugeR1">3</CornerRadius>
     <CornerRadius x:Key="GaugeR2">3</CornerRadius>
     <CornerRadius x:Key="GaugeR3">4</CornerRadius>
-    <CornerRadius x:Key="GaugeRDialog">6</CornerRadius>
+    <CornerRadius x:Key="GaugeR4">6</CornerRadius>
+
+    <!--
+        Motion (COMPONENTS.md "Motion"). Durations for an animation's Duration; the *Time
+        strings feed a key frame's KeyTime and the GaugeEase* strings its KeySpline, the same
+        way Fluent's own ControlNormalAnimationDuration and ControlFastOutSlowInKeySpline do.
+        Reduced motion is applied from code (GaugeMotion.Reduced), by overriding these keys.
+    -->
+    <Duration x:Key="GaugeMotionFast">0:0:0.12</Duration>
+    <Duration x:Key="GaugeMotionBase">0:0:0.18</Duration>
+    <Duration x:Key="GaugeMotionSlow">0:0:0.24</Duration>
+    <x:String x:Key="GaugeMotionFastTime">0:0:0.12</x:String>
+    <x:String x:Key="GaugeMotionBaseTime">0:0:0.18</x:String>
+    <x:String x:Key="GaugeMotionSlowTime">0:0:0.24</x:String>
+    <x:String x:Key="GaugeEaseStandard">0.2,0,0,1</x:String>
+    <x:String x:Key="GaugeEaseEnter">0,0,0,1</x:String>
+    <x:String x:Key="GaugeEaseExit">0.3,0,1,1</x:String>
 </ResourceDictionary>
