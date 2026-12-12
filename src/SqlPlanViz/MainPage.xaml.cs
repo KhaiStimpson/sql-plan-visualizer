@@ -41,6 +41,7 @@ public sealed partial class MainPage : Page
         SetUpSettingsViews();
         SetUpShell();
         SetUpEntityLinks();
+        SetUpKeyboard();
 
         // Code-built text (the narrative) and data-bound row brushes take literal Gauge
         // colours, so they are re-evaluated when the theme changes.

@@ -1980,6 +1980,12 @@ public sealed partial class PlanCanvas : UserControl
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e)
     {
+        // Alt+arrows are the page's selection history, not canvas navigation.
+        if (Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+        {
+            return;
+        }
+
         switch (e.Key)
         {
             case VirtualKey.Add:
@@ -2007,12 +2013,6 @@ public sealed partial class PlanCanvas : UserControl
                 break;
             case VirtualKey.Down:
                 MoveSelection(horizontalOffset: 0, verticalOffset: 1);
-                break;
-            case VirtualKey.N:
-                MoveFinding(1);
-                break;
-            case VirtualKey.P:
-                MoveFinding(-1);
                 break;
             case VirtualKey.F:
                 FitToView();
@@ -2057,7 +2057,8 @@ public sealed partial class PlanCanvas : UserControl
         BringIntoView(target);
     }
 
-    private void MoveFinding(int direction)
+    /// <summary>J / K on the canvas: the next or previous operator in finding order.</summary>
+    public void StepFinding(int direction)
     {
         if (Statement?.Findings.SelectMany(f => f.Nodes).Distinct().ToList() is not { Count: > 0 } nodes)
         {

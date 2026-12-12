@@ -32,6 +32,33 @@ namespace PlanLensCapture
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hwnd, bool altTab);
         [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hwnd);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint code, uint mapType);
+        public delegate bool EnumProc(IntPtr hwnd, IntPtr lParam);
+        [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc proc, IntPtr lParam);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int max);
+
+        /// <summary>The XAML island's input window, which receives keyboard messages.</summary>
+        public static IntPtr InputSite(IntPtr top)
+        {
+            IntPtr found = IntPtr.Zero;
+            EnumChildWindows(top, (h, _) =>
+            {
+                var name = new System.Text.StringBuilder(256);
+                GetClassName(h, name, 256);
+                if (name.ToString() == "InputSiteWindowClass") { found = h; return false; }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        /// <summary>Posts a key press to one window only; it never reaches another app.</summary>
+        public static void PostKey(IntPtr hwnd, byte vk)
+        {
+            uint scan = MapVirtualKey(vk, 0);
+            PostMessage(hwnd, 0x0100, (IntPtr)vk, (IntPtr)(1 | (scan << 16)));
+            PostMessage(hwnd, 0x0101, (IntPtr)vk, (IntPtr)(1 | (scan << 16) | (1u << 30) | (1u << 31)));
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT { public int Left, Top, Right, Bottom; }
@@ -153,6 +180,21 @@ function Send-Keys($p, [string] $Keys, [int] $SettleMs = 500) {
     Start-Sleep -Milliseconds $SettleMs
 }
 
+# Posts unmodified keys to PlanLens's own input window (no foreground needed, no other app is
+# touched). Modifier combinations need Send-Keys and the foreground.
+function Send-PostedKeys($p, [string] $Keys, [int] $SettleMs = 500) {
+    $site = [PlanLensCapture.Native]::InputSite($p.Hwnd)
+    if ($site -eq [IntPtr]::Zero) { throw "No input window found" }
+    $named = @{ Esc = 0x1B; Enter = 0x0D; Down = 0x28; Up = 0x26; Left = 0x25; Right = 0x27; Tab = 0x09; F6 = 0x75 }
+    foreach ($token in $Keys -split ' ') {
+        if (-not $token) { continue }
+        $vk = if ($named.ContainsKey($token)) { $named[$token] } else { [byte][char]$token.ToUpperInvariant() }
+        [PlanLensCapture.Native]::PostKey($site, [byte]$vk)
+        Start-Sleep -Milliseconds 150
+    }
+    Start-Sleep -Milliseconds $SettleMs
+}
+
 function Send-Text($p, [string] $Text, [int] $SettleMs = 500) {
     Enter-Window $p
     Add-Type -AssemblyName System.Windows.Forms
@@ -234,4 +276,4 @@ function Stop-PlanLens($p) {
     $p.Process.WaitForExit(5000) | Out-Null
 }
 
-Export-ModuleMember -Function Start-PlanLens, Set-WindowSize, Enter-Window, Send-Keys, Send-Text, Invoke-Click, Move-Pointer, Save-Window, Stop-PlanLens, Find-Element, Invoke-Element, Set-ElementValue
+Export-ModuleMember -Function Start-PlanLens, Set-WindowSize, Enter-Window, Send-Keys, Send-Text, Invoke-Click, Move-Pointer, Save-Window, Stop-PlanLens, Find-Element, Invoke-Element, Set-ElementValue, Send-PostedKeys

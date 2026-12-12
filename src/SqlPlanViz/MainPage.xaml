@@ -815,6 +815,9 @@
                 <controls:PlanCanvas
                     x:Name="Canvas"
                     Grid.Row="1"
+                    AutomationProperties.AutomationId="PlanCanvas"
+                    AutomationProperties.HelpText="J and K step through findings; arrows move between operators; plus and minus zoom; 0 or F fits the plan; slash searches."
+                    AutomationProperties.Name="Plan canvas"
                     FilterText="{x:Bind ViewModel.FilterText, Mode=OneWay}"
                     ExplanationVerbosity="{x:Bind ViewModel.ExplanationVerbosity, Mode=OneWay}"
                     LayoutChanged="OnCanvasLayoutChanged"
@@ -990,7 +993,10 @@
                                 Foreground="{ThemeResource GaugeFg2Brush}"
                                 Text="{x:Bind ViewModel.QueryStoreMessage, Mode=OneWay}"
                                 TextWrapping="Wrap" />
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.QueryStorePlans, Mode=OneWay}">
+                            <ItemsControl
+                                x:Name="QueryStoreList"
+                                IsTabStop="False"
+                                ItemsSource="{x:Bind ViewModel.QueryStorePlans, Mode=OneWay}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="capture:QueryStorePlanEntry">
                                         <Button
