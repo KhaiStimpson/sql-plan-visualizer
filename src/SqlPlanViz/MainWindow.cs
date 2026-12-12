@@ -12,7 +12,8 @@ public sealed class MainWindow : Window
 {
     public MainWindow()
     {
-        Title = "SQL Plan Visualizer";
+        Title = AppInfo.ProductName;
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "PlanLens.ico"));
 
         // No backdrop material: Gauge paints the root bg-0 and the title bar bg-2 itself
         // (docs/design/gauge/PLATFORMS.md, "Native window chrome").
@@ -41,7 +42,16 @@ public sealed class MainWindow : Window
         // Keep the palette button in the title bar clickable as the window and the bar resize.
         page.TitleBarLayoutChanged += (_, _) => page.UpdateTitleBarPassthrough(AppWindow);
 
-        // "Open with" / command line: SqlPlanViz.exe some-plan.sqlplan
+        // Taskbar and Alt+Tab: "<file> — Sagaro PlanLens", or "Sagaro PlanLens" with no plan.
+        page.ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ViewModels.MainViewModel.SourceLabel) or nameof(ViewModels.MainViewModel.HasPlan))
+            {
+                Title = AppInfo.WindowTitle(page.ViewModel.HasPlan ? page.ViewModel.SourceLabel : null);
+            }
+        };
+
+        // "Open with" / command line: PlanLens.exe some-plan.sqlplan
         if (args.Length > 1 && File.Exists(args[1]))
         {
             page.Loaded += async (_, _) => await page.OpenPathAsync(Path.GetFullPath(args[1]));

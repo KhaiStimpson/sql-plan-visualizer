@@ -1,14 +1,16 @@
-# SQL Plan Visualizer
+# Sagaro PlanLens
 
 [![Proudly Vibe Coded - Molten Ember](https://vibecoded.fyi/badges/flat/main/proudly-vibe-coded-molten-ember.svg)](https://vibecoded.fyi/)
 
-SQL Plan Visualizer is a native Windows application for understanding SQL Server execution plans. It turns Showplan XML into an interactive tree, ranks the most important performance findings, and explains what the plan is doing in practical terms.
+Ranked findings from SQL Server execution plans, explained in practical terms, with the fix written out.
 
-![SQL Plan Visualizer showing a query plan and ranked diagnostic findings](docs/app-overview.png)
+Sagaro PlanLens is a native Windows application for understanding SQL Server execution plans. It turns Showplan XML into an interactive tree, ranks the most important performance findings, and explains what the plan is doing in practical terms. It is one of the [Sagaro](https://sagaro.stimpson.dev/planlens) tools.
+
+![Sagaro PlanLens showing a query plan and ranked diagnostic findings](docs/app-overview.png)
 
 ## Understand the plan, not just the diagram
 
-Execution plans contain a lot of useful evidence, but finding the part that deserves attention can be slow. SQL Plan Visualizer brings the plan shape, runtime measurements, warnings, and tuning guidance into one workspace.
+Execution plans contain a lot of useful evidence, but finding the part that deserves attention can be slow. PlanLens brings the plan shape, runtime measurements, warnings, and tuning guidance into one workspace.
 
 - Explore an interactive, cost-weighted operator tree.
 - Rank operators by subtree cost, operator cost, actual rows, elapsed time, self time, efficiency, or estimate skew.
@@ -115,7 +117,9 @@ Publish a self-contained Windows build:
 dotnet publish src/SqlPlanViz -c Release -o dist
 ```
 
-Run `dist/SqlPlanViz.exe` on the target machine. The publish folder includes the Windows App SDK runtime, so an installer is not required.
+Run `dist/PlanLens.exe` on the target machine. The publish folder includes the Windows App SDK runtime, so an installer is not required.
+
+The executable is `PlanLens.exe`. The project, solution and code namespace keep their older `SqlPlanViz` name: you never see it, and renaming it would be churn with no benefit.
 
 ## Gauge check
 
@@ -139,6 +143,6 @@ to `GAUGE_COMMIT`, regenerate, run the check, and fix whatever it reports.
 
 ## Technology
 
-SQL Plan Visualizer is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
+PlanLens is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
 
 For implementation and design details, see the [technical design document](docs/tdd.md).

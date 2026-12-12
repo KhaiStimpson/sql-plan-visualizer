@@ -110,20 +110,20 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="138" />
             </Grid.ColumnDefinitions>
-            <FontIcon
+            <Image
                 Grid.Column="0"
+                Width="16"
+                Height="16"
                 VerticalAlignment="Center"
-                FontFamily="Segoe Fluent Icons"
-                FontSize="15"
-                Foreground="{ThemeResource GaugeAccentBrush}"
-                Glyph="&#xE9D9;" />
+                AutomationProperties.AccessibilityView="Raw"
+                Source="ms-appx:///Assets/planlens-small-32.png" />
             <TextBlock
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                FontSize="12.5"
+                FontSize="13"
                 FontWeight="SemiBold"
-                Foreground="{ThemeResource GaugeFg0Brush}"
-                Text="SQL Plan Visualizer" />
+                Foreground="{ThemeResource GaugeFg1Brush}"
+                Text="PlanLens" />
             <TextBlock
                 Grid.Column="2"
                 VerticalAlignment="Center"

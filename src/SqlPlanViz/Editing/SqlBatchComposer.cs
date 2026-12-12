@@ -92,7 +92,7 @@ public static class SqlBatchComposer
         }
 
         var prelude = new StringBuilder();
-        prelude.AppendLine("/* Parameters supplied by SQL Plan Visualizer. */");
+        prelude.AppendLine("/* Parameters supplied by Sagaro PlanLens. */");
 
         foreach (var binding in bindings)
         {

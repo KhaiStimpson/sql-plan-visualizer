@@ -10,7 +10,7 @@
     <!--
         Every Gauge style in one place, to judge in both themes before screens depend on them
         (docs/gauge-design-system-plan.md Phase 2). Not linked from the app's navigation:
-        launch SqlPlanViz.exe with the gallery switch (see MainWindow).
+        launch PlanLens.exe with the gallery switch (see MainWindow).
     -->
     <Grid>
         <Grid.RowDefinitions>
