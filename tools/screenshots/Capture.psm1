@@ -30,6 +30,22 @@ namespace PlanLensCapture
         [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
         [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT point);
+        [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINT { public int X, Y; }
+
+        /// <summary>A left edge for a window of this width that keeps it clear of the mouse
+        /// pointer, so no control is captured in its hover state.</summary>
+        public static int ClearOfPointer(int width)
+        {
+            POINT p;
+            GetCursorPos(out p);
+            int screen = GetSystemMetrics(0);
+            if (p.X > width + 60) return 40;
+            int right = screen - width - 20;
+            return p.X < right ? Math.Max(right, p.X + 20) : 40;
+        }
         [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hwnd, bool altTab);
         [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hwnd);
         [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam);
@@ -136,14 +152,15 @@ function Start-PlanLens {
     }
     $hwnd = $proc.MainWindowHandle
     [PlanLensCapture.Native]::ShowWindow($hwnd, 9) | Out-Null
-    [PlanLensCapture.Native]::SetWindowPos($hwnd, [IntPtr]::Zero, 40, 40, $Width, $Height, 0x0040) | Out-Null
-    [PlanLensCapture.Native]::SetForegroundWindow($hwnd) | Out-Null
+    $x = [PlanLensCapture.Native]::ClearOfPointer($Width)
+    [PlanLensCapture.Native]::SetWindowPos($hwnd, [IntPtr]::Zero, $x, 40, $Width, $Height, 0x0040) | Out-Null
     Start-Sleep -Milliseconds $SettleMs
     [pscustomobject]@{ Process = $proc; Hwnd = $hwnd }
 }
 
 function Set-WindowSize($p, [int] $Width, [int] $Height, [int] $SettleMs = 800) {
-    [PlanLensCapture.Native]::SetWindowPos($p.Hwnd, [IntPtr]::Zero, 40, 40, $Width, $Height, 0x0040) | Out-Null
+    $x = [PlanLensCapture.Native]::ClearOfPointer($Width)
+    [PlanLensCapture.Native]::SetWindowPos($p.Hwnd, [IntPtr]::Zero, $x, 40, $Width, $Height, 0x0040) | Out-Null
     Start-Sleep -Milliseconds $SettleMs
 }
 
@@ -265,10 +282,22 @@ function Invoke-Element($p, [string] $AutomationId, [string] $Name, [int] $Settl
 }
 
 function Set-ElementValue($p, [string] $AutomationId, [string] $Name, [string] $Value, [int] $SettleMs = 500) {
-    $e = Find-Element $p -AutomationId $AutomationId -Name $Name
-    $pattern = $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    $pattern.SetValue($Value)
-    Start-Sleep -Milliseconds $SettleMs
+    $A = [System.Windows.Automation.AutomationElement]
+    $root = $A::FromHandle($p.Hwnd)
+    $cond = if ($AutomationId) { [System.Windows.Automation.PropertyCondition]::new($A::AutomationIdProperty, $AutomationId) }
+            else { [System.Windows.Automation.PropertyCondition]::new($A::NameProperty, $Name) }
+    # The first match that takes a value: a named group (an AutoSuggestBox) hands over to its edit.
+    foreach ($e in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+        foreach ($candidate in @($e) + @($e.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition))) {
+            $pattern = $null
+            if ($candidate.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern) -and -not $pattern.Current.IsReadOnly) {
+                $pattern.SetValue($Value)
+                Start-Sleep -Milliseconds $SettleMs
+                return
+            }
+        }
+    }
+    throw "No editable element '$AutomationId$Name'"
 }
 
 function Stop-PlanLens($p) {
