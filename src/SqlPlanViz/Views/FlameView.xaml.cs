@@ -170,7 +170,7 @@ public sealed partial class FlameView : UserControl
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Foreground = new SolidColorBrush(isSelected ? _palette.SelFg : _palette.Tokens.TmFg),
                 FontWeight = isSelected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
-                FontSize = 11.5,
+                FontSize = 12,
             };
             border.Child = text;
 

@@ -257,7 +257,7 @@ public sealed partial class SqlEditorControl : UserControl
         _annotationFormat = new CanvasTextFormat
         {
             FontFamily = Themes.GaugeFonts.SansSingle,
-            FontSize = (float)(FontSize - 0.5),
+            FontSize = (float)FontSize,
             WordWrapping = CanvasWordWrapping.NoWrap,
             LineSpacingMode = CanvasLineSpacingMode.Uniform,
             LineSpacing = lineSpacing,

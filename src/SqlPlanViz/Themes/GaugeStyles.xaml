@@ -483,7 +483,7 @@
         <Setter Property="MinHeight" Value="20" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg1Brush}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FocusVisualPrimaryBrush" Value="{ThemeResource GaugeAccentBrush}" />
@@ -966,10 +966,10 @@
         <Setter Property="BorderBrush" Value="{ThemeResource GaugeCritBrush}" />
     </Style>
     <Style x:Key="GaugeCalloutText" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg1Brush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
-        <Setter Property="LineHeight" Value="18" />
+        <Setter Property="LineHeight" Value="19" />
     </Style>
 
     <!--  Group label inside a pane ("Why it matters"): 12px 600 fg-2.  -->
@@ -1062,9 +1062,9 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
 
-    <!--  Rail group label ("View", "Session plans"): 11.5px fg-2 600.  -->
+    <!--  Rail group label ("View", "Session plans"): 12px fg-2 600 (secondary text).  -->
     <Style x:Key="GaugeNavGroupLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
         <Setter Property="Margin" Value="9,10,9,4" />
@@ -1582,7 +1582,7 @@
 
     <!--  Dialog title and subtitle (set as the ContentDialog's Title).  -->
     <Style x:Key="GaugeDialogSubtitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
         <Setter Property="TextWrapping" Value="Wrap" />

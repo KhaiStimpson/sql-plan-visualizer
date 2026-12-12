@@ -45,7 +45,7 @@
                     <TextBlock
                         x:Name="HeaderText"
                         VerticalAlignment="Center"
-                        FontSize="12.5"
+                        FontSize="13"
                         FontWeight="SemiBold"
                         Foreground="{ThemeResource GaugeFg0Brush}"
                         Text="Parameters" />
@@ -70,7 +70,7 @@
                 Grid.Column="2"
                 Click="OnResetAll"
                 Content="Reset to plan values"
-                FontSize="12.5"
+               
                 Style="{StaticResource GaugeGhostButton}" />
         </Grid>
 
@@ -187,7 +187,7 @@
                                     Grid.Column="1"
                                     Grid.ColumnSpan="2"
                                     Margin="2,2,0,0"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{ThemeResource GaugeCritBrush}"
                                     Text="{x:Bind ValidationMessage, Mode=OneWay}"
                                     TextWrapping="Wrap"
@@ -282,7 +282,7 @@
                                     Grid.Column="1"
                                     Grid.ColumnSpan="2"
                                     Margin="2,2,0,0"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{ThemeResource GaugeCritBrush}"
                                     Text="{x:Bind ValidationMessage, Mode=OneWay}"
                                     TextWrapping="Wrap"
@@ -378,7 +378,7 @@
                                     Grid.Column="1"
                                     Grid.ColumnSpan="2"
                                     Margin="2,2,0,0"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{ThemeResource GaugeCritBrush}"
                                     Text="{x:Bind ValidationMessage, Mode=OneWay}"
                                     TextWrapping="Wrap"
@@ -480,7 +480,7 @@
                                     Grid.Column="1"
                                     Grid.ColumnSpan="2"
                                     Margin="2,2,0,0"
-                                    FontSize="11"
+                                    FontSize="12"
                                     Foreground="{ThemeResource GaugeCritBrush}"
                                     Text="{x:Bind ValidationMessage, Mode=OneWay}"
                                     TextWrapping="Wrap"

@@ -33,7 +33,7 @@
             BorderThickness="0,0,0,1">
             <TextBlock
                 VerticalAlignment="Center"
-                FontSize="12.5"
+                FontSize="14"
                 FontWeight="SemiBold"
                 Foreground="{ThemeResource GaugeFg0Brush}"
                 Text="Gauge style gallery" />

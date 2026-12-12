@@ -602,20 +602,20 @@ public sealed partial class PlanCanvas : UserControl
         // Operator name: 13px 600 fg-0.
         _titleFormat = Format(Themes.GaugeFonts.SansSingle, 13f, semibold: true);
 
-        // Object line: 11.5px mono in the code role.
-        _subtitleFormat = Format(Themes.GaugeFonts.MonoSingle, 11.5f);
+        // Object line: 12px mono in the code role.
+        _subtitleFormat = Format(Themes.GaugeFonts.MonoSingle, 12f);
 
-        // Headline and facts: 11.5px sans.
-        _metaFormat = Format(Themes.GaugeFonts.SansSingle, 11.5f);
+        // Headline and facts: 12px sans (secondary text).
+        _metaFormat = Format(Themes.GaugeFonts.SansSingle, 12f);
 
-        // Severity word, top-right: 11.5px 600.
-        _badgeFormat = Format(Themes.GaugeFonts.SansSingle, 11.5f, semibold: true, CanvasHorizontalAlignment.Right);
+        // Severity word, top-right: 12.5px 600, the severity-label size.
+        _badgeFormat = Format(Themes.GaugeFonts.SansSingle, 12.5f, semibold: true, CanvasHorizontalAlignment.Right);
 
         // Collapse handle glyph and edge row labels.
         _expanderFormat = Format(Themes.GaugeFonts.SansSingle, 12f, align: CanvasHorizontalAlignment.Center);
         _expanderFormat.VerticalAlignment = CanvasVerticalAlignment.Center;
-        _edgeLabelFormat = Format(Themes.GaugeFonts.MonoSingle, 11f);
-        _legendFormat = Format(Themes.GaugeFonts.SansSingle, 11.5f);
+        _edgeLabelFormat = Format(Themes.GaugeFonts.MonoSingle, 12f);
+        _legendFormat = Format(Themes.GaugeFonts.SansSingle, 12f);
         _legendFormat.VerticalAlignment = CanvasVerticalAlignment.Center;
     }
 

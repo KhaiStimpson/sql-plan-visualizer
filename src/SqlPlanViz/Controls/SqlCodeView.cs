@@ -231,7 +231,7 @@ public sealed class SqlCodeView : UserControl
 
     private void AddNotice(string message) => _lines.Children.Add(new TextBlock
     {
-        FontSize = 11,
+        FontSize = 12,
         FontStyle = Windows.UI.Text.FontStyle.Italic,
         Foreground = _lineNumberBrush,
         Margin = new Thickness(GutterWidth + 3, 6, 0, 0),

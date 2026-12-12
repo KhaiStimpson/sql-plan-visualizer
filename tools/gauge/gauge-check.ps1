@@ -175,8 +175,12 @@ Write-Host '7. Font sizes (warning only)'
 $sizes = '11', '11.5', '12', '12.5', '13', '14', '15', '20'
 foreach ($f in $appFiles | Where-Object Extension -eq '.xaml') {
     $n = 0
+    $element = ''
     foreach ($line in [System.IO.File]::ReadAllLines($f.FullName)) {
         $n++
+        if ($line -match '^\s*<([A-Za-z:]+)') { $element = $Matches[1] }
+        # Icon glyphs are sized as icons, not text.
+        if ($element -eq 'FontIcon') { continue }
         foreach ($m in [regex]::Matches($line, '(?:FontSize="|Property="FontSize"\s+Value=")([\d.]+)"')) {
             $size = $m.Groups[1].Value
             if ($sizes -notcontains $size) { $warnings.Add("Font size $size at $(Rel $f.FullName):$n") }

@@ -25,7 +25,7 @@ public sealed partial class SqlEditorControl
 
     private readonly TextBlock _findStatus = new()
     {
-        FontSize = 11,
+        FontSize = 11.5,
         MinWidth = 46,
         VerticalAlignment = VerticalAlignment.Center,
     };
