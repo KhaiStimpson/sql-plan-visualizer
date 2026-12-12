@@ -39,6 +39,7 @@ public sealed partial class MainPage : Page
         SetViewMode(ViewMode.Tree);
         UpdateMetricAvailability();
         SetUpSettingsViews();
+        SetUpShell();
 
         // Code-built text (the narrative) and data-bound row brushes take literal Gauge
         // colours, so they are re-evaluated when the theme changes.
@@ -60,6 +61,7 @@ public sealed partial class MainPage : Page
         // The palette button's passthrough rect follows the button whenever it moves or resizes.
         PaletteButton.SizeChanged += (_, _) => TitleBarLayoutChanged?.Invoke(this, EventArgs.Empty);
         AppTitleBar.SizeChanged += (_, _) => TitleBarLayoutChanged?.Invoke(this, EventArgs.Empty);
+        Palette.OpenChanged += (_, _) => TitleBarLayoutChanged?.Invoke(this, EventArgs.Empty);
 
         // Start on the canvas rather than letting the first title-bar control take focus.
         Loaded += (_, _) => Canvas.Focus(FocusState.Pointer);
@@ -990,7 +992,7 @@ public sealed partial class MainPage : Page
         SettingsPane.Visibility = mode == ViewMode.Settings ? Visibility.Visible : Visibility.Collapsed;
         AboutPane.Visibility = mode == ViewMode.About ? Visibility.Visible : Visibility.Collapsed;
         LeftContent.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
-        InspectorPane.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
+        ApplyInspectorLayout();
         if (mode == ViewMode.Settings)
         {
             SettingsPane.Refresh(ConnectionProfiles.ToList());
@@ -1616,9 +1618,13 @@ public sealed partial class MainPage : Page
             return;
         }
 
+        // With the palette open its scrim covers the title bar too, so the whole bar (bar the
+        // caption buttons) passes clicks through to it instead of starting a window drag.
         var scale = XamlRoot.RasterizationScale;
-        var transform = PaletteButton.TransformToVisual(null);
-        var bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, PaletteButton.ActualWidth, PaletteButton.ActualHeight));
+        var target = Palette.IsOpen ? (FrameworkElement)AppTitleBar : PaletteButton;
+        var width = Palette.IsOpen ? Math.Max(0, AppTitleBar.ActualWidth - CaptionReserve) : PaletteButton.ActualWidth;
+        var transform = target.TransformToVisual(null);
+        var bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, width, target.ActualHeight));
         var rect = new Windows.Graphics.RectInt32(
             (int)Math.Round(bounds.X * scale),
             (int)Math.Round(bounds.Y * scale),
@@ -1629,9 +1635,8 @@ public sealed partial class MainPage : Page
             .SetRegionRects(Microsoft.UI.Input.NonClientRegionKind.Passthrough, [rect]);
     }
 
-    /// <summary>The inspector is minmax(340px, 29%) of the content width, as in the mock-up.</summary>
-    private void OnContentSizeChanged(object sender, SizeChangedEventArgs e) =>
-        InspectorColumn.Width = new GridLength(Math.Max(340, Math.Round(e.NewSize.Width * 0.29)));
+    /// <summary>The caption buttons' width at the right of the title bar (3 × 46px).</summary>
+    private const double CaptionReserve = 138;
 
     #region Drag and drop
 

@@ -33,6 +33,9 @@ public sealed partial class CommandPalette : UserControl
 
     public bool IsOpen => Visibility == Visibility.Visible;
 
+    /// <summary>Raised after the palette opens or closes.</summary>
+    public event EventHandler? OpenChanged;
+
     /// <summary>Opens over the page with <paramref name="commands"/>, remembering what had focus.</summary>
     public void Open(IReadOnlyList<PaletteCommand> commands)
     {
@@ -42,6 +45,7 @@ public sealed partial class CommandPalette : UserControl
         Input.Text = string.Empty;
         Filter();
         Input.Focus(FocusState.Keyboard);
+        OpenChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>Closes, returning focus to the opener unless a command moved it on purpose.</summary>
@@ -58,6 +62,7 @@ public sealed partial class CommandPalette : UserControl
         }
 
         _opener = null;
+        OpenChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnScrimTapped(object sender, TappedRoutedEventArgs e) => Close();

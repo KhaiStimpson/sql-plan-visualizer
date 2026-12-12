@@ -91,9 +91,9 @@
         </Grid.RowDefinitions>
 
         <!--
-            Title bar (PLATFORMS.md): 32px, bg-2, line bottom border. The app glyph is the one
-            accent mark; the file name is fg-2. The palette button sits just left of the
-            caption buttons (138px), in a passthrough region so it stays clickable.
+            Title bar (Std §3): 32px, bg-2, line bottom border. The PlanLens icon and name, the
+            file name in fg-2, then the ghost "Search… Ctrl K" button left of centre, in a
+            passthrough region so it stays clickable. The caption buttons take 138px.
         -->
         <Grid
             x:Name="AppTitleBar"
@@ -106,8 +106,9 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="138" />
             </Grid.ColumnDefinitions>
             <Image
@@ -126,6 +127,7 @@
                 Text="PlanLens" />
             <TextBlock
                 Grid.Column="2"
+                MaxWidth="320"
                 VerticalAlignment="Center"
                 FontSize="12"
                 Foreground="{ThemeResource GaugeFg2Brush}"
@@ -135,15 +137,15 @@
             <Button
                 x:Name="PaletteButton"
                 Grid.Column="3"
-                MinHeight="22"
-                Padding="8,1"
-                AutomationProperties.Name="Find a command or operator"
+                Margin="14,0,0,0"
+                VerticalAlignment="Center"
+                AutomationProperties.AutomationId="TitleBarSearch"
+                AutomationProperties.Name="Search commands, views and operators"
                 Click="OnOpenPalette"
-                FontSize="12"
                 Style="{StaticResource GaugeGhostButton}"
                 ToolTipService.ToolTip="Command palette (Ctrl+K)">
                 <StackPanel Orientation="Horizontal" Spacing="8">
-                    <TextBlock VerticalAlignment="Center" Text="Find a command or operator" />
+                    <TextBlock VerticalAlignment="Center" Text="Search…" />
                     <Border Style="{StaticResource GaugeKbd}">
                         <TextBlock Style="{StaticResource GaugeKbdText}" Text="Ctrl K" />
                     </Border>
@@ -392,17 +394,18 @@
         </Border>
 
         <!--
-            Content: view rail (184px) / centre / inspector (minmax(340px, 29%), sized in
-            OnContentSizeChanged), matching docs/design/gauge-mockup.html.
+            Content (Std §3): view rail (172px) / centre / inspector (360px default, resizable
+            with the splitter and saved as InspectorWidth). Below 1200px the inspector becomes
+            an overlay sheet on the right.
         -->
         <Grid
             x:Name="ContentGrid"
             Grid.Row="2"
             SizeChanged="OnContentSizeChanged">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="184" />
+                <ColumnDefinition Width="172" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition x:Name="InspectorColumn" Width="400" />
+                <ColumnDefinition x:Name="InspectorColumn" Width="360" />
             </Grid.ColumnDefinitions>
 
             <!--  View rail  -->
@@ -430,7 +433,7 @@
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Fix"
-                        ToolTipService.ToolTip="What to change in your SQL, as a diff you can apply">
+                        ToolTipService.ToolTip="Fix (G, F): what to change in your SQL, as a diff you can apply">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -448,6 +451,7 @@
                                 Text="Fix"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
+                                x:Name="RailFixCount"
                                 Grid.Column="2"
                                 Style="{StaticResource GaugeCount}"
                                 Text="{x:Bind ViewModel.Fix.ChangeCountText, Mode=OneWay}" />
@@ -460,7 +464,7 @@
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Tree"
-                        ToolTipService.ToolTip="The plan as a tree of operators (or a flame view)">
+                        ToolTipService.ToolTip="Plan tree (G, P): the plan as a tree of operators, or a flame view">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -481,12 +485,12 @@
                     </RadioButton>
                     <RadioButton
                         x:Name="RailRanked"
-                        AutomationProperties.Name="Ranked by self time"
+                        AutomationProperties.Name="Ranked"
                         Checked="OnRailItemChecked"
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Ranked"
-                        ToolTipService.ToolTip="Every operator, most expensive first">
+                        ToolTipService.ToolTip="Ranked by self time (G, R): every operator, most expensive first">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -501,9 +505,10 @@
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="Ranked by self time"
+                                Text="Ranked"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
+                                x:Name="RailRankedCount"
                                 Grid.Column="2"
                                 Style="{StaticResource GaugeCount}"
                                 Text="{x:Bind ViewModel.RankedOperatorCountText, Mode=OneWay}" />
@@ -511,12 +516,12 @@
                     </RadioButton>
                     <RadioButton
                         x:Name="RailHistory"
-                        AutomationProperties.Name="Query Store history"
+                        AutomationProperties.Name="Query Store"
                         Checked="OnRailItemChecked"
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="History"
-                        ToolTipService.ToolTip="Plans Query Store kept for this query on the connected database">
+                        ToolTipService.ToolTip="Query Store history (G, Q): plans Query Store kept for this query">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -531,18 +536,18 @@
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="Query Store history"
+                                Text="Query Store"
                                 TextTrimming="CharacterEllipsis" />
                         </Grid>
                     </RadioButton>
                     <RadioButton
                         x:Name="RailLibrary"
-                        AutomationProperties.Name="Anti-pattern library"
+                        AutomationProperties.Name="Anti-patterns"
                         Checked="OnRailItemChecked"
                         GroupName="ViewRail"
                         Style="{StaticResource GaugeNavItem}"
                         Tag="Library"
-                        ToolTipService.ToolTip="Named plan anti-patterns and how to spot them">
+                        ToolTipService.ToolTip="Anti-pattern library (G, A): named plan anti-patterns and how to spot them">
                         <Grid ColumnSpacing="9">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -557,7 +562,7 @@
                             <TextBlock
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="Anti-pattern library"
+                                Text="Anti-patterns"
                                 TextTrimming="CharacterEllipsis" />
                         </Grid>
                     </RadioButton>
@@ -588,10 +593,17 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:SessionPlanItem">
                                         <Grid Margin="0,0,0,2">
+                                            <!--  Current (calmer hierarchy): bg-3, fg-0 and a 2px inset fg-2 leading edge.  -->
                                             <Border
+                                                Padding="2,4,0,4"
                                                 Background="{ThemeResource GaugeBg3Brush}"
                                                 CornerRadius="{StaticResource GaugeR3}"
-                                                Visibility="{x:Bind IsCurrent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                Visibility="{x:Bind IsCurrent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                <Rectangle
+                                                    Width="2"
+                                                    HorizontalAlignment="Left"
+                                                    Fill="{ThemeResource GaugeFg2Brush}" />
+                                            </Border>
                                             <Button
                                                 AutomationProperties.Name="{x:Bind Title}"
                                                 Click="OnSelectSessionPlan"
@@ -604,7 +616,7 @@
                                                         Text="{x:Bind Title}"
                                                         TextTrimming="CharacterEllipsis" />
                                                     <TextBlock
-                                                        FontSize="11.5"
+                                                        FontSize="12"
                                                         Foreground="{ThemeResource GaugeFg2Brush}"
                                                         Text="{x:Bind RailSubtitle}" />
                                                 </StackPanel>
@@ -674,6 +686,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock
@@ -759,6 +772,22 @@
                                 </StackPanel>
                             </Border>
                         </StackPanel>
+
+                        <!--  Below 1200px the inspector is a sheet; this opens it.  -->
+                        <Button
+                            x:Name="ShowInspectorButton"
+                            Grid.Column="4"
+                            AutomationProperties.AutomationId="ShowInspector"
+                            AutomationProperties.Name="Show inspector"
+                            Click="OnShowInspector"
+                            Style="{StaticResource GaugeIconButton}"
+                            ToolTipService.ToolTip="Show inspector"
+                            Visibility="Collapsed">
+                            <FontIcon
+                                FontFamily="Segoe Fluent Icons"
+                                FontSize="14"
+                                Glyph="&#xE8A0;" />
+                        </Button>
                     </Grid>
                 </Border>
 
@@ -1514,8 +1543,9 @@
                 </Grid>
 
                 <!--
-                    Empty state: an 18px heading, the ways in (Open is the view's one primary),
-                    then saved profiles as a table whose names connect.
+                    Empty state (Std §3): the Sagaro lockup for the theme, a 14px heading, one
+                    sentence, the ways in (Open is the view's one primary), then saved profiles
+                    as a table whose names connect.
                 -->
                 <StackPanel
                     Grid.Row="0"
@@ -1525,9 +1555,15 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
                     Visibility="{x:Bind ViewModel.HasNoPlan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                    <Image
+                        x:Name="EmptyLockup"
+                        Width="160"
+                        Margin="0,0,0,28"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.Name="Sagaro" />
                     <TextBlock
                         Margin="0,0,0,6"
-                        FontSize="18"
+                        FontSize="14"
                         FontWeight="SemiBold"
                         Foreground="{ThemeResource GaugeFg0Brush}"
                         Text="No plan loaded" />
@@ -1903,7 +1939,7 @@
                 Grid.Column="2"
                 Background="{ThemeResource GaugeBg1Brush}"
                 BorderBrush="{ThemeResource GaugeLineBrush}"
-                BorderThickness="1,0,0,0">
+                BorderThickness="0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -1921,6 +1957,7 @@
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource GaugePaneTitle}" Text="Diagnosis" />
@@ -1983,6 +2020,22 @@
                                         Glyph="&#xE8C8;" />
                                 </Button>
                             </StackPanel>
+                            <!--  Only when the inspector is an overlay sheet (below 1200px).  -->
+                            <Button
+                                x:Name="CloseInspectorButton"
+                                Grid.Column="3"
+                                Margin="8,0,0,0"
+                                AutomationProperties.AutomationId="CloseInspector"
+                                AutomationProperties.Name="Close inspector"
+                                Click="OnCloseInspector"
+                                Style="{StaticResource GaugeIconButton}"
+                                ToolTipService.ToolTip="Close inspector (Esc)"
+                                Visibility="Collapsed">
+                                <FontIcon
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="12"
+                                    Glyph="&#xE711;" />
+                            </Button>
                         </Grid>
                     </Border>
 
@@ -3310,6 +3363,21 @@
                     </Grid>
                 </Grid>
             </Border>
+
+            <!--  Inspector splitter: a 1px line in a 5px hit area straddling the inspector's edge.  -->
+            <controls:ColumnSplitter
+                x:Name="InspectorSplitter"
+                Grid.Column="2"
+                Margin="-2,0,0,0"
+                HorizontalAlignment="Left"
+                Canvas.ZIndex="2">
+                <Grid Background="Transparent">
+                    <Rectangle
+                        Width="1"
+                        HorizontalAlignment="Center"
+                        Fill="{ThemeResource GaugeLineBrush}" />
+                </Grid>
+            </controls:ColumnSplitter>
 
             <!--  Settings and About replace the centre and the inspector; the rail stays.  -->
             <Grid

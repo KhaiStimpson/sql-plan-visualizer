@@ -819,6 +819,13 @@
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg3Brush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <!--  A rail count on a hovered or current item: fg-3 drops below 4.5:1 on bg-3 and bg-4.  -->
+    <Style
+        x:Key="GaugeCountOnHover"
+        BasedOn="{StaticResource GaugeCount}"
+        TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
+    </Style>
 
     <!--  Keyboard key: 11px mono, bg-2, line-2 border with a 2px bottom, 0x5 padding.  -->
     <Style x:Key="GaugeKbd" TargetType="Border">

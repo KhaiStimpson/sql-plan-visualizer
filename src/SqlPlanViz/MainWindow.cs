@@ -24,7 +24,9 @@ public sealed class MainWindow : Window
         // (docs/design/gauge/PLATFORMS.md, "Native window chrome").
         var args = Environment.GetCommandLineArgs();
         ExtendsContentIntoTitleBar = true;
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1560, 980));
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        AppWindow.Resize(WindowSizing.OpenSize(hwnd));
+        WindowSizing.EnforceMinimum(hwnd);
 
         // A developer view of every Gauge style, for judging them in both themes.
         if (args.Length > 1 && args[1] == "--gallery")
