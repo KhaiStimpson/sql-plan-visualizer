@@ -256,6 +256,12 @@ public sealed partial class MainPage : Page
         dialog.DefaultButton = ContentDialogButton.Close;
         dialog.IsPrimaryButtonEnabled = false;
 
+        // A batch that may change data is a high-risk approval: the danger button (Std §7).
+        if (!report.IsReadOnly)
+        {
+            dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
+        }
+
         view.ConfirmationChanged += (_, confirmed) => dialog.IsPrimaryButtonEnabled = confirmed;
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || !view.IsConfirmed)

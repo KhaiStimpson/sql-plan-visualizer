@@ -185,6 +185,9 @@ public sealed partial class MainPage
         // Never make changing the database the default action: Enter and Esc both back out.
         dialog.DefaultButton = ContentDialogButton.Close;
         dialog.IsPrimaryButtonEnabled = false;
+
+        // Scripts that change the database are a high-risk approval: the danger button (Std §7).
+        dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
         view.ConfirmationChanged += (_, confirmed) => dialog.IsPrimaryButtonEnabled = confirmed;
 
         return await dialog.ShowAsync() == ContentDialogResult.Primary && view.IsConfirmed;
