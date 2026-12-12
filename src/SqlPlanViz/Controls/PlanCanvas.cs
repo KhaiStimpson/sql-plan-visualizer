@@ -1398,7 +1398,7 @@ public sealed partial class PlanCanvas : UserControl
             return delta.Kind switch
             {
                 PlanDiffKind.Added => ("new", NodeTone.None),
-                _ when delta.CostDelta < -1e-9 => ("better", NodeTone.Ok),
+                _ when delta.CostDelta < -1e-9 => ("better", NodeTone.None),
                 _ when delta.CostDelta > 1e-9 => ("worse", NodeTone.Crit),
                 PlanDiffKind.Changed => ("changed", NodeTone.None),
                 _ => (null, NodeTone.None),

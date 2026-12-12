@@ -40,6 +40,7 @@ public sealed partial class MainPage : Page
         UpdateMetricAvailability();
         SetUpSettingsViews();
         SetUpShell();
+        SetUpEntityLinks();
 
         // Code-built text (the narrative) and data-bound row brushes take literal Gauge
         // colours, so they are re-evaluated when the theme changes.
@@ -302,8 +303,8 @@ public sealed partial class MainPage : Page
         var session = ViewModel.TuningSession;
         session.IsStale = ViewModel.Editor.IsStale;
 
-        // The verdict is a word (Better / Worse) first, so it reads without the colour; the
-        // colour (ok / crit) only reinforces it. Everything after the word stays fg-0.
+        // The verdict is a word (Better / Worse) first, so it reads without the colour. Only
+        // Worse is coloured (crit): "better" is never decorated green (Std §7).
         var parts = session.Headline.Split("  ·  ", 2);
         CostBarHeadline.Inlines.Clear();
         var verdict = new Microsoft.UI.Xaml.Documents.Run { Text = parts[0] };
@@ -311,7 +312,6 @@ public sealed partial class MainPage : Page
             ? null
             : session.Direction switch
             {
-                TuningDirection.Improved when session.HasComparison => "GaugeOkBrush",
                 TuningDirection.Regressed when session.HasComparison => "GaugeCritBrush",
                 _ => null,
             };
@@ -500,13 +500,14 @@ public sealed partial class MainPage : Page
         {
             Canvas.SetDiff(ViewModel.CurrentDiff);
             UpdateTuningSurfaces();
+            // A comparison lands the user on the Compare view; the canvas keeps its diff overlay.
             if (ViewModel.CurrentDiff is not null)
             {
-                DeltaTab.IsChecked = true;
+                SetViewMode(ViewMode.Compare);
             }
-            else
+            else if (ViewModel.ViewMode == ViewMode.Compare)
             {
-                EnsureVisibleInspectorTab();
+                SetViewMode(ViewMode.Tree);
             }
         }
 
@@ -641,13 +642,9 @@ public sealed partial class MainPage : Page
     /// <summary>Counts in the tab labels, so a spill three levels deep isn't invisible (§8).</summary>
     private void UpdateTabLabels()
     {
-        IndexesTab.Content = ViewModel.MissingIndexCount > 0
-            ? $"Indexes {ViewModel.MissingIndexCount}"
-            : "Indexes";
-
-        WarningsTab.Content = ViewModel.WarningCount > 0
-            ? $"Warnings {ViewModel.WarningCount}"
-            : "Warnings";
+        // Always counted, "0" included: an empty tab is disabled rather than hidden.
+        IndexesTab.Content = $"Indexes {ViewModel.MissingIndexCount}";
+        WarningsTab.Content = $"Warnings {ViewModel.WarningCount}";
 
         EnsureVisibleInspectorTab();
     }
@@ -966,6 +963,7 @@ public sealed partial class MainPage : Page
             RailRanked.IsChecked = mode == ViewMode.Ranked;
             RailHistory.IsChecked = mode == ViewMode.History;
             RailLibrary.IsChecked = mode == ViewMode.Library;
+            RailCompare.IsChecked = mode == ViewMode.Compare;
             RailSettings.IsChecked = mode is ViewMode.Settings or ViewMode.About;
             TreeModeRadio.IsChecked = !_flameMode;
             FlameModeRadio.IsChecked = _flameMode;
@@ -982,6 +980,7 @@ public sealed partial class MainPage : Page
         QueryStorePane.Visibility = mode == ViewMode.History ? Visibility.Visible : Visibility.Collapsed;
         AntiPatternPane.Visibility = mode == ViewMode.Library ? Visibility.Visible : Visibility.Collapsed;
         FixPane.Visibility = mode == ViewMode.Fix ? Visibility.Visible : Visibility.Collapsed;
+        ComparePane.Visibility = mode == ViewMode.Compare ? Visibility.Visible : Visibility.Collapsed;
 
         // Weigh by, Blame, Detail and Tree/Flame only mean something on the canvas (calm).
         CanvasControls.Visibility = tree ? Visibility.Visible : Visibility.Collapsed;
@@ -1056,6 +1055,7 @@ public sealed partial class MainPage : Page
         ViewMode.Ranked => RailRanked,
         ViewMode.History => RailHistory,
         ViewMode.Library => RailLibrary,
+        ViewMode.Compare => RailCompare,
         ViewMode.Settings or ViewMode.About => RailSettings,
         _ => null,
     };
@@ -1220,6 +1220,9 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>x:Bind helper: a disabled button's tooltip says why it can't run.</summary>
+    public static string WhyDisabled(bool enabled, string whatItDoes, string whyNot) => enabled ? whatItDoes : whyNot;
+
     /// <summary>x:Bind helper: Gauge's disabled treatment (45% opacity) for a non-control group.</summary>
     public static double EnabledOpacity(bool enabled) => enabled ? 1 : 0.45;
 
@@ -1297,7 +1300,7 @@ public sealed partial class MainPage : Page
     private void OnInspectorTabChecked(object sender, RoutedEventArgs e)
     {
         // IsChecked="True" in XAML raises Checked while the page is still being built.
-        if (sender is not RadioButton { Tag: string tag } || FindingsPane is null || DeltaPane is null || StepsPane is null)
+        if (sender is not RadioButton { Tag: string tag } || FindingsPane is null || StepsPane is null)
         {
             return;
         }
@@ -1307,7 +1310,6 @@ public sealed partial class MainPage : Page
         OperatorPane.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
         IndexesPane.Visibility = index == 2 ? Visibility.Visible : Visibility.Collapsed;
         WarningsPane.Visibility = index == 3 ? Visibility.Visible : Visibility.Collapsed;
-        DeltaPane.Visibility = index == 4 ? Visibility.Visible : Visibility.Collapsed;
         StepsPane.Visibility = index == 5 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -1480,7 +1482,6 @@ public sealed partial class MainPage : Page
         var tokens = GaugeTokens.For(ActualTheme);
         return key switch
         {
-            "GaugeOkBrush" => new SolidColorBrush(tokens.Ok),
             "GaugeCritBrush" => new SolidColorBrush(tokens.Crit),
             "GaugeWarnBrush" => new SolidColorBrush(tokens.Warn),
             _ => null,

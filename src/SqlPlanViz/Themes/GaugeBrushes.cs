@@ -85,18 +85,24 @@ public static class GaugeBrushes
         _ => Tokens.Fg2,
     });
 
-    /// <summary>A proposed change's safety words: ok for query only, warn for DDL, crit for a hint.</summary>
+    /// <summary>
+    /// A proposed change's safety words: plain fg-1 for query only (a neutral state is text
+    /// only, Std §7), warn for DDL, crit for a hint.
+    /// </summary>
     public static Brush Safety(ChangeSafety safety) => Brush(safety switch
     {
-        ChangeSafety.QueryOnly => Tokens.Ok,
+        ChangeSafety.QueryOnly => Tokens.Fg1,
         ChangeSafety.ChangesDatabase => Tokens.Warn,
         _ => Tokens.Crit,
     });
 
-    /// <summary>A result-card direction or change word: ok better, crit worse, fg-2 unchanged.</summary>
+    /// <summary>
+    /// A result-card direction or change word: fg-0 better (the value is the headline; "better"
+    /// is never decorated green), crit worse, fg-2 unchanged.
+    /// </summary>
     public static Brush Outcome(OutcomeDirection direction) => Brush(direction switch
     {
-        OutcomeDirection.Better => Tokens.Ok,
+        OutcomeDirection.Better => Tokens.Fg0,
         OutcomeDirection.Worse => Tokens.Crit,
         _ => Tokens.Fg2,
     });

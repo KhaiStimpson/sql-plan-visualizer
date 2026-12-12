@@ -326,6 +326,10 @@
             <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#FFD0D0D0" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#FFF2F2F2" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#FFF2F2F2" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed" Color="#FFB4B4B4" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackground" Color="#FF2C2C2C" />
             <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF2C2C2C" />
             <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FF5A5A5A" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#FF444444" />
@@ -734,6 +738,10 @@
             <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#FF2F2F2F" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#FF1B1B1B" />
             <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#FF1B1B1B" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed" Color="#FF4D4D4D" />
+            <SolidColorBrush x:Key="MenuFlyoutItemBackground" Color="#FFECECEE" />
             <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFECECEE" />
             <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FFBDBDC2" />
             <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#FFDCDCDC" />

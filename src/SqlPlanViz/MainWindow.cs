@@ -59,9 +59,17 @@ public sealed class MainWindow : Window
         };
 
         // "Open with" / command line: PlanLens.exe some-plan.sqlplan
-        if (args.Length > 1 && File.Exists(args[1]))
+        // Several paths open in order, each a session plan, so two can be compared at once.
+        var paths = args.Skip(1).Where(File.Exists).Select(Path.GetFullPath).ToList();
+        if (paths.Count > 0)
         {
-            page.Loaded += async (_, _) => await page.OpenPathAsync(Path.GetFullPath(args[1]));
+            page.Loaded += async (_, _) =>
+            {
+                foreach (var path in paths)
+                {
+                    await page.OpenPathAsync(path);
+                }
+            };
         }
     }
 }

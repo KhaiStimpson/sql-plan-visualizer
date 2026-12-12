@@ -388,7 +388,7 @@ public sealed partial class ConnectView : UserControl
         try
         {
             var banner = await _capture.TestConnectionAsync(_settings);
-            TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Ok);
+            TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Fg1);
             TestResult.Text = $"Connected in {stopwatch.Elapsed.TotalSeconds:0.0} s";
             ToolTipService.SetToolTip(TestResult, banner);
         }

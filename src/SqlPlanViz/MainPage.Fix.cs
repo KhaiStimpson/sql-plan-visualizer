@@ -44,12 +44,11 @@ public sealed partial class MainPage
         RenderNarrative();
     }
 
-    /// <summary>Indexes, Warnings and Delta hide when empty; a hidden tab never stays selected.</summary>
+    /// <summary>Indexes and Warnings are disabled when empty; a disabled tab never stays selected.</summary>
     private void EnsureVisibleInspectorTab()
     {
         if ((IndexesTab.IsChecked == true && !ViewModel.HasMissingIndexes)
-            || (WarningsTab.IsChecked == true && !ViewModel.HasWarnings)
-            || (DeltaTab.IsChecked == true && !ViewModel.HasDiff))
+            || (WarningsTab.IsChecked == true && !ViewModel.HasWarnings))
         {
             FindingsTab.IsChecked = true;
         }

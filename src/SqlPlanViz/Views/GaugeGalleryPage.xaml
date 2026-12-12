@@ -92,7 +92,7 @@
                 </Border>
 
                 <StackPanel Padding="14" Spacing="16">
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Buttons" />
+                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Buttons" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button Content="Secondary" />
                         <Button Content="Primary" Style="{StaticResource GaugePrimaryButton}" />
@@ -109,7 +109,7 @@
                             Style="{StaticResource GaugePrimaryButton}" />
                     </StackPanel>
 
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Fields" />
+                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Fields" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBox Width="160" PlaceholderText="Placeholder" />
                         <TextBox
@@ -130,7 +130,7 @@
                         HorizontalAlignment="Left"
                         PlaceholderText="Search operators…" />
 
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Segmented" />
+                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Segmented" />
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <Border Style="{StaticResource GaugeSegmented}">
                             <StackPanel Orientation="Horizontal">
@@ -172,11 +172,11 @@
                         </Border>
                     </StackPanel>
 
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Text" />
+                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Text" />
                     <StackPanel Orientation="Horizontal" Spacing="14">
                         <TextBlock Style="{StaticResource GaugeSevCrit}" Text="Critical" />
                         <TextBlock Style="{StaticResource GaugeSevWarn}" Text="Warning" />
-                        <TextBlock Style="{StaticResource GaugeSevOk}" Text="Connected" />
+                        <TextBlock Style="{StaticResource GaugeSevOk}" Text="OK" />
                         <TextBlock Style="{StaticResource GaugeSevNeutral}" Text="Neutral" />
                         <HyperlinkButton Content="dbo.Orders" Style="{StaticResource GaugeEntityLink}" />
                         <HyperlinkButton Content="Sort · node 0" Style="{StaticResource GaugeEntityLinkSans}" />
@@ -184,10 +184,10 @@
                             <TextBlock Style="{StaticResource GaugeKbdText}" Text="Ctrl K" />
                         </Border>
                         <TextBlock Style="{StaticResource GaugeCount}" Text="13" />
-                        <TextBlock Style="{StaticResource CodeText}" Text="SELECT o.OrderId" />
+                        <TextBlock Style="{StaticResource GaugeCodeText}" Text="SELECT o.OrderId" />
                     </StackPanel>
 
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Callouts" />
+                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Callouts" />
                     <Border MaxWidth="520" HorizontalAlignment="Left" Style="{StaticResource GaugeCallout}">
                         <TextBlock Style="{StaticResource GaugeCalloutText}" Text="Completed in 4.21 s. Sort spilled to tempdb and carries about 100% of measured impact." />
                     </Border>
@@ -195,7 +195,7 @@
                         <TextBlock Style="{StaticResource GaugeCalloutText}" Text="Could not load that plan. The file is not Showplan XML; open a .sqlplan file instead." />
                     </Border>
 
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Rows" />
+                    <TextBlock Style="{StaticResource GaugeSectionHeader}" Text="Rows" />
                     <Border
                         MaxWidth="520"
                         HorizontalAlignment="Left"

@@ -814,6 +814,8 @@
 
     <!--  12px fg-3 count beside a label (fg-2 where it sits on bg-3 or bg-4).  -->
     <Style x:Key="GaugeCount" TargetType="TextBlock">
+        <!--  Counts and figures line up digit for digit (Std §7).  -->
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg3Brush}" />
@@ -892,11 +894,12 @@
                             Content="{TemplateBinding Content}"
                             ContentTemplate="{TemplateBinding ContentTemplate}"
                             Foreground="{TemplateBinding Foreground}" />
-                        <!--  The underline is drawn, not a text decoration, so it can be its own colour.  -->
+                        <!--  The underline is drawn, not a text decoration, so it can be its own colour.
+                              It sits at the foot of the line box, about 3px below the baseline and clear of descenders.  -->
                         <Rectangle
                             x:Name="Underline"
                             Height="1"
-                            Margin="0,0,0,1"
+                            Margin="0,0,0,-1"
                             VerticalAlignment="Bottom"
                             Fill="{TemplateBinding BorderBrush}" />
                     </Grid>
@@ -933,6 +936,8 @@
         <Setter Property="TextWrapping" Value="NoWrap" />
     </Style>
     <Style x:Key="GaugeFacts" TargetType="TextBlock">
+        <!--  Counts and figures line up digit for digit (Std §7).  -->
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="12.5" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -967,6 +972,60 @@
         <Setter Property="LineHeight" Value="18" />
     </Style>
 
+    <!--  Group label inside a pane ("Why it matters"): 12px 600 fg-2.  -->
+    <Style x:Key="GaugeSectionHeader" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <!--  A fact's label and value in the operator inspector: 12px fg-2, then a 13px fg-0 figure.  -->
+    <Style x:Key="GaugeFieldLabel" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
+    </Style>
+    <Style x:Key="GaugeFieldValue" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg0Brush}" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="TextAlignment" Value="Right" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+    </Style>
+    <!--  Code in a pane: 12px mono fg-1, wrapping and selectable.  -->
+    <Style x:Key="GaugeCodeText" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource GaugeMono}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource GaugeFg1Brush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="IsTextSelectionEnabled" Value="True" />
+    </Style>
+
+    <!--
+        Menus (COMPONENTS.md "Menu"): 190px minimum, 4px padding, r-3 corners, bg-2 with a line-2
+        border; items 6x10, fg-1, hover bg-4 / fg-0 (Fluent brushes, generated). Implicit, so
+        every MenuFlyout in the app reads as a Gauge menu, not a toolkit default.
+    -->
+    <Style BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}" TargetType="MenuFlyoutPresenter">
+        <Setter Property="MinWidth" Value="190" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="CornerRadius" Value="{StaticResource GaugeR3}" />
+        <Setter Property="Background" Value="{ThemeResource GaugeBg2Brush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource GaugeLine2Brush}" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style BasedOn="{StaticResource DefaultMenuFlyoutItemStyle}" TargetType="MenuFlyoutItem">
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource GaugeR3}" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style BasedOn="{StaticResource DefaultToggleMenuFlyoutItemStyle}" TargetType="ToggleMenuFlyoutItem">
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="CornerRadius" Value="{StaticResource GaugeR3}" />
+        <Setter Property="FontSize" Value="13" />
+    </Style>
+
     <!--  Settings: a 13px 600 section heading, then rows separated by line rules.  -->
     <Style x:Key="GaugeSettingsSection" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
@@ -995,6 +1054,8 @@
         <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
     <Style x:Key="GaugeStatusText" TargetType="TextBlock">
+        <!--  Counts and figures line up digit for digit (Std §7).  -->
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="FontSize" Value="11.5" />
         <Setter Property="Foreground" Value="{ThemeResource GaugeFg2Brush}" />
         <Setter Property="VerticalAlignment" Value="Center" />
@@ -1264,9 +1325,10 @@
     </Style>
 
     <!--  A 4px accent meter on a bg-3 track (CPU / I/O split, estimated vs actual rows).  -->
+    <!--  Meter (COMPONENTS.md Motion "progress"): a 4px bg-4 track and an accent fill.  -->
     <Style x:Key="GaugeBar" TargetType="ProgressBar">
         <Setter Property="Foreground" Value="{ThemeResource GaugeAccentBrush}" />
-        <Setter Property="Background" Value="{ThemeResource GaugeBg3Brush}" />
+        <Setter Property="Background" Value="{ThemeResource GaugeBg4Brush}" />
         <Setter Property="MinHeight" Value="4" />
         <Setter Property="Height" Value="4" />
         <Setter Property="CornerRadius" Value="2" />

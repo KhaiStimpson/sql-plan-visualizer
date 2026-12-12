@@ -23,14 +23,8 @@ public sealed partial class MainViewModel
         // it is raised after the editor has been marked captured — so the Fix plan is built
         // against the text that actually produced the plan.
         TuningSession.Changed += (_, _) => RefreshFix();
+        // The command bar's Compare / Re-run / Baseline enable as the session's plans change.
         SessionPlans.CollectionChanged += (_, _) => NotifyCalmChanged();
-        PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName is nameof(CanRerun) or nameof(CanCompare) or nameof(CanUseRegressionBaseline))
-            {
-                NotifyCalmChanged();
-            }
-        };
     }
 
     /// <summary>The Fix view, Causes and Steps tabs and the result card.</summary>
@@ -58,33 +52,12 @@ public sealed partial class MainViewModel
 
     private void RaisePlanLoaded() => PlanLoaded?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>"Compare" earns its place in the command bar only with two plans to compare.</summary>
-    public bool ShowCompare => CanCompare;
-
-    /// <summary>"Re-run" shows only when there is a captured query and a connection to re-run it on.</summary>
-    public bool ShowRerun => CanRerun;
-
-    /// <summary>
-    /// The regression Baseline menu shows once there is something to compare against: two or
-    /// more session plans, or a baseline already saved beside the plan file.
-    /// </summary>
-    public bool ShowBaselineMenu => CanUseRegressionBaseline
-                                    && (SessionPlans.Count >= 2 || HasSavedRegressionBaseline);
-
-    /// <summary>The separator before the plan-to-plan cluster shows only when the cluster does.</summary>
-    public bool ShowPlanCompareCluster => ShowCompare || ShowRerun || ShowBaselineMenu;
-
-    private bool HasSavedRegressionBaseline =>
-        !string.IsNullOrWhiteSpace(_planSourcePath)
-        && File.Exists(PlanRegressionBaselineStore.PathFor(_planSourcePath));
-
-    /// <summary>Re-raises the command bar's show-when-usable flags.</summary>
+    /// <summary>Re-raises the command bar's enabled flags (its buttons are disabled, never hidden).</summary>
     public void NotifyCalmChanged()
     {
-        OnPropertyChanged(nameof(ShowCompare));
-        OnPropertyChanged(nameof(ShowRerun));
-        OnPropertyChanged(nameof(ShowBaselineMenu));
-        OnPropertyChanged(nameof(ShowPlanCompareCluster));
+        OnPropertyChanged(nameof(CanCompare));
+        OnPropertyChanged(nameof(CanRerun));
+        OnPropertyChanged(nameof(CanUseRegressionBaseline));
     }
 
     /// <summary>

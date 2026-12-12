@@ -203,7 +203,7 @@ public sealed class SqlSyntaxTheme
             Punctuation = t.SynPunct,
             Label = t.SynLabel,
             Error = t.Crit,
-            Improved = t.Ok,
+            Improved = t.Fg2,
             Regressed = t.Crit,
             Added = t.Warn,
             Annotation = t.Fg2,

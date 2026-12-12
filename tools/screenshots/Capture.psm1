@@ -29,6 +29,9 @@ namespace PlanLensCapture
         [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int dx, int dy, int data, IntPtr extra);
         [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
         [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern void SwitchToThisWindow(IntPtr hwnd, bool altTab);
+        [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hwnd);
 
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT { public int Left, Top, Right, Bottom; }
@@ -118,8 +121,16 @@ function Set-WindowSize($p, [int] $Width, [int] $Height, [int] $SettleMs = 800) 
 }
 
 function Enter-Window($p) {
-    [PlanLensCapture.Native]::SetForegroundWindow($p.Hwnd) | Out-Null
-    Start-Sleep -Milliseconds 150
+    # Input goes to the foreground window, so never send any unless PlanLens is in front.
+    for ($i = 0; $i -lt 10; $i++) {
+        if ([PlanLensCapture.Native]::GetForegroundWindow() -eq $p.Hwnd) { Start-Sleep -Milliseconds 100; return }
+        [PlanLensCapture.Native]::ShowWindow($p.Hwnd, 9) | Out-Null
+        [PlanLensCapture.Native]::SwitchToThisWindow($p.Hwnd, $true)
+        [PlanLensCapture.Native]::BringWindowToTop($p.Hwnd) | Out-Null
+        [PlanLensCapture.Native]::SetForegroundWindow($p.Hwnd) | Out-Null
+        Start-Sleep -Milliseconds 250
+    }
+    throw "PlanLens is not the foreground window; refusing to send input to another window."
 }
 
 # Keys: a single character, or a named key (Esc, Enter, Down, Up, Left, Right, Tab, F6, Home),
@@ -156,6 +167,7 @@ function Invoke-Click($p, [int] $X, [int] $Y, [switch] $Right, [switch] $Double,
 }
 
 function Move-Pointer($p, [int] $X, [int] $Y, [int] $SettleMs = 400) {
+    Enter-Window $p
     [PlanLensCapture.Native]::Move($p.Hwnd, $X, $Y)
     Start-Sleep -Milliseconds $SettleMs
 }
@@ -176,9 +188,50 @@ function Save-Window($p, [string] $Path) {
     Write-Host "saved $Path"
 }
 
+# UI Automation: drives the app without keyboard or mouse input, so it works whichever window
+# has the foreground and never touches another app.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+
+function Find-Element($p, [string] $AutomationId, [string] $Name, [int] $TimeoutMs = 5000) {
+    $A = [System.Windows.Automation.AutomationElement]
+    $root = $A::FromHandle($p.Hwnd)
+    $cond = if ($AutomationId) {
+        [System.Windows.Automation.PropertyCondition]::new($A::AutomationIdProperty, $AutomationId)
+    } else {
+        [System.Windows.Automation.PropertyCondition]::new($A::NameProperty, $Name)
+    }
+    $deadline = [DateTime]::Now.AddMilliseconds($TimeoutMs)
+    do {
+        $all = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        foreach ($e in $all) { if (-not $e.Current.IsOffscreen -and $e.Current.IsEnabled) { return $e } }
+        if ($all.Count -gt 0) { return $all[0] }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::Now -lt $deadline)
+    throw "No element with $(if ($AutomationId) { "AutomationId '$AutomationId'" } else { "name '$Name'" })"
+}
+
+# Invoke a button or link, select a radio button or tab, or toggle a toggle button.
+function Invoke-Element($p, [string] $AutomationId, [string] $Name, [int] $SettleMs = 800) {
+    $e = Find-Element $p -AutomationId $AutomationId -Name $Name
+    $P = [System.Windows.Automation.AutomationPattern]
+    $pattern = $null
+    if ($e.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$pattern)) { $pattern.Invoke() }
+    elseif ($e.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$pattern)) { $pattern.Select() }
+    elseif ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$pattern)) { $pattern.Toggle() }
+    else { throw "Element '$AutomationId$Name' has no invoke, select or toggle pattern" }
+    Start-Sleep -Milliseconds $SettleMs
+}
+
+function Set-ElementValue($p, [string] $AutomationId, [string] $Name, [string] $Value, [int] $SettleMs = 500) {
+    $e = Find-Element $p -AutomationId $AutomationId -Name $Name
+    $pattern = $e.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    $pattern.SetValue($Value)
+    Start-Sleep -Milliseconds $SettleMs
+}
+
 function Stop-PlanLens($p) {
     if (-not $p.Process.HasExited) { $p.Process.Kill() }
     $p.Process.WaitForExit(5000) | Out-Null
 }
 
-Export-ModuleMember -Function Start-PlanLens, Set-WindowSize, Enter-Window, Send-Keys, Send-Text, Invoke-Click, Move-Pointer, Save-Window, Stop-PlanLens
+Export-ModuleMember -Function Start-PlanLens, Set-WindowSize, Enter-Window, Send-Keys, Send-Text, Invoke-Click, Move-Pointer, Save-Window, Stop-PlanLens, Find-Element, Invoke-Element, Set-ElementValue
