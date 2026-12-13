@@ -2,15 +2,27 @@
 
 [![Proudly Vibe Coded - Molten Ember](https://vibecoded.fyi/badges/flat/main/proudly-vibe-coded-molten-ember.svg)](https://vibecoded.fyi/)
 
-Ranked findings from SQL Server execution plans, explained in practical terms, with the fix written out.
+**Why did SQL Server run a key lookup 50,000 times?** PlanLens connects the operators in an execution plan to the SQL that produced them. It ranks likely causes, shows the evidence and suggests query edits or index changes you can review.
 
-Sagaro PlanLens is a native Windows application for understanding SQL Server execution plans. It turns Showplan XML into an interactive tree, ranks the most important performance findings, and explains what the plan is doing in practical terms. It is one of the [Sagaro](https://sagaro.stimpson.dev/planlens) tools.
+[PlanLens on Sagaro](https://sagaro.stimpson.dev/planlens/) · [Open your own plan](#open-or-capture-a-plan) · [Keyboard shortcuts](#keyboard) · [Build a standalone copy](#build-a-standalone-copy)
 
 ![Sagaro PlanLens showing a query plan with the selected operator and its ranked findings](docs/app-overview.png)
 
-## Understand the plan, not just the diagram
+## Try the sample plan
 
-Execution plans contain a lot of useful evidence, but finding the part that deserves attention can be slow. PlanLens brings the plan shape, runtime measurements, warnings, and tuning guidance into one workspace.
+On Windows 10 version 1809 or later (x64), install the .NET 8 SDK. From the repository root, open the [bundled plan](samples/nested-loop-lookup-storm.sqlplan) without connecting to SQL Server.
+
+```powershell
+dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
+```
+
+1. Read the proposed change in **Fix**, then switch to the plan tree.
+2. Select **Index Seek**. SQL Server estimated 5 rows and returned 50,000.
+3. Follow **Nested Loops** to **Key Lookup**. The lookup ran once per row, so even a cheap operation added up. Inspect the columns it fetched before deciding whether to extend the index.
+
+You can explore saved plans offline. To measure a rewrite, connect to a test database and capture an actual plan. **An actual capture runs the SQL.** An estimated plan only compiles it.
+
+## Explore a plan
 
 - Explore an interactive, cost-weighted operator tree.
 - Rank operators by subtree cost, operator cost, actual rows, elapsed time, self time, efficiency, or estimate skew.
@@ -27,7 +39,7 @@ Execution plans contain a lot of useful evidence, but finding the part that dese
 - Compare two plans operator by operator in the Compare view, and save regression baselines for later checks.
 - Follow the Windows theme or pin light or dark, and reduce motion, in Settings (`Ctrl+,`). The interface uses the [Gauge](docs/design/gauge/) design system.
 
-## Get the fix, not just the diagnosis
+## Review a proposed fix
 
 The Fix view opens first. It says in one plain sentence what is wrong and hands you the change: a diff of your own SQL, plus any index or statistics script, each labelled *Safe · query only* or *Changes the database*.
 
@@ -82,7 +94,7 @@ The app accepts SQL Server `.sqlplan` files and Showplan XML in several ways:
 - Connect to SQL Server and capture an actual or estimated plan.
 - Edit the SQL in the editor pane and press `Ctrl+Enter` to compile the edited batch.
 
-Actual-plan capture uses `SET STATISTICS XML ON`. Estimated-plan capture uses `SET SHOWPLAN_XML ON`, so the query is compiled without being executed. Connection credentials are held only for the active connection and are not written to disk.
+Actual-plan capture uses `SET STATISTICS XML ON`. Estimated-plan capture uses `SET SHOWPLAN_XML ON`, so the query is compiled without being executed. If you choose to remember a SQL login, PlanLens saves the password in Windows Credential Manager.
 
 ## Edit the query and watch the plan move
 
@@ -110,21 +122,10 @@ behind a confirmation that names the connected server and every modifying statem
 
 ## Run locally
 
-Requirements:
-
-- Windows 10 version 1809 or later
-- .NET 8 SDK
-
-Start the app:
+To start with an empty workspace, use the [same prerequisites as the sample](#try-the-sample-plan) and run the project without a file argument.
 
 ```powershell
 dotnet run --project src/SqlPlanViz
-```
-
-Open the bundled sample directly:
-
-```powershell
-dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
 ```
 
 ## Settings and data
