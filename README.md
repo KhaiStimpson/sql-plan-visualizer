@@ -193,3 +193,7 @@ throwaway settings folder, and drives the app through UI Automation.
 PlanLens is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
 
 For implementation and design details, see the [technical design document](docs/tdd.md).
+
+## License
+
+PlanLens is released under the [MIT License](LICENSE).

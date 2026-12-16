@@ -98,6 +98,7 @@ jobs:
 
           # The sample plans the README walks through, so a first run needs no SQL Server.
           Copy-Item samples (Join-Path $app 'samples') -Recurse
+          Copy-Item LICENSE (Join-Path $app 'LICENSE.txt')
 
           foreach ($file in 'PlanLens.exe', 'Microsoft.WindowsAppRuntime.Bootstrap.dll', 'Microsoft.ui.xaml.dll', 'resources.pri') {
             if (-not (Test-Path (Join-Path $app $file))) { throw "$file missing from the publish output" }
