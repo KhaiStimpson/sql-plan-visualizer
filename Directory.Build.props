@@ -1,0 +1,7 @@
+<Project>
+  <!--  The product version, in one place. The release workflow checks that a release tag matches it
+        (v0.1.0 or v0.1.0-beta.1 for 0.1.0); bump it here before tagging.  -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+</Project>
