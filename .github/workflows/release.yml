@@ -7,13 +7,16 @@
 # A tag with a suffix (v0.2.0-beta.1) makes a prerelease. A tag on a commit that is not on main, or one that does not
 # match Directory.Build.props, fails before anything is built.
 #
-# Dry run: run this workflow by hand (Actions > Release > Run workflow, or `gh workflow run release.yml --ref <branch>`).
-# It builds the same ZIP from the chosen branch and uploads it as a workflow artifact. No tag, no release.
+# Dry run: a pull request that changes this file or Directory.Build.props, or a run by hand (Actions > Release > Run
+# workflow, or `gh workflow run release.yml --ref <branch>`; GitHub only offers that once this file is on main).
+# It builds the same ZIP and uploads it as a workflow artifact. No tag, no release.
 name: Release
 
 on:
   push:
     tags: ['v*.*.*']
+  pull_request:
+    paths: ['.github/workflows/release.yml', 'Directory.Build.props']
   workflow_dispatch:
 
 permissions:
@@ -109,7 +112,7 @@ jobs:
           "{0} {1:N1} MB" -f (Split-Path $zip -Leaf), ((Get-Item $zip).Length / 1MB)
 
       - name: Upload the ZIP (dry run)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name != 'push'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ZIP_NAME }}
