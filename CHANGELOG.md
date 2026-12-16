@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to Sagaro PlanLens are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-16
+
+The first public release, under the name Sagaro PlanLens (formerly SQL Plan Visualizer). A portable,
+self-contained ZIP for Windows 10 version 1809 or later, x64.
+
+### Added
+
+- **Open a plan** from a `.sqlplan` file, by drag and drop, from Showplan XML on the clipboard or from
+  the command line. Three sample plans are included in `samples\`.
+- **Capture a plan** from SQL Server: an estimated plan (`SET SHOWPLAN_XML ON`, the query is only
+  compiled) or an actual plan (`SET STATISTICS XML ON`, the query runs). Connect with Windows, SQL or
+  Microsoft Entra MFA authentication, or a connection string. Recent connections and named connection
+  profiles are remembered, and a SQL login's password can be saved in Windows Credential Manager.
+- **Fix view**, which opens first: one plain sentence on what is wrong, the change as a diff of your
+  own SQL plus any index or statistics script, each labelled *Safe · query only* or *Changes the
+  database*. Findings are grouped under the root cause that explains them, with a *Technical* voice
+  one click away.
+- **SQL rewrites** for non-sargable filters (`YEAR(col) = …`, `CAST(col AS date) = …`,
+  `LEFT(col, n) = …`, `ISNULL(col, …) = …`), and a covering index built from a key lookup and the
+  query's `ORDER BY`.
+- **Apply and re-plan**: Apply puts the rewrite in the editor (one undo takes it back), runs any
+  database script after a confirmation that names the server, and re-plans. A result card compares
+  time, rows read, spills, memory and findings before and after, and says *Measured* only when both
+  plans are actual plans.
+- **What SQL Server does**: the plan read as numbered sentences in execution order, with the problem
+  on each step.
+- **Diagnostics** ranked by impact and confidence: spills, lookup storms, cardinality errors and where
+  a row estimate first goes wrong, stale statistics, implicit conversions, parameter sniffing, cost
+  model divergence and other common plan problems, with explanations and next steps.
+- **Plan tree** with cost-weighted operators, the hot path, search, zoom, pan, collapsible subtrees and
+  replay in execution order; a **flame view** by self time; operators **ranked** by subtree cost,
+  operator cost, actual rows, elapsed time, self time, efficiency or estimate skew.
+- **Operator inspector** with estimated versus actual rows, cost, CPU and I/O, timing, executions,
+  warnings, predicates and output columns.
+- **Missing-index suggestions** with impact scores and key and include columns, checked against
+  existing indexes when connected.
+- **SQL editor** backed by the T-SQL parser SSMS uses: highlighting, completions from keywords, the
+  plan, the connected database and the diagnostics, typed parameter fields prefilled from the plan
+  (including table-valued parameters), find and replace, formatting, and a map from the selected
+  operator to the SQL clause it most likely came from. `Ctrl+Enter` re-plans the edited batch against
+  a pinned baseline and shows the cost delta.
+- **Query Store** history, an anti-pattern library, and **Compare** for two plans operator by operator,
+  with regression baselines.
+- Command palette (`Ctrl+K`), keyboard navigation (`G` chords, `J`/`K`, `Alt+←`/`Alt+→`, `F6`),
+  Settings (`Ctrl+,`) with System, Light and Dark themes and reduced motion, and an About view with
+  the version and commit.
+- Settings, connection profiles, recent connections and the crash log in
+  `%LOCALAPPDATA%\Sagaro\PlanLens`.
+
+[Unreleased]: https://github.com/KhaiStimpson/sql-plan-visualizer/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/KhaiStimpson/sql-plan-visualizer/releases/tag/v0.1.0

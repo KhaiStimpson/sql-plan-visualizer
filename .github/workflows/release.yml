@@ -1,0 +1,133 @@
+# Release: bump <Version> in Directory.Build.props, merge to main, then push a matching tag on a commit on main:
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# The app is published self-contained for Windows x64, with the .NET runtime and the Windows App SDK runtime in the
+# folder, and attached as SagaroPlanLens-<version>-win-x64-portable.zip to a GitHub release named after the tag.
+# A tag with a suffix (v0.2.0-beta.1) makes a prerelease. A tag on a commit that is not on main, or one that does not
+# match Directory.Build.props, fails before anything is built.
+#
+# Dry run: a pull request that changes this file or Directory.Build.props, or a run by hand (Actions > Release > Run
+# workflow, or `gh workflow run release.yml --ref <branch>`; GitHub only offers that once this file is on main).
+# It builds the same ZIP and uploads it as a workflow artifact. No tag, no release.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  pull_request:
+    paths: ['.github/workflows/release.yml', 'Directory.Build.props']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag is on main
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME points at $GITHUB_SHA, which is not on main. Tag a commit on main."
+            exit 1
+          fi
+
+      - name: Read the version
+        id: version
+        shell: bash
+        run: |
+          file_version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)
+          if [[ -z "$file_version" ]]; then
+            echo "::error::No <Version> in Directory.Build.props."
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-suffix."
+              exit 1
+            fi
+            if [[ "${version%%-*}" != "$file_version" ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match <Version>$file_version</Version> in Directory.Build.props."
+              exit 1
+            fi
+          else
+            version="$file_version"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test
+        run: dotnet test tests/SqlPlanViz.Tests -c Release
+
+      - name: Publish
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:RUNNER_TEMP 'publish'
+          $app = Join-Path $out 'SagaroPlanLens'
+
+          # Self-contained: .NET 8 and the Windows App SDK runtime (WindowsAppSDKSelfContained) ship in the folder.
+          dotnet publish src/SqlPlanViz -c Release -r win-x64 --self-contained -p:Version=$env:VERSION -o $app
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          # Symbols are not needed to run the app; leave them out of the download.
+          Get-ChildItem $app -Recurse -Filter *.pdb | Remove-Item -Force
+
+          # The sample plans the README walks through, so a first run needs no SQL Server.
+          Copy-Item samples (Join-Path $app 'samples') -Recurse
+          Copy-Item LICENSE (Join-Path $app 'LICENSE.txt')
+
+          foreach ($file in 'PlanLens.exe', 'Microsoft.WindowsAppRuntime.Bootstrap.dll', 'Microsoft.ui.xaml.dll', 'resources.pri') {
+            if (-not (Test-Path (Join-Path $app $file))) { throw "$file missing from the publish output" }
+          }
+          $product = (Get-Item (Join-Path $app 'PlanLens.exe')).VersionInfo.ProductVersion
+          if (-not $product.StartsWith($env:VERSION)) { throw "PlanLens.exe is version $product, expected $env:VERSION" }
+
+          $zip = Join-Path $out "SagaroPlanLens-$env:VERSION-win-x64-portable.zip"
+          Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal
+          "ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ZIP_NAME=$(Split-Path $zip -Leaf)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "{0} {1:N1} MB" -f (Split-Path $zip -Leaf), ((Get-Item $zip).Length / 1MB)
+
+      - name: Upload the ZIP (dry run)
+        if: github.event_name != 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ZIP_NAME }}
+          path: ${{ env.ZIP }}
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Create the release
+        if: github.event_name == 'push'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--title "Sagaro PlanLens $GITHUB_REF_NAME" --generate-notes --verify-tag)
+          if [[ "${{ steps.version.outputs.prerelease }}" == "true" ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "$ZIP" "${flags[@]}"

@@ -4,13 +4,25 @@
 
 **Why did SQL Server run a key lookup 50,000 times?** PlanLens connects the operators in an execution plan to the SQL that produced them. It ranks likely causes, shows the evidence and suggests query edits or index changes you can review.
 
-[PlanLens on Sagaro](https://sagaro.stimpson.dev/planlens/) · [Open your own plan](#open-or-capture-a-plan) · [Keyboard shortcuts](#keyboard) · [Build a standalone copy](#build-a-standalone-copy)
+[PlanLens on Sagaro](https://sagaro.stimpson.dev/planlens/) · [Download for Windows x64](https://github.com/KhaiStimpson/sql-plan-visualizer/releases/latest) · [Open your own plan](#open-or-capture-a-plan) · [Keyboard shortcuts](#keyboard) · [Build from source](#build-a-standalone-copy)
 
 ![Sagaro PlanLens showing a query plan with the selected operator and its ranked findings](docs/app-overview.png)
 
+## Install
+
+PlanLens runs on Windows 10 version 1809 or later (x64). It is a portable app: nothing is installed.
+
+1. Download `SagaroPlanLens-<version>-win-x64-portable.zip` from the [latest release](https://github.com/KhaiStimpson/sql-plan-visualizer/releases/latest).
+2. Extract the whole ZIP. It holds one `SagaroPlanLens` folder. The .NET and Windows App SDK runtimes are included.
+3. Run `PlanLens.exe` from that folder.
+
+Windows SmartScreen may warn about an unrecognised app the first time, because the build isn't code-signed. Choose **More info** > **Run anyway**. To remove PlanLens, delete the folder, and `%LOCALAPPDATA%\Sagaro\PlanLens` if you also want its [settings](#settings-and-data) gone.
+
 ## Try the sample plan
 
-On Windows 10 version 1809 or later (x64), install the .NET 8 SDK. From the repository root, open the [bundled plan](samples/nested-loop-lookup-storm.sqlplan) without connecting to SQL Server.
+Open `samples\nested-loop-lookup-storm.sqlplan` from the extracted folder (**Open**, or drag it onto the window). You don't need SQL Server for this.
+
+From a clone of this repository instead, install the .NET 8 SDK and run:
 
 ```powershell
 dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
@@ -140,13 +152,15 @@ entries in Credential Manager are left alone; you can delete them.
 
 ## Build a standalone copy
 
-Publish a self-contained Windows build:
+To build from source instead of downloading a release, publish a self-contained Windows build:
 
 ```powershell
 dotnet publish src/SqlPlanViz -c Release -o dist
 ```
 
 Run `dist/PlanLens.exe` on the target machine. The publish folder includes the Windows App SDK runtime, so an installer is not required.
+
+Releases are built by [`.github/workflows/release.yml`](.github/workflows/release.yml) when a `v*.*.*` tag is pushed on main. The version lives in [`Directory.Build.props`](Directory.Build.props), and the tag must match it. See the [changelog](CHANGELOG.md).
 
 The executable is `PlanLens.exe`. The project, solution and code namespace keep their older `SqlPlanViz` name: you never see it, and renaming it would be churn with no benefit.
 
@@ -179,3 +193,7 @@ throwaway settings folder, and drives the app through UI Automation.
 PlanLens is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
 
 For implementation and design details, see the [technical design document](docs/tdd.md).
+
+## License
+
+PlanLens is released under the [MIT License](LICENSE).
