@@ -4,4 +4,18 @@
   <PropertyGroup>
     <Version>0.1.0</Version>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <!--  The IDE rules in .editorconfig run in the build too, at the severity set there.  -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!--  New findings from the enabled Sagaro rules fail the build.  -->
+    <WarningsAsErrors>$(WarningsAsErrors);SR5000;SR5010;SR5011;SR5020;SR5030</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!--  Sagaro Rules and the Essentials rule pack. README, "Code rules".  -->
+  <ItemGroup>
+    <PackageReference Include="Sagaro.Rules" Version="0.2.1" PrivateAssets="all" />
+    <PackageReference Include="Sagaro.Rules.Essentials" Version="0.2.1" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

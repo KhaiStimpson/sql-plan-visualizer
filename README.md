@@ -188,6 +188,38 @@ To refresh the screenshots in `docs/screenshots/sagaro-ui/` and the README's ima
 app and run `pwsh tools/screenshots/sagaro-ui.ps1`. It uses the bundled sample plans and a
 throwaway settings folder, and drives the app through UI Automation.
 
+## Code rules
+
+Every project references [Sagaro Rules](https://github.com/KhaiStimpson/sagaro-rules) and its [Essentials pack](https://github.com/KhaiStimpson/sagaro-rules/blob/main/packs/Sagaro.Rules.Essentials/README.md) from [`Directory.Build.props`](Directory.Build.props). They run in the build and the IDE, never ship with the app, and a new finding fails the build. Test code isn't checked.
+
+| Rule | Don't | Instead |
+|---|---|---|
+| SR5000 | Read the system clock (`DateTime.UtcNow` and similar) | Inject a `TimeProvider`, or take the time as a parameter |
+| SR5010 | Call `Thread.Sleep` | Await `Task.Delay`, or wait for the event |
+| SR5011 | Block on a task (`.Result`, `.Wait()`) | Await it |
+| SR5020 | Create an `HttpClient` | Share one |
+| SR5030 | Write to the console, in the desktop app only | Show it in the app |
+
+**To allow one line,** say why:
+
+```csharp
+#pragma warning disable SR5000 // The crash handler needs the real time.
+...
+#pragma warning restore SR5000
+```
+
+**The baseline**, `.sagaro/baseline/SR5000.json`, lists the clock reads that were there before the rule. They don't fail the build, new ones do, and the list should only get shorter. After fixing one, run `baseline SR5000 --update`. Don't add to it: fix the finding, or allow the line.
+
+```powershell
+dotnet restore
+dotnet tool restore
+dotnet sagaro-rules list                       # the rules, and where each one runs
+dotnet sagaro-rules baseline status            # what's left in the baseline
+dotnet sagaro-rules baseline SR5000 --update   # drop the fixed entries
+```
+
+Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too; the ones existing code doesn't follow yet are suggestions.
+
 ## Technology
 
 PlanLens is built with WinUI 3, .NET 8, Win2D, CommunityToolkit.Mvvm, and Microsoft.Data.SqlClient.
