@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Geometry;
@@ -516,7 +517,7 @@ public sealed partial class SqlEditorControl : UserControl
         _horizontalScroll.Visibility = maxScrollX > 0.5 ? Visibility.Visible : Visibility.Collapsed;
 
         // The gutter grows with the line count so a 4-digit plan does not clip its numbers.
-        int digits = Math.Max(2, _document.LineCount.ToString().Length);
+        int digits = Math.Max(2, _document.LineCount.ToString(CultureInfo.CurrentCulture).Length);
         _gutterWidth = GutterMarkWidth + (digits * _charWidth) + (LineNumberPadding * 2);
 
         SetScroll(Math.Min(_scrollX, maxScrollX), Math.Min(_scrollY, maxScrollY));
@@ -668,7 +669,7 @@ public sealed partial class SqlEditorControl : UserControl
 
             using CanvasTextLayout layout = new(
                 ds,
-                (line + 1).ToString(System.Globalization.CultureInfo.CurrentCulture),
+                (line + 1).ToString(CultureInfo.CurrentCulture),
                 _lineNumberFormat,
                 numberWidth,
                 _lineHeight);

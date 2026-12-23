@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using SqlPlanViz.Common;
 using SqlPlanViz.Diagnostics;
@@ -51,34 +52,34 @@ public static class PlanNarrative
         markdown.AppendLine();
         markdown.AppendLine(Generate(statement, verbosity));
         markdown.AppendLine();
-        markdown.AppendLine($"- Operators: {statement.AllNodes.Count}");
-        markdown.AppendLine($"- Estimated subtree cost: {Format.Cost(statement.Summary.TotalSubtreeCost)}");
+        markdown.AppendLine(CultureInfo.CurrentCulture, $"- Operators: {statement.AllNodes.Count}");
+        markdown.AppendLine(CultureInfo.CurrentCulture, $"- Estimated subtree cost: {Format.Cost(statement.Summary.TotalSubtreeCost)}");
         if (statement.Summary.QueryElapsedMs is double elapsed)
         {
-            markdown.AppendLine($"- Elapsed: {Format.Milliseconds(elapsed)}");
+            markdown.AppendLine(CultureInfo.CurrentCulture, $"- Elapsed: {Format.Milliseconds(elapsed)}");
         }
 
         if (statement.Summary.QueryCpuMs is double cpu)
         {
-            markdown.AppendLine($"- CPU: {Format.Milliseconds(cpu)}");
+            markdown.AppendLine(CultureInfo.CurrentCulture, $"- CPU: {Format.Milliseconds(cpu)}");
         }
 
         foreach (PlanFinding finding in statement.Findings)
         {
             markdown.AppendLine();
-            markdown.AppendLine($"### {finding.Title}");
+            markdown.AppendLine(CultureInfo.CurrentCulture, $"### {finding.Title}");
             markdown.AppendLine();
-            markdown.AppendLine($"**{finding.Severity} · {finding.Confidence} confidence · {Format.Percent(finding.ImpactFraction)} impact**");
+            markdown.AppendLine(CultureInfo.CurrentCulture, $"**{finding.Severity} · {finding.Confidence} confidence · {Format.Percent(finding.ImpactFraction)} impact**");
             markdown.AppendLine();
             markdown.AppendLine(verbosity == ExplanationVerbosity.Terse ? FirstSentence(finding.Why) : finding.Why);
 
             foreach (Fix fix in finding.Fixes)
             {
                 markdown.AppendLine();
-                markdown.AppendLine($"- **{fix.Kind}:** {fix.Summary}");
+                markdown.AppendLine(CultureInfo.CurrentCulture, $"- **{fix.Kind}:** {fix.Summary}");
                 if (!string.IsNullOrWhiteSpace(fix.Caveat))
                 {
-                    markdown.AppendLine($"  - Caveat: {fix.Caveat}");
+                    markdown.AppendLine(CultureInfo.CurrentCulture, $"  - Caveat: {fix.Caveat}");
                 }
 
                 if (!string.IsNullOrWhiteSpace(fix.Snippet))

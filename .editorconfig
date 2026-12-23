@@ -262,8 +262,7 @@ dotnet_diagnostic.CA1852.severity = none
 
 #### Severity ####
 
-# One line per rule, because a `:warning` suffix on an option is ignored in builds below analysis level 9, and net8.0
-# projects get level 8. The SR rules are raised to errors in Directory.Build.props.
+# One line per rule. The SR rules are raised to errors in Directory.Build.props.
 
 # Enforced: the code follows these.
 # explicit types, not var
@@ -364,7 +363,24 @@ dotnet_diagnostic.CA1031.severity = suggestion
 # blocking calls in async code: 10 places, 8 IsDBNull calls on rows already read and 2 Cancel calls that must finish
 # before the next line disposes the source
 dotnet_diagnostic.CA1849.severity = suggestion
+# types that own a disposable field: 3 places, two controls and the main view model, which live as long as the window
+dotnet_diagnostic.CA1001.severity = suggestion
+
+# Not enforced: matters of design or taste, where the fix isn't clearly better.
+# nameof for a matching string: 6 places, all keys in the saved settings file, which must not change with a rename
+dotnet_diagnostic.CA1507.severity = suggestion
+# type names in identifiers: 3 places, String and Guid, which name the SQL concept they stand for
+dotnet_diagnostic.CA1720.severity = suggestion
+# members that could be static: 24 places, mostly XAML bindings and handlers and the capture and storage services
+dotnet_diagnostic.CA1822.severity = suggestion
+# concrete types over interfaces, for speed: 17 places, and the interfaces say what callers may do
+dotnet_diagnostic.CA1859.severity = suggestion
+
+# Indexers over LINQ (CA1826), except FirstOrDefault and LastOrDefault: 16 places, and an indexer needs its own empty check.
+dotnet_code_quality.CA1826.exclude_ordefault_methods = true
 
 [tests/**.cs]
 # Tests own fixtures, windows and view models that live for one test, so CA2000 is noise there.
 dotnet_diagnostic.CA2000.severity = none
+# Underscores in test names: 95 places, and they make long names readable.
+dotnet_diagnostic.CA1707.severity = suggestion

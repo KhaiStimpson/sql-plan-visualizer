@@ -933,9 +933,9 @@ public static partial class PlainLanguage
 
     private static string WaitMeaning(string waitType) => waitType.ToUpperInvariant() switch
     {
-        var w when w.StartsWith("LCK_") => "locks held by another session",
-        var w when w.StartsWith("PAGEIOLATCH") => "data to be read from disk",
-        var w when w.StartsWith("PAGELATCH") => "other sessions using the same data pages",
+        var w when w.StartsWith("LCK_", StringComparison.Ordinal) => "locks held by another session",
+        var w when w.StartsWith("PAGEIOLATCH", StringComparison.Ordinal) => "data to be read from disk",
+        var w when w.StartsWith("PAGELATCH", StringComparison.Ordinal) => "other sessions using the same data pages",
         "ASYNC_NETWORK_IO" => "the application to read the results",
         "CXPACKET" or "CXCONSUMER" or "CXSYNC_PORT" => "parallel threads to catch up with each other",
         "SOS_SCHEDULER_YIELD" => "a free CPU",

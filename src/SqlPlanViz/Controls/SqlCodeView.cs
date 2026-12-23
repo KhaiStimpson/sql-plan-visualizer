@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -216,7 +217,7 @@ public sealed class SqlCodeView : UserControl
             Foreground = _lineNumberBrush,
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 0, 10, 0),
-            Text = number.ToString(),
+            Text = number.ToString(CultureInfo.CurrentCulture),
         };
 
         Grid.SetColumn(gutter, 1);

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SqlPlanViz.Capture;
 using SqlPlanViz.Common;
@@ -97,7 +98,7 @@ public sealed partial class MainViewModel : ObservableObject
         : "Operators ranked by self time";
 
     /// <summary>The count beside the rail's "Ranked by self time" item; empty with no plan.</summary>
-    public string RankedOperatorCountText => RankedOperators.Count > 0 ? RankedOperators.Count.ToString() : string.Empty;
+    public string RankedOperatorCountText => RankedOperators.Count > 0 ? RankedOperators.Count.ToString(CultureInfo.CurrentCulture) : string.Empty;
 
     public ObservableCollection<SessionPlanItem> SessionPlans { get; } = [];
 

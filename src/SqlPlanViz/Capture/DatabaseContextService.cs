@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.SqlClient;
 
 namespace SqlPlanViz.Capture;
@@ -40,9 +41,9 @@ public sealed record DatabaseStatisticInfo
     public long? Rows { get; init; }
     public long? ModificationCount { get; init; }
 
-    public string Detail => $"Updated {(LastUpdated is null ? "unknown" : LastUpdated.Value.ToString("g"))}"
-        + $" · {(Rows is null ? "?" : Rows.Value.ToString("N0"))} rows"
-        + $" · {(ModificationCount is null ? "?" : ModificationCount.Value.ToString("N0"))} modified";
+    public string Detail => $"Updated {(LastUpdated is null ? "unknown" : LastUpdated.Value.ToString("g", CultureInfo.CurrentCulture))}"
+        + $" · {(Rows is null ? "?" : Rows.Value.ToString("N0", CultureInfo.CurrentCulture))} rows"
+        + $" · {(ModificationCount is null ? "?" : ModificationCount.Value.ToString("N0", CultureInfo.CurrentCulture))} modified";
 }
 
 public sealed record QueryStorePlanEntry
@@ -56,7 +57,7 @@ public sealed record QueryStorePlanEntry
     public string PlanXml { get; init; } = string.Empty;
 
     public string Title => QueryText.Replace('\r', ' ').Replace('\n', ' ').Trim() is { Length: > 90 } text ? text[..90] + "…" : QueryText.Replace('\r', ' ').Replace('\n', ' ').Trim();
-    public string Detail => $"Plan {PlanId} · {ExecutionCount:N0} executions · {AverageDurationMs:N1} ms avg · {(LastExecutionTime is null ? "never" : LastExecutionTime.Value.ToString("g"))}";
+    public string Detail => $"Plan {PlanId} · {ExecutionCount:N0} executions · {AverageDurationMs:N1} ms avg · {(LastExecutionTime is null ? "never" : LastExecutionTime.Value.ToString("g", CultureInfo.CurrentCulture))}";
 }
 
 /// <summary>Read-only catalog and DMV lookups used to judge plan suggestions against the live database.</summary>
@@ -82,8 +83,8 @@ public sealed class DatabaseContextService
                     QueryId = reader.GetInt64(0),
                     PlanId = reader.GetInt64(1),
                     LastExecutionTime = reader.IsDBNull(2) ? null : reader.GetDateTime(2),
-                    ExecutionCount = reader.IsDBNull(3) ? 0 : Convert.ToInt64(reader.GetValue(3)),
-                    AverageDurationMs = reader.IsDBNull(4) ? 0 : Convert.ToDouble(reader.GetValue(4)),
+                    ExecutionCount = reader.IsDBNull(3) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
+                    AverageDurationMs = reader.IsDBNull(4) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
                     QueryText = reader.GetString(5),
                     PlanXml = reader.GetString(6),
                 });

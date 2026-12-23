@@ -851,7 +851,7 @@ public static class FixPlanner
                 && existingKeys.Count <= keyNames.Count
                 && existingKeys.Select((k, i) => string.Equals(k, keyNames[i], StringComparison.OrdinalIgnoreCase)).All(x => x))
             {
-                explanation.Append($" It also covers everything {existing} does, so that index can be dropped once nothing else uses it.");
+                explanation.Append(CultureInfo.InvariantCulture, $" It also covers everything {existing} does, so that index can be dropped once nothing else uses it.");
             }
 
             List<string> columns = keyNames.Concat(include).ToList();

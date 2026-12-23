@@ -217,7 +217,7 @@ dotnet sagaro-rules list                       # the rules, and where each one r
 dotnet sagaro-rules check                      # the findings, without a build
 ```
 
-Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. Two rules stay suggestions, because fixing them can change behaviour: CA1031 (catching general exceptions) and CA1849 (blocking calls in async code).
+Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. The SDK analyzers run at `latest-recommended`. The few of their rules that stay suggestions are listed there with the reason, such as CA1031 (catching general exceptions) and CA1849 (blocking calls in async code), where a fix can change behaviour.
 
 ## Technology
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using SqlPlanViz.Model;
@@ -153,8 +154,8 @@ public sealed class KeyLookupStormRule : IPlanRule
         }
 
         StringBuilder sb = new();
-        sb.AppendLine($"CREATE NONCLUSTERED INDEX [{indexName}]");
-        sb.Append($"ON [{schema}].[{table}] (");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"CREATE NONCLUSTERED INDEX [{indexName}]");
+        sb.Append(CultureInfo.InvariantCulture, $"ON [{schema}].[{table}] (");
         sb.Append(string.Join(", ", keys.Select(k => $"[{k}]")));
         sb.Append(')');
 

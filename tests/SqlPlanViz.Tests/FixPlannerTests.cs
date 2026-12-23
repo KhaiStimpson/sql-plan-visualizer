@@ -242,7 +242,7 @@ public class FixPlannerTests(ITestOutputHelper output)
             sb.AppendLine(CultureInfo.InvariantCulture, $"Change: {change.Title} [{change.Kind}, {change.Safety}] line {change.Line?.ToString(CultureInfo.InvariantCulture) ?? "-"}");
             foreach (SqlEdit edit in change.Edits)
             {
-                sb.AppendLine(CultureInfo.InvariantCulture, $"    edit @{edit.Start}+{edit.Length}: \"{plan.SourceSql.Substring(edit.Start, edit.Length)}\" -> \"{edit.Replacement}\"");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"    edit @{edit.Start}+{edit.Length}: \"{plan.SourceSql.AsSpan(edit.Start, edit.Length)}\" -> \"{edit.Replacement}\"");
             }
 
             if (change.Script is not null)
