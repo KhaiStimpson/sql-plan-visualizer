@@ -1,4 +1,5 @@
 using SqlPlanViz.Capture;
+using SqlPlanViz.ViewModels;
 using Xunit;
 
 namespace SqlPlanViz.Tests;
@@ -52,6 +53,25 @@ public sealed class ConnectionSettingsTests
             Assert.Contains(reason, error.Message, StringComparison.Ordinal);
             Assert.DoesNotContain("zq9", error.ToString(), StringComparison.Ordinal);
         }
+    }
+
+    [Fact]
+    public void ChoosingAServerIsNotCalledConnected()
+    {
+        MainViewModel viewModel = new(TimeProvider.System);
+        Assert.Equal("Not connected", viewModel.ConnectionLabel);
+        List<string?> changed = [];
+        viewModel.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        viewModel.Connection.Server = "made-up.invalid";
+        viewModel.NotifyConnectionChanged();
+
+        Assert.True(viewModel.HasServer);
+        Assert.Equal("Server", viewModel.ConnectionLabel);
+        Assert.Contains(nameof(MainViewModel.ConnectionLabel), changed);
+
+        viewModel.Disconnect();
+        Assert.Equal("Not connected", viewModel.ConnectionLabel);
     }
 
     [Fact]
