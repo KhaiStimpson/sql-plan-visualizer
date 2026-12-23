@@ -4,8 +4,8 @@ namespace SqlPlanViz.Diagnostics;
 
 /// <summary>
 /// One diagnostic rule. Pure logic — no WinUI/Win2D types (tuning-roadmap.md ground rules).
-/// A rule that throws is caught and skipped by <see cref="RuleEngine"/>; it must never break
-/// plan viewing.
+/// A rule that throws is caught by <see cref="RuleEngine"/> and shown as a check that couldn't
+/// finish; it must never break plan viewing.
 /// </summary>
 public interface IPlanRule
 {

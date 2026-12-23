@@ -1261,6 +1261,23 @@
                                     TextWrapping="Wrap" />
                             </StackPanel>
 
+                            <!--  Checks that failed: the page must not read as a clean bill of health.  -->
+                            <Border
+                                Padding="16,10"
+                                Style="{StaticResource GaugeCallout}"
+                                Visibility="{x:Bind ViewModel.Fix.HasUnfinishedMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource GaugeSevWarn}" Text="Part of the analysis couldn't finish" />
+                                    <TextBlock
+                                        x:Name="FixUnfinished"
+                                        AutomationProperties.AutomationId="FixUnfinished"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        IsTextSelectionEnabled="True"
+                                        Style="{StaticResource GaugeCalloutText}"
+                                        Text="{x:Bind ViewModel.Fix.UnfinishedMessage, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
                             <!--  Apply actions: the view's one primary, then the narrower apply and copy.  -->
                             <StackPanel
                                 Orientation="Horizontal"
@@ -2305,11 +2322,30 @@
                         Padding="0"
                         Visibility="{x:Bind ViewModel.HasPlan, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
+                            <!--  Checks that failed: the page must not read as a clean bill of health.  -->
+                            <Border
+                                Margin="14,16,14,0"
+                                Padding="16,10"
+                                Style="{StaticResource GaugeCallout}"
+                                Visibility="{x:Bind ViewModel.Fix.HasUnfinishedMessage, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Style="{StaticResource GaugeSevWarn}" Text="Part of the analysis couldn't finish" />
+                                    <TextBlock
+                                        x:Name="CausesUnfinished"
+                                        AutomationProperties.AutomationId="CausesUnfinished"
+                                        AutomationProperties.LiveSetting="Polite"
+                                        IsTextSelectionEnabled="True"
+                                        Style="{StaticResource GaugeCalloutText}"
+                                        Text="{x:Bind ViewModel.Fix.UnfinishedMessage, Mode=OneWay}" />
+                                </StackPanel>
+                            </Border>
+
                             <TextBlock
                                 Margin="14,16,14,0"
+                                AutomationProperties.AutomationId="NoFindings"
                                 Foreground="{ThemeResource GaugeFg2Brush}"
                                 TextWrapping="Wrap"
-                                Text="No diagnostic findings for the available plan data."
+                                Text="{x:Bind ViewModel.Fix.NoFindingsText, Mode=OneWay}"
                                 Visibility="{x:Bind ViewModel.HasFindings, Mode=OneWay, Converter={StaticResource InverseBoolToVisibility}}" />
 
                             <!--
@@ -2695,7 +2731,7 @@
                             <TextBlock
                                 Margin="14,0,14,0"
                                 Foreground="{ThemeResource GaugeFg2Brush}"
-                                Text="No steps to show for this plan."
+                                Text="{x:Bind ViewModel.Fix.NoStepsText, Mode=OneWay}"
                                 TextWrapping="Wrap"
                                 Visibility="{x:Bind ViewModel.Fix.HasNoTodaySteps, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                             <ItemsControl

@@ -57,7 +57,7 @@ public static class FixPlanner
         IReadOnlyList<PlanFinding> findings = statement.Findings;
         if (findings.Count == 0)
         {
-            return FixPlan.Empty with { SourceSql = sql };
+            return (statement.UnfinishedChecks.Count == 0 ? FixPlan.Empty : FixPlan.NotFullyChecked) with { SourceSql = sql };
         }
 
         PlanFacts facts = new(statement, sql, parserVersion);

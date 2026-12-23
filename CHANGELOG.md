@@ -6,6 +6,15 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A plan is no longer called clean when a check on it failed. PlanLens names the checks, and any part of
+  the fix, steps or comparison, that couldn't finish, and writes the detail to `errors.log` in its data
+  folder. Finding counts are left out of a comparison when a check failed on either plan.
+- Theme and Reduced motion say so when they can't be saved, and go back to the saved choice. Before, the
+  change was undone at the next launch without a word.
+- A settings file that can't be read at startup is no longer replaced with the defaults by the next change.
+
 ## [0.1.0] - 2026-12-16
 
 The first public release, under the name Sagaro PlanLens (formerly SQL Plan Visualizer). A portable,

@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SqlPlanViz.Common;
 using SqlPlanViz.Diagnostics;
@@ -32,6 +31,21 @@ public sealed partial class FixViewModel : ObservableObject
     private PlanStatement? _current;
     private string? _baselineSql;
     private PlanStatement? _lastRefreshedCurrent;
+    private readonly ErrorLog _log;
+    private readonly SortedDictionary<Builder, string> _failures = [];
+
+    /// <summary>False once a failure couldn't be written to the log.</summary>
+    private bool _logged = true;
+
+    public FixViewModel(ErrorLog log) => _log = log;
+
+    /// <summary>The parts of the analysis built here, in the order their failures are listed.</summary>
+    private enum Builder
+    {
+        Fix,
+        Steps,
+        Comparison,
+    }
 
     [ObservableProperty]
     private FixPlan _plan = FixPlan.Empty;
@@ -56,6 +70,11 @@ public sealed partial class FixViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasErrorMessage))]
     private string? _errorMessage;
+
+    /// <summary>The checks and other analysis that failed on the plan on screen, in plain words.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnfinishedMessage))]
+    private string? _unfinishedMessage;
 
     /// <summary>What "Did this help?" recorded, once answered.</summary>
     [ObservableProperty]
@@ -141,6 +160,17 @@ public sealed partial class FixViewModel : ObservableObject
 
     public bool HasErrorMessage => !string.IsNullOrEmpty(ErrorMessage);
 
+    public bool HasUnfinishedMessage => !string.IsNullOrEmpty(UnfinishedMessage);
+
+    /// <summary>The Causes tab with no findings: only a full set of checks can call the plan clean.</summary>
+    public string NoFindingsText => _statement?.UnfinishedChecks.Count > 0
+        ? "The checks that finished found nothing in the available plan data."
+        : "No diagnostic findings for the available plan data.";
+
+    public string NoStepsText => _failures.ContainsKey(Builder.Steps)
+        ? "Could not work out the steps for this plan."
+        : "No steps to show for this plan.";
+
     /// <summary>The editor text before the last apply, for Revert.</summary>
     public string? TextBeforeApply { get; private set; }
 
@@ -182,6 +212,8 @@ public sealed partial class FixViewModel : ObservableObject
             ErrorMessage = null;
         }
 
+        _failures.Clear();
+        _logged = true;
         FixPlan plan = statement is null ? FixPlan.Empty with { Verdict = string.Empty, Summary = string.Empty } : BuildPlan(statement, _sql, parserVersion);
 
         IReadOnlyList<ExecutionStep> today;
@@ -213,6 +245,7 @@ public sealed partial class FixViewModel : ObservableObject
         }
 
         _sql = currentSql;
+        _failures.Remove(Builder.Fix);
         FixPlan plan = BuildPlan(_statement, currentSql, _parserVersion);
         Show(plan, _statement, [.. TodaySteps.Select(s => s.Step)], [.. AfterSteps.Select(s => s.Step)], Outcome);
         return plan;
@@ -279,6 +312,7 @@ public sealed partial class FixViewModel : ObservableObject
     {
         Plan = plan;
         Outcome = outcome;
+        UnfinishedMessage = DescribeUnfinished();
 
         Changes.Clear();
         int number = 1;
@@ -337,6 +371,8 @@ public sealed partial class FixViewModel : ObservableObject
         OnPropertyChanged(nameof(HasNoCauses));
         OnPropertyChanged(nameof(HasTodaySteps));
         OnPropertyChanged(nameof(HasNoTodaySteps));
+        OnPropertyChanged(nameof(NoStepsText));
+        OnPropertyChanged(nameof(NoFindingsText));
         OnPropertyChanged(nameof(HasAfterSteps));
         OnPropertyChanged(nameof(HasOutcome));
         OnPropertyChanged(nameof(ShowEstimate));
@@ -350,7 +386,7 @@ public sealed partial class FixViewModel : ObservableObject
     }
 
     // The domain builders are separate work; a failure in one must cost its surface, not the app.
-    private static FixPlan BuildPlan(PlanStatement statement, string sql, SqlParserVersion? parserVersion)
+    private FixPlan BuildPlan(PlanStatement statement, string sql, SqlParserVersion? parserVersion)
     {
         try
         {
@@ -358,12 +394,12 @@ public sealed partial class FixViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"FixPlanner failed: {ex}");
-            return FixPlan.Empty with { SourceSql = sql };
+            ReportFailure(Builder.Fix, "The proposed fix could not be worked out.", ex);
+            return FixPlan.Failed with { SourceSql = sql };
         }
     }
 
-    private static IReadOnlyList<ExecutionStep> BuildSteps(PlanStatement statement, string? sql, SqlParserVersion? parserVersion)
+    private IReadOnlyList<ExecutionStep> BuildSteps(PlanStatement statement, string? sql, SqlParserVersion? parserVersion)
     {
         try
         {
@@ -371,12 +407,12 @@ public sealed partial class FixViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"ExecutionSteps failed: {ex}");
+            ReportFailure(Builder.Steps, "The steps SQL Server takes could not be worked out.", ex);
             return [];
         }
     }
 
-    private static OutcomeComparison? Compare(PlanStatement before, PlanStatement after)
+    private OutcomeComparison? Compare(PlanStatement before, PlanStatement after)
     {
         try
         {
@@ -384,9 +420,52 @@ public sealed partial class FixViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"OutcomeComparison failed: {ex}");
+            ReportFailure(Builder.Comparison, "The plans before and after the change could not be compared.", ex);
             return null;
         }
+    }
+
+    private void ReportFailure(Builder builder, string problem, Exception exception)
+    {
+        _failures[builder] = problem;
+        _logged &= _log.Write(problem, exception);
+    }
+
+    /// <summary>Names what couldn't finish for the plans on screen, or null when everything did.</summary>
+    private string? DescribeUnfinished()
+    {
+        List<UnfinishedCheck> checks = new[] { _statement, _baseline }
+            .SelectMany(s => s?.UnfinishedChecks ?? [])
+            .DistinctBy(c => c.RuleId)
+            .ToList();
+        foreach (UnfinishedCheck check in checks)
+        {
+            _logged &= _log.Write($"The check \"{check.RuleId}\" could not finish.", check.Error);
+        }
+
+        List<string> problems = new();
+        if (checks.Count == 1)
+        {
+            problems.Add($"PlanLens couldn't check for {checks[0].LooksFor}: that check stopped with an error.");
+        }
+        else if (checks.Count > 1)
+        {
+            string all = string.Join(", ", checks.SkipLast(1).Select(c => c.LooksFor));
+            problems.Add($"PlanLens couldn't check for {all} or {checks[^1].LooksFor}: those checks stopped with an error.");
+        }
+
+        problems.AddRange(_failures.Values);
+        if (problems.Count == 0)
+        {
+            return null;
+        }
+
+        if (_logged)
+        {
+            problems.Add($"The details are in {ErrorLog.FileName}, in the data folder shown in Settings.");
+        }
+
+        return string.Join(" ", problems);
     }
 }
 

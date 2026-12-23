@@ -87,11 +87,16 @@ public sealed record OutcomeComparison
             metrics.Add(new OutcomeMetric("Disk spills", SpillText(bCount, bPages), SpillText(aCount, aPages), change, direction));
         }
 
-        int beforeFindings = before.Findings.Count;
-        int afterFindings = after.Findings.Count;
+        // A check that failed on either plan makes the counts say nothing about the change.
+        bool fullyChecked = before.UnfinishedChecks.Count == 0 && after.UnfinishedChecks.Count == 0;
+        int beforeFindings = fullyChecked ? before.Findings.Count : 0;
+        int afterFindings = fullyChecked ? after.Findings.Count : 0;
         (string Change, OutcomeDirection Direction) findings = Counted(beforeFindings, afterFindings);
-        metrics.Add(new OutcomeMetric("Findings", beforeFindings.ToString(CultureInfo.CurrentCulture),
-            afterFindings.ToString(CultureInfo.CurrentCulture), findings.Change, findings.Direction));
+        if (fullyChecked)
+        {
+            metrics.Add(new OutcomeMetric("Findings", beforeFindings.ToString(CultureInfo.CurrentCulture),
+                afterFindings.ToString(CultureInfo.CurrentCulture), findings.Change, findings.Direction));
+        }
 
         if (measured && MemoryUsed(before) is double bMem && MemoryUsed(after) is double aMem)
         {

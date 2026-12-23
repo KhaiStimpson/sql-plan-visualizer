@@ -150,6 +150,9 @@ crash log. Saved passwords are in Windows Credential Manager under "Sagaro PlanL
 fresh, so enter them again once. The old `%LOCALAPPDATA%\SqlPlanViz\` folder and any `SqlPlanViz`
 entries in Credential Manager are left alone; you can delete them.
 
+**If PlanLens says part of its analysis couldn't finish,** the detail is in `errors.log` in the same
+folder.
+
 ## Build a standalone copy
 
 To build from source instead of downloading a release, publish a self-contained Windows build:
