@@ -8,6 +8,8 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ### Fixed
 
+- PlanLens no longer closes when a second window is asked for while one is open, such as by pressing **Paste
+  Showplan XML** twice quickly.
 - **Test connection** and **Save as profile** no longer change the server PlanLens uses. Before, closing the
   window with **Cancel** afterwards left the new server in use while the command bar showed the old one. Test
   also no longer deletes a saved password when **Remember password** isn't ticked, or adds to the recent list.

@@ -288,7 +288,7 @@ public sealed partial class MainPage : Page
 
         view.ConfirmationChanged += (_, confirmed) => dialog.IsPrimaryButtonEnabled = confirmed;
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary || !view.IsConfirmed)
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary || !view.IsConfirmed)
         {
             return;
         }
@@ -793,7 +793,7 @@ public sealed partial class MainPage : Page
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Primary;
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) == ContentDialogResult.Primary)
         {
             ViewModel.LoadFromXml(input.Text, "Pasted XML");
         }
@@ -824,7 +824,7 @@ public sealed partial class MainPage : Page
         AddTestButton(dialog, view);
 
         // Profiles can be saved and deleted in the dialog, whichever way it closes.
-        ContentDialogResult result = await dialog.ShowAsync();
+        ContentDialogResult result = await ShowDialogAsync(dialog);
         RefreshConnectionProfiles();
         if (result != ContentDialogResult.Primary)
         {
@@ -866,7 +866,7 @@ public sealed partial class MainPage : Page
         AddTestButton(dialog, view);
 
         // Profiles can be saved and deleted in the dialog, whichever way it closes.
-        ContentDialogResult result = await dialog.ShowAsync();
+        ContentDialogResult result = await ShowDialogAsync(dialog);
         RefreshConnectionProfiles();
         if (result != ContentDialogResult.Primary)
         {
@@ -1099,6 +1099,8 @@ public sealed partial class MainPage : Page
         storyboard.Begin();
     }
 
+    private readonly DialogGate _dialogs = new();
+
     private bool _syncingRail;
 
     /// <summary>The last view that wasn't Settings or About: where Esc goes back to.</summary>
@@ -1169,7 +1171,7 @@ public sealed partial class MainPage : Page
         dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Close;
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
         {
             return;
         }
@@ -1266,7 +1268,9 @@ public sealed partial class MainPage : Page
     {
         ContentDialog dialog = CreateDialog(title, null, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
         dialog.CloseButtonText = "Close";
-        await dialog.ShowAsync();
+
+        // The answer to a check, so it is never dropped.
+        await ShowDialogAsync(dialog, mustBeSeen: true);
     }
 
     private void OnDeltaSortChanged(object sender, SelectionChangedEventArgs e)
@@ -1590,6 +1594,17 @@ public sealed partial class MainPage : Page
         }
 
         return dialog;
+    }
+
+    /// <summary>
+    /// Shows a dialog the user asked for. While another is open it isn't shown, and the result is
+    /// None, as if it was cancelled; one that <paramref name="mustBeSeen"/> waits for its turn
+    /// instead. Never call ShowAsync on a dialog directly: a second one closes the app.
+    /// </summary>
+    private Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog, bool mustBeSeen = false)
+    {
+        Task<ContentDialogResult> Show() => dialog.ShowAsync().AsTask();
+        return mustBeSeen ? _dialogs.ShowNextAsync(Show) : _dialogs.ShowAsync(Show, ContentDialogResult.None);
     }
 
     /// <summary>A Gauge brush resolved against this page's current theme (code-built UI).</summary>

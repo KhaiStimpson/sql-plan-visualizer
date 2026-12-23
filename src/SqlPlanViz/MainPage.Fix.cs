@@ -98,6 +98,12 @@ public sealed partial class MainPage
             }
 
             bool connected = ViewModel.Connection.HasTarget;
+            if (scripts.Count > 0 && connected && _dialogs.IsOpen)
+            {
+                fix.StatusMessage = "Nothing was applied, because another window was open. Close it and try again.";
+                return;
+            }
+
             if (scripts.Count > 0 && connected && !await ConfirmScriptsAsync(scripts))
             {
                 return;
@@ -190,7 +196,7 @@ public sealed partial class MainPage
         dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
         view.ConfirmationChanged += (_, confirmed) => dialog.IsPrimaryButtonEnabled = confirmed;
 
-        return await dialog.ShowAsync() == ContentDialogResult.Primary && view.IsConfirmed;
+        return await ShowDialogAsync(dialog) == ContentDialogResult.Primary && view.IsConfirmed;
     }
 
     private void OnRevertFix(object sender, RoutedEventArgs e) => _ = RevertFixAsync();
