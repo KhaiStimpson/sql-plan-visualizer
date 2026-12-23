@@ -220,11 +220,12 @@ public sealed class PlanCaptureService
         reader.FieldCount == 1
         && string.Equals(reader.GetName(0), ShowplanColumn, StringComparison.OrdinalIgnoreCase);
 
-    internal static string BuildConnectionString(ConnectionSettings settings)
+    /// <summary>What the SQL client is given, password included: never show, log or save it.</summary>
+    public static string BuildConnectionString(ConnectionSettings settings)
     {
         if (!string.IsNullOrWhiteSpace(settings.RawConnectionString))
         {
-            return BuildFromRawConnectionString(settings.RawConnectionString.Trim());
+            return BuildFromRawConnectionString(settings.RawConnectionString.Trim(), settings.Password);
         }
 
         if (string.IsNullOrWhiteSpace(settings.Server))
@@ -271,19 +272,27 @@ public sealed class PlanCaptureService
     /// <summary>
     /// Connection-string mode: parse the pasted ADO.NET string verbatim (this validates and
     /// normalises it), only supplying <c>ApplicationName</c> / <c>ConnectTimeout</c> when the
-    /// string does not already set them.
+    /// string does not already set them, and the password when it is kept apart from the string.
     /// </summary>
-    private static string BuildFromRawConnectionString(string raw)
+    private static string BuildFromRawConnectionString(string raw, string password)
     {
         SqlConnectionStringBuilder builder;
         try
         {
             builder = new SqlConnectionStringBuilder(raw);
         }
-        catch (Exception ex) when (ex is ArgumentException or FormatException or KeyNotFoundException)
+        catch (Exception ex) when (ConnectionStringPassword.IsParseError(ex))
         {
+            if (ConnectionStringPassword.MayBeIn(raw))
+            {
+                // The parser quotes what it didn't expect, which can be part of the password.
+                throw new PlanCaptureException("That connection string could not be parsed. Check each setting, and put quotes around a password that has a semicolon in it.");
+            }
+
             throw new PlanCaptureException($"That connection string could not be parsed: {ex.Message}", ex);
         }
+
+        ConnectionStringPassword.AddTo(builder, password);
 
         if (!builder.ContainsKey("Application Name"))
         {

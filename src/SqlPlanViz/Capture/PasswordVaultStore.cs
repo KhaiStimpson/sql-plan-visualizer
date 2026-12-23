@@ -128,6 +128,39 @@ public sealed class PasswordVaultStore
         }
     }
 
+    /// <summary>
+    /// Stores a connection string's password and returns the new
+    /// <see cref="ConnectionProfile.PasswordKey"/> for it. Windows has given the password back by
+    /// then, so the caller can drop its own copy. A failure leaves nothing behind.
+    /// </summary>
+    public string SaveForConnectionString(string password)
+    {
+        string key = Guid.NewGuid().ToString("N");
+        Save(ConnectionProfile.ConnectionStringOwner, key, password);
+        try
+        {
+            if (Retrieve(ConnectionProfile.ConnectionStringOwner, key) == password)
+            {
+                return key;
+            }
+
+            throw new PasswordVaultException("Could not save the password", new InvalidOperationException("Windows did not give the same password back."));
+        }
+        catch (PasswordVaultException)
+        {
+            try
+            {
+                Remove(ConnectionProfile.ConnectionStringOwner, key);
+            }
+            catch (PasswordVaultException)
+            {
+                // The first failure is the one to report; this entry has no profile pointing at it.
+            }
+
+            throw;
+        }
+    }
+
     /// <summary>Removes any stored password for this server + login. Safe when none exists.</summary>
     public void Remove(string server, string userId)
     {

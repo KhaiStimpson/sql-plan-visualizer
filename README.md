@@ -146,7 +146,15 @@ PlanLens keeps its settings in `%LOCALAPPDATA%\Sagaro\PlanLens\settings.json` (t
 motion and the inspector width), next to saved connection profiles, recent connections and the
 crash log. Saved passwords are in Windows Credential Manager under "Sagaro PlanLens".
 If the profiles or recent connections file is damaged, PlanLens keeps a copy beside it, such as
-`connection-profiles.damaged.json`, before it writes a new one.
+`connection-profiles.damaged.json`, before it writes a new one. Passwords are left out of the copy.
+
+A profile saved from a connection string is saved without its password. Tick **Remember password with
+the profile** to keep the password in Credential Manager; otherwise you type it when you load the
+profile.
+
+**Version 0.1.0 saved the whole connection string, password included.** PlanLens now moves those
+passwords to Credential Manager when it starts, and tells you. If a backup or a copy of the old
+`connection-profiles.json` could have been seen by someone else, change the password on the server.
 
 **Upgrading from an earlier version:** your theme carries over, but saved connections start
 fresh, so enter them again once. The old `%LOCALAPPDATA%\SqlPlanViz\` folder and any `SqlPlanViz`

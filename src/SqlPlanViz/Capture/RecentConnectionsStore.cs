@@ -43,11 +43,16 @@ public sealed class RecentConnectionsStore
 
     /// <summary>
     /// Moves <paramref name="entry"/> to the front, de-duplicated by server + database
-    /// (case-insensitive), capped at <see cref="MaxEntries"/>. Blank-server entries are ignored.
+    /// (case-insensitive), capped at <see cref="MaxEntries"/>. Blank-server entries are
+    /// ignored, and so is one with a password in it: a connection string pasted into the wrong field.
     /// </summary>
     public void Record(RecentConnection entry)
     {
-        if (entry is null || string.IsNullOrWhiteSpace(entry.Server))
+        if (entry is null
+            || string.IsNullOrWhiteSpace(entry.Server)
+            || ConnectionStringPassword.MayBeIn(entry.Server)
+            || ConnectionStringPassword.MayBeIn(entry.Database)
+            || ConnectionStringPassword.MayBeIn(entry.UserId))
         {
             return;
         }

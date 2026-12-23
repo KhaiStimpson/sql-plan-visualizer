@@ -83,6 +83,14 @@ public sealed partial class MainPage : Page
 
         // Start on the canvas rather than letting the first title-bar control take focus.
         Loaded += (_, _) => Canvas.Focus(FocusState.Pointer);
+
+        // Before anything reads the profiles; shown once the page is there to read out.
+        string? passwordsMoved = ProfilePasswordMove.Run(_profileStore, _profilePasswords);
+        if (passwordsMoved is not null)
+        {
+            Loaded += (_, _) => ShowPasswordProblem(passwordsMoved);
+        }
+
         RefreshConnectionProfiles();
     }
 
@@ -453,12 +461,17 @@ public sealed partial class MainPage : Page
         {
             try
             {
-                password = _profilePasswords.Retrieve(profile.Server, profile.UserId);
+                password = _profilePasswords.Retrieve(profile.PasswordServer, profile.PasswordLogin);
             }
             catch (PasswordVaultException ex)
             {
                 problem = $"{ex.Message} It was kept; choose Connect and type it.";
             }
+        }
+
+        if (problem is null && password is null && profile.IsRawConnectionString && ConnectionStringPassword.IsMissing(profile.RawConnectionString))
+        {
+            problem = $"No password is saved for “{profile.Name}”. Choose Connect and type it.";
         }
 
         ShowPasswordProblem(problem);
@@ -476,7 +489,7 @@ public sealed partial class MainPage : Page
     /// <summary>x:Bind helper for the profiles table's authentication column.</summary>
     public static string ProfileAuth(AuthMode auth, bool passwordIsVaulted, bool isRawConnectionString) =>
         isRawConnectionString
-            ? "Connection string"
+            ? passwordIsVaulted ? "Connection string · saved password" : "Connection string"
             : auth switch
             {
                 AuthMode.EntraMfa => "Microsoft Entra MFA",
@@ -805,13 +818,15 @@ public sealed partial class MainPage : Page
             }
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        // Profiles can be saved and deleted in the dialog, whichever way it closes.
+        ContentDialogResult result = await dialog.ShowAsync();
+        RefreshConnectionProfiles();
+        if (result != ContentDialogResult.Primary)
         {
             return;
         }
 
         ShowPasswordProblem(view.Commit());
-        RefreshConnectionProfiles();
         ViewModel.NotifyConnectionChanged();
 
         // Connecting without capturing is still a connection: the editor's completion and the
@@ -859,13 +874,15 @@ public sealed partial class MainPage : Page
             }
         };
 
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+        // Profiles can be saved and deleted in the dialog, whichever way it closes.
+        ContentDialogResult result = await dialog.ShowAsync();
+        RefreshConnectionProfiles();
+        if (result != ContentDialogResult.Primary)
         {
             return;
         }
 
         ShowPasswordProblem(view.Commit());
-        RefreshConnectionProfiles();
         await ViewModel.CaptureAsync(view.Query, view.Mode);
 
         // One schema read per connection, on connect rather than on a keystroke, and the
@@ -1148,7 +1165,9 @@ public sealed partial class MainPage : Page
     {
         ContentDialog dialog = CreateDialog(
             $"Remove \u201c{profile.Name}\u201d?",
-            "The profile and any password saved with it are deleted. This doesn't change the server.",
+            profile.PasswordIsVaulted && ProfileRemoval.IsPasswordShared(profile, _profileStore.Load())
+                ? "The profile is deleted. Its saved password is kept, because another saved profile uses it. This doesn't change the server."
+                : "The profile and any password saved with it are deleted. This doesn't change the server.",
             null);
         dialog.PrimaryButtonText = "Remove profile";
         dialog.PrimaryButtonStyle = (Style)Application.Current.Resources["GaugeDangerButton"];
@@ -1377,7 +1396,8 @@ public sealed partial class MainPage : Page
         ViewModel.PasswordProblem = problem;
         if (problem is not null)
         {
-            LiveRegion.Announce(PasswordProblemText);
+            // After layout, because an element that isn't on screen yet announces nothing.
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => LiveRegion.Announce(PasswordProblemText));
         }
     }
 

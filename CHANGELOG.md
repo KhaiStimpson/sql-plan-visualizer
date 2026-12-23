@@ -24,6 +24,15 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
   stored one, and a profile whose password can't be deleted is kept so you can try again.
 - Loading a profile without a saved password clears the password field. Before, it kept the password of
   the profile you loaded before it.
+- A profile saved from a connection string no longer has the password in `connection-profiles.json`. The
+  password is kept in Windows Credential Manager if you tick **Remember password with the profile**, and
+  left out if you don't. Passwords in profiles you already saved are moved there at the next start, and
+  PlanLens tells you. A backup of the old file may still have them.
+- A connection string that can't be read is no longer saved as a profile, because PlanLens can't tell
+  whether it has a password in it. The error for one no longer quotes part of the password, and the copy
+  kept of a damaged profiles file has no passwords in it.
+- Deleting a profile in the connect window now deletes its saved password too, as Settings does. A password
+  that another saved profile uses is kept, in both places.
 
 ## [0.1.0] - 2026-12-16
 
