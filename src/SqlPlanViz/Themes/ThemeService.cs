@@ -57,21 +57,31 @@ public static class ThemeService
         ApplyCaptionColors();
     }
 
-    public static void SetPreference(ThemePreference preference)
+    /// <summary>
+    /// Saves the choice, then applies it. Returns why it couldn't be saved, or null; the theme
+    /// stays as it was then, so it never changes back by itself at the next launch.
+    /// </summary>
+    public static string? SetPreference(ThemePreference preference)
     {
         EnsureLoaded();
         if (preference == _preference)
         {
-            return;
+            return null;
+        }
+
+        if (SettingsService.Current.SetTheme(preference) is { } problem)
+        {
+            return problem;
         }
 
         _preference = preference;
-        SettingsService.Current.Theme = preference;
 
         if (_root is not null)
         {
             _root.RequestedTheme = ToElementTheme(preference);
         }
+
+        return null;
     }
 
     private static void OnActualThemeChanged()
