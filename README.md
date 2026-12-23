@@ -217,7 +217,7 @@ dotnet sagaro-rules list                       # the rules, and where each one r
 dotnet sagaro-rules check                      # the findings, without a build
 ```
 
-Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too; the ones existing code doesn't follow yet are suggestions.
+Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. Two rules stay suggestions, because fixing them can change behaviour: CA1031 (catching general exceptions) and CA1849 (blocking calls in async code).
 
 ## Technology
 

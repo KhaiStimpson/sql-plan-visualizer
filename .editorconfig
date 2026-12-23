@@ -1,7 +1,7 @@
 # The shared Sagaro code style, from Lumen.
 #
 # Severity: see "Severity" below. `error` fails the build (EnforceCodeStyleInBuild). A rule the code does not follow
-# yet stays at `suggestion` and is raised to `error` in the pull request that brings the code into line.
+# stays at `suggestion`, and is raised to `error` in the pull request that brings the code into line.
 
 root = true
 
@@ -358,10 +358,11 @@ dotnet_diagnostic.IDE0049.severity = warning
 # pattern matching over is with a cast, where the result isn't stored
 dotnet_diagnostic.IDE0038.severity = warning
 
-# Not enforced yet: existing code breaks these.
-# catching general exceptions
+# Not enforced: fixing these can change behaviour, so each place needs its own decision.
+# catching general exceptions: 31 places, nearly all deliberate fallbacks that keep the app running
 dotnet_diagnostic.CA1031.severity = suggestion
-# blocking calls in async code
+# blocking calls in async code: 10 places, 8 IsDBNull calls on rows already read and 2 Cancel calls that must finish
+# before the next line disposes the source
 dotnet_diagnostic.CA1849.severity = suggestion
 
 [tests/**.cs]
