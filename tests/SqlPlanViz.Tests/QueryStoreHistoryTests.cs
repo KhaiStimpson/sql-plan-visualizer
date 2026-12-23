@@ -31,6 +31,20 @@ public sealed class QueryStoreHistoryTests
     }
 
     [Fact]
+    public async Task ARowThatCannotBeReadIsReported()
+    {
+        // The query text is never null, so nothing checks for it.
+        using DataTable rows = Rows();
+        rows.Rows.Add(7L, 9L, DBNull.Value, 3L, 1.5, DBNull.Value, "<ShowPlanXML/>");
+        using DataTableReader reader = rows.CreateDataReader();
+
+        PlanCaptureException error = await Assert.ThrowsAsync<PlanCaptureException>(() => DatabaseContextService.ReadQueryStoreHistoryAsync(reader));
+
+        Assert.StartsWith("Could not read Query Store history: ", error.Message, StringComparison.Ordinal);
+        Assert.IsType<InvalidCastException>(error.InnerException);
+    }
+
+    [Fact]
     public async Task AFailureThatIsNotFromSqlServerIsShown()
     {
         // The SQL client refuses this pair of settings before it looks for the server.
