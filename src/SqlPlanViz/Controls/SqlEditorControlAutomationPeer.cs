@@ -127,21 +127,21 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
                 break;
 
             case TextUnit.Word:
-            {
-                var (start, length) = Document.WordAt(_start);
-                _start = start;
-                _end = start + length;
-                break;
-            }
+                {
+                    var (start, length) = Document.WordAt(_start);
+                    _start = start;
+                    _end = start + length;
+                    break;
+                }
 
             case TextUnit.Line:
             case TextUnit.Paragraph:
-            {
-                var line = Document.LineOf(_start);
-                _start = Document.GetLineStart(line);
-                _end = Document.GetLineEnd(line);
-                break;
-            }
+                {
+                    var line = Document.LineOf(_start);
+                    _start = Document.GetLineStart(line);
+                    _end = Document.GetLineEnd(line);
+                    break;
+                }
 
             default:
                 _start = 0;
@@ -244,10 +244,10 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
 
             case TextUnit.Line:
             case TextUnit.Paragraph:
-            {
-                var line = Math.Clamp(Document.LineOf(offset) + direction, 0, Document.LineCount - 1);
-                return Document.GetLineStart(line);
-            }
+                {
+                    var line = Math.Clamp(Document.LineOf(offset) + direction, 0, Document.LineCount - 1);
+                    return Document.GetLineStart(line);
+                }
 
             default:
                 return direction > 0 ? Document.Length : 0;

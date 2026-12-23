@@ -145,20 +145,20 @@ public sealed partial class SqlEditorControl
         switch (_clickCount)
         {
             case 2:
-            {
-                var (start, length) = _document.WordAt(offset);
-                SelectRange(start, length);
-                break;
-            }
+                {
+                    var (start, length) = _document.WordAt(offset);
+                    SelectRange(start, length);
+                    break;
+                }
 
             case >= 3:
-            {
-                var line = _document.LineOf(offset);
-                var start = _document.GetLineStart(line);
-                var end = line + 1 < _document.LineCount ? _document.GetLineStart(line + 1) : _document.Length;
-                SelectRange(start, end - start);
-                break;
-            }
+                {
+                    var line = _document.LineOf(offset);
+                    var start = _document.GetLineStart(line);
+                    var end = line + 1 < _document.LineCount ? _document.GetLineStart(line + 1) : _document.Length;
+                    SelectRange(start, end - start);
+                    break;
+                }
 
             default:
                 MoveCaret(offset, extendSelection: IsDown(VirtualKey.Shift));
@@ -339,20 +339,20 @@ public sealed partial class SqlEditorControl
                 break;
 
             case VirtualKey.Home:
-            {
-                if (ctrl)
                 {
-                    MoveCaret(0, shift);
+                    if (ctrl)
+                    {
+                        MoveCaret(0, shift);
+                        break;
+                    }
+
+                    // Home toggles between the first non-blank column and column 0, which is what
+                    // makes it useful in indented SQL.
+                    var line = _document.LineOf(_caret);
+                    var smart = _document.FirstNonWhitespace(line);
+                    MoveCaret(_caret == smart ? _document.GetLineStart(line) : smart, shift);
                     break;
                 }
-
-                // Home toggles between the first non-blank column and column 0, which is what
-                // makes it useful in indented SQL.
-                var line = _document.LineOf(_caret);
-                var smart = _document.FirstNonWhitespace(line);
-                MoveCaret(_caret == smart ? _document.GetLineStart(line) : smart, shift);
-                break;
-            }
 
             case VirtualKey.End:
                 MoveCaret(ctrl ? _document.Length : _document.GetLineEnd(_document.LineOf(_caret)), shift);

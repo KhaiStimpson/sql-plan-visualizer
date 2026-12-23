@@ -361,12 +361,12 @@ public sealed class TSqlTokenizer
             case TSqlTokenType.ProcNameSemicolon:
             case TSqlTokenType.PseudoColumn:
             case TSqlTokenType.DollarPartition:
-            {
-                var text = token.Text ?? string.Empty;
-                if (SqlLanguage.IsDataType(text)) return SqlTokenClass.DataType;
-                if (SqlLanguage.IsFunction(text)) return SqlTokenClass.Function;
-                return SqlTokenClass.Identifier;
-            }
+                {
+                    var text = token.Text ?? string.Empty;
+                    if (SqlLanguage.IsDataType(text)) return SqlTokenClass.DataType;
+                    if (SqlLanguage.IsFunction(text)) return SqlTokenClass.Function;
+                    return SqlTokenClass.Identifier;
+                }
         }
 
         if (type >= TSqlTokenType.Add && type <= TSqlTokenType.TryConvert)

@@ -187,7 +187,7 @@ public sealed record OutcomeComparison
         (before, after) switch
         {
             _ when before == after => ("no change", OutcomeDirection.Same),
-            (> 0, 0) => ("fixed", OutcomeDirection.Better),
+            ( > 0, 0) => ("fixed", OutcomeDirection.Better),
             (0, > 0) => ("new", OutcomeDirection.Worse),
             _ when after < before => ($"{before - after} fewer", OutcomeDirection.Better),
             _ => ($"{after - before} more", OutcomeDirection.Worse),

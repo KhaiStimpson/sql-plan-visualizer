@@ -537,15 +537,15 @@ public sealed class CompletionContext
                     break;
 
                 case TSqlTokenType.RightParenthesis when open.Count > 0:
-                {
-                    var start = open.Pop();
-                    if (tokens[start].Offset < caret && tokens[i].Offset >= caret)
                     {
-                        enclosing.Add((start + 1, i - 1));
-                    }
+                        var start = open.Pop();
+                        if (tokens[start].Offset < caret && tokens[i].Offset >= caret)
+                        {
+                            enclosing.Add((start + 1, i - 1));
+                        }
 
-                    break;
-                }
+                        break;
+                    }
             }
         }
 

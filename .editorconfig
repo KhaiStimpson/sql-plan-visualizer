@@ -292,6 +292,8 @@ dotnet_diagnostic.IDE0041.severity = error
 dotnet_diagnostic.IDE0044.severity = error
 # compound assignment
 dotnet_diagnostic.IDE0054.severity = error
+# formatting
+dotnet_diagnostic.IDE0055.severity = error
 # compound assignment, ??=
 dotnet_diagnostic.IDE0074.severity = error
 # index operator
@@ -349,8 +351,6 @@ dotnet_diagnostic.IDE0008.severity = suggestion
 dotnet_diagnostic.IDE0011.severity = suggestion
 # accessibility modifiers
 dotnet_diagnostic.IDE0040.severity = suggestion
-# formatting
-dotnet_diagnostic.IDE0055.severity = suggestion
 # unused values
 dotnet_diagnostic.IDE0059.severity = suggestion
 # static local functions
