@@ -21,6 +21,8 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 - A connection string with settings that can't be used together, such as `Authentication=Active Directory
   Interactive` with a password, is now reported everywhere PlanLens connects. Before, **Test connection**
   stayed on "Connecting…".
+- Table details are shown when you select an operator that uses an index or an alias. Before, PlanLens said the
+  table was not found in the connected database.
 - Table details and missing-index checks work for a table without a clustered index, which is marked as a
   heap. Before, nothing was shown and the check never finished. Any other problem reading them is shown too.
 - A plan is no longer called clean when a check on it failed. PlanLens names the checks, and any part of

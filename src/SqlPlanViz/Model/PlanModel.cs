@@ -101,6 +101,9 @@ public sealed class PlanNode
     /// <summary>Table/index touched, if any.</summary>
     public string? ObjectName { get; init; }
 
+    /// <summary>Just the schema, unbracketed.</summary>
+    public string? ObjectSchema { get; init; }
+
     /// <summary>Just the table, unbracketed — <see cref="ObjectName"/> also carries schema and index.</summary>
     public string? ObjectTable { get; init; }
 

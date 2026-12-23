@@ -40,7 +40,7 @@ public sealed class ConnectionSettingsTests
             () => capture.TestConnectionAsync(settings),
             () => capture.CaptureAsync(settings, "SELECT 1", CaptureMode.EstimatedOnly),
             () => capture.ExecuteScriptAsync(settings, "SELECT 1"),
-            () => context.GetObjectContextAsync(settings, "dbo.Orders"),
+            () => context.GetObjectContextAsync(settings, "dbo", "Orders"),
             () => context.GetQueryStoreHistoryAsync(settings),
             () => new CatalogMetadataService().GetAsync(settings, forceRefresh: true),
         ];

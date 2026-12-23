@@ -900,12 +900,12 @@ public sealed partial class MainViewModel : ObservableObject
         CancellationToken token = _objectContextCancellation.Token;
 
         SelectedObjectContext = null;
-        ObjectContextMessage = node?.ObjectName is null
+        ObjectContextMessage = string.IsNullOrEmpty(node?.ObjectTable)
             ? "This operator is not tied to a database object."
             : !Connection.HasTarget
                 ? "Capture a plan from a live connection to load object context."
                 : null;
-        if (node?.ObjectName is null || !Connection.HasTarget)
+        if (node is null || string.IsNullOrEmpty(node.ObjectTable) || !Connection.HasTarget)
         {
             IsLoadingObjectContext = false;
             return;
@@ -915,10 +915,10 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             SelectedObjectContext = await _databaseContext
-                .GetObjectContextAsync(Connection, node.ObjectName, token)
+                .GetObjectContextAsync(Connection, node.ObjectSchema, node.ObjectTable, token)
                 .ConfigureAwait(true);
             ObjectContextMessage = SelectedObjectContext is null
-                ? $"{node.ObjectName} was not found in the connected database."
+                ? $"{(string.IsNullOrEmpty(node.ObjectSchema) ? string.Empty : node.ObjectSchema + ".")}{node.ObjectTable} was not found in the connected database."
                 : null;
         }
         catch (OperationCanceledException)
@@ -971,7 +971,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!contexts.TryGetValue(item.DisplayTarget, out DatabaseObjectContext? context))
                 {
                     context = await _databaseContext
-                        .GetObjectContextAsync(Connection, item.DisplayTarget)
+                        .GetObjectContextAsync(Connection, item.Suggestion.Schema, item.Suggestion.Table)
                         .ConfigureAwait(true);
                     contexts[item.DisplayTarget] = context;
                 }

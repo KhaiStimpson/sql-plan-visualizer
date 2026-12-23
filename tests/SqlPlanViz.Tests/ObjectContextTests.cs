@@ -1,6 +1,7 @@
 using System.Data;
 using SqlPlanViz.Capture;
 using SqlPlanViz.Model;
+using SqlPlanViz.Parsing;
 using SqlPlanViz.ViewModels;
 using Xunit;
 
@@ -43,6 +44,18 @@ public sealed class ObjectContextTests
 
         Assert.False(context.IsHeap);
         Assert.Equal("Primary key", Assert.Single(context.Indexes).Kind);
+    }
+
+    [Fact]
+    public void TheTableIsKnownApartFromItsAliasAndIndex()
+    {
+        PlanNode node = ShowplanParser.Parse(SampleLoader.Load("sql2019-lookup-actual.sqlplan")).Statements
+            .SelectMany(s => s.AllNodes)
+            .First(n => n.PhysicalOp == "Key Lookup");
+
+        // The name on screen has the alias and index in it, and no table is called that.
+        Assert.Equal("dbo.Orders AS o.PK_Orders", node.ObjectName);
+        Assert.Equal(("dbo", "Orders"), (node.ObjectSchema, node.ObjectTable));
     }
 
     [Fact]

@@ -117,7 +117,8 @@ public sealed class DatabaseContextService
 
     public async Task<DatabaseObjectContext?> GetObjectContextAsync(
         ConnectionSettings settings,
-        string objectName,
+        string? schema,
+        string table,
         CancellationToken cancellationToken = default)
     {
         try
@@ -127,7 +128,7 @@ public sealed class DatabaseContextService
             await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = ContextSql;
-            command.Parameters.AddWithValue("@objectName", NormalizeObjectName(objectName));
+            command.Parameters.AddWithValue("@objectName", QualifiedName(schema, table));
 
             await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             return await ReadObjectContextAsync(reader, cancellationToken).ConfigureAwait(false);
@@ -214,11 +215,10 @@ public sealed class DatabaseContextService
         };
     }
 
-    private static string NormalizeObjectName(string value) => value
-        .Split('.')
-        .TakeLast(2)
-        .Select(part => part.Trim('[', ']'))
-        .Aggregate((left, right) => $"[{left}].[{right}]");
+    private static string QualifiedName(string? schema, string table) =>
+        string.IsNullOrEmpty(schema) ? Bracket(table) : $"{Bracket(schema)}.{Bracket(table)}";
+
+    private static string Bracket(string name) => $"[{name.Trim('[', ']')}]";
 
     private sealed class MutableIndex(string name, bool unique, bool primaryKey)
     {
