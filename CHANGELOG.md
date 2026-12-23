@@ -6,6 +6,8 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
 ### Fixed
 
 - PlanLens no longer closes when a second window is asked for while one is open, such as by pressing **Paste
@@ -117,5 +119,6 @@ self-contained ZIP for Windows 10 version 1809 or later, x64.
 - Settings, connection profiles, recent connections and the crash log in
   `%LOCALAPPDATA%\Sagaro\PlanLens`.
 
-[Unreleased]: https://github.com/KhaiStimpson/sql-plan-visualizer/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/KhaiStimpson/sql-plan-visualizer/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/KhaiStimpson/sql-plan-visualizer/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/KhaiStimpson/sql-plan-visualizer/releases/tag/v0.1.0
