@@ -142,7 +142,7 @@ public sealed class PlanLayoutEngine
         double offsetY = Margin - minY;
 
         Dictionary<TreeNode, NodeLayout> layouts = new(all.Count);
-        foreach (TreeNode? t in all)
+        foreach (TreeNode t in all)
         {
             layouts[t] = new NodeLayout
             {
@@ -158,7 +158,7 @@ public sealed class PlanLayoutEngine
         }
 
         List<EdgeLayout> edges = new();
-        foreach (TreeNode? t in all)
+        foreach (TreeNode t in all)
         {
             foreach (TreeNode c in t.Children)
             {

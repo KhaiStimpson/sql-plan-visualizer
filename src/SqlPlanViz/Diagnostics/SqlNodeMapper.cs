@@ -309,7 +309,7 @@ public static partial class SqlNodeMapper
         }
 
         // Without an alias the last part may be an index name rather than the table.
-        foreach (string? candidate in parts.AsEnumerable().Reverse())
+        foreach (string candidate in parts.AsEnumerable().Reverse())
         {
             SqlAstIndex.TableRegion? match = index.Tables.FirstOrDefault(t =>
                 string.Equals(t.Name, candidate, StringComparison.OrdinalIgnoreCase));
@@ -544,7 +544,7 @@ public static partial class SqlNodeMapper
 
         if (includeOutputList)
         {
-            foreach (string? column in node.OutputList.Take(MaxOutputClues))
+            foreach (string column in node.OutputList.Take(MaxOutputClues))
             {
                 Add(column, OutputColumnWeight);
                 int dot = column.LastIndexOf('.');

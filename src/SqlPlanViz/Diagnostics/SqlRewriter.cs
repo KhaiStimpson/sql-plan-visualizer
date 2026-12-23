@@ -66,7 +66,7 @@ public static class SqlRewriter
         // list that overlaps would corrupt the text, so it is enforced rather than assumed.
         List<SqlRewrite> result = new();
         int end = -1;
-        foreach (SqlRewrite? rewrite in finder.Rewrites.OrderBy(r => r.Edit.Start))
+        foreach (SqlRewrite rewrite in finder.Rewrites.OrderBy(r => r.Edit.Start))
         {
             if (rewrite.Edit.Start < end)
             {

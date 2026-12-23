@@ -289,7 +289,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
         }
 
         Columns.Clear();
-        foreach (TvpColumn? column in shape)
+        foreach (TvpColumn column in shape)
         {
             Columns.Add(new TvpColumnItem { Name = column.Name, DataType = column.DataType });
         }

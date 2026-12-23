@@ -135,7 +135,7 @@ public sealed class TuningSession
 
             // A scan replacing a seek on the same table is one change, not two, and saying so
             // is the difference between a useful headline and a list of operator names.
-            foreach (PlanNodeDelta? gone in removed)
+            foreach (PlanNodeDelta gone in removed)
             {
                 string target = Normalize(gone.Before!.ObjectName);
                 if (target.Length == 0)

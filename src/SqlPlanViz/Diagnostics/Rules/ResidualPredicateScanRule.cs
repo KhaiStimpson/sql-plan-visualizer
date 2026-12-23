@@ -18,7 +18,7 @@ public sealed class ResidualPredicateScanRule : IPlanRule
     {
         double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach ((PlanNode? parent, PlanNode? node) in WalkWithParent(statement.Root))
+        foreach ((PlanNode? parent, PlanNode node) in WalkWithParent(statement.Root))
         {
             if (parent is null)
             {

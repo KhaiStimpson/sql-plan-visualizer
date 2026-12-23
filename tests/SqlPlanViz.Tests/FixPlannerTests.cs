@@ -158,7 +158,7 @@ public class FixPlannerTests(ITestOutputHelper output)
         Assert.Contains($"of the {statement.Findings.Count} findings", plan.Summary);
         Assert.Contains("4.21 s", plan.Summary);
 
-        foreach (string? jargon in new[] { "tempdb", "key lookup", "sargable", "cardinality" })
+        foreach (string jargon in new[] { "tempdb", "key lookup", "sargable", "cardinality" })
         {
             Assert.DoesNotContain(jargon, plan.Verdict, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(jargon, plan.Summary, StringComparison.OrdinalIgnoreCase);

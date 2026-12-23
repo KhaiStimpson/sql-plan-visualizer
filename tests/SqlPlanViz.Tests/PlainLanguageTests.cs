@@ -52,7 +52,7 @@ public class PlainLanguageTests
     [Fact]
     public void Every_finding_gets_a_plain_title_and_why()
     {
-        foreach ((PlanFinding? finding, PlanStatement? statement) in AllFindings())
+        foreach ((PlanFinding finding, PlanStatement statement) in AllFindings())
         {
             string title = PlainLanguage.Title(finding);
             string why = PlainLanguage.Why(finding, statement);
@@ -95,7 +95,7 @@ public class PlainLanguageTests
     [Fact]
     public void Every_fix_gets_a_plain_summary()
     {
-        foreach (Fix? fix in AllFindings().SelectMany(p => p.Finding.Fixes))
+        foreach (Fix fix in AllFindings().SelectMany(p => p.Finding.Fixes))
         {
             string plain = PlainLanguage.FixSummary(fix);
             Assert.NotEqual(fix.Summary, plain);

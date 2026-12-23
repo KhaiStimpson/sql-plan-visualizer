@@ -100,7 +100,7 @@ public static class BatchSafetyAnalyzer
         public override void Visit(TSqlStatement node)
         {
             string type = node.GetType().Name;
-            (StatementRisk risk, string? kind, string? target) = Classify(node, type);
+            (StatementRisk risk, string kind, string target) = Classify(node, type);
             Statements.Add(new RiskyStatement(risk, kind, target, node.StartLine));
         }
 

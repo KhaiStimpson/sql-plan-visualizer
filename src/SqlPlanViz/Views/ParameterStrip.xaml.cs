@@ -163,7 +163,7 @@ public sealed partial class ParameterStrip : UserControl
         TableHost.Children.Clear();
         _tableCards.Clear();
 
-        foreach (ParameterBindingItem? parameter in _viewModel?.Parameters.Where(p => p.IsTableValued) ?? [])
+        foreach (ParameterBindingItem parameter in _viewModel?.Parameters.Where(p => p.IsTableValued) ?? [])
         {
             TableCard card = BuildTableCard(parameter);
             _tableCards.Add(card);

@@ -63,7 +63,7 @@ public class LoadingGateTests
     [Fact]
     public void WorkUnder300MsShowsNothing()
     {
-        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
+        (LoadingGate gate, FakeTime time, List<(bool Shown, DateTime At)> log) = Create();
         gate.SetActive(true);
         time.Advance(250);
         gate.SetActive(false);
@@ -76,7 +76,7 @@ public class LoadingGateTests
     [Fact]
     public void WorkOf350MsShowsForAtLeast400Ms()
     {
-        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
+        (LoadingGate gate, FakeTime time, List<(bool Shown, DateTime At)> log) = Create();
         DateTime start = time.Now;
         gate.SetActive(true);
         time.Advance(350);
@@ -93,7 +93,7 @@ public class LoadingGateTests
     [Fact]
     public void LongWorkHidesAsSoonAsItEnds()
     {
-        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
+        (LoadingGate gate, FakeTime time, List<(bool Shown, DateTime At)> log) = Create();
         gate.SetActive(true);
         time.Advance(2000);
         gate.SetActive(false);
@@ -105,7 +105,7 @@ public class LoadingGateTests
     [Fact]
     public void RestartingDuringTheMinimumKeepsItShown()
     {
-        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
+        (LoadingGate gate, FakeTime time, List<(bool Shown, DateTime At)> log) = Create();
         gate.SetActive(true);
         time.Advance(320);
         gate.SetActive(false);

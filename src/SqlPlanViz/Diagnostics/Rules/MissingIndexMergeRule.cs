@@ -31,7 +31,7 @@ public sealed class MissingIndexMergeRule : IPlanRule
         double totalCost = statement.Summary.TotalSubtreeCost;
         List<PlanFinding> findings = new();
 
-        foreach (IGrouping<(string Database, string Schema, string Table, string Equality, string Inequality), MissingIndexSuggestion>? group in groups)
+        foreach (IGrouping<(string Database, string Schema, string Table, string Equality, string Inequality), MissingIndexSuggestion> group in groups)
         {
             List<MissingIndexSuggestion> suggestions = group.ToList();
             IReadOnlyList<string> equality = suggestions[0].EqualityColumns;

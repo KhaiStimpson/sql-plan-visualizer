@@ -219,7 +219,7 @@ public static partial class PlainLanguage
         bool[] claimed = new bool[text.Length];
         List<(int Position, GlossaryTerm Term)> found = new();
 
-        foreach (GlossaryTerm? term in Terms.OrderByDescending(t => t.Term.Length))
+        foreach (GlossaryTerm term in Terms.OrderByDescending(t => t.Term.Length))
         {
             int? first = null;
             foreach (Match m in Regex.Matches(text, @"(?<![A-Za-z])" + Regex.Escape(term.Term), RegexOptions.IgnoreCase))
@@ -438,7 +438,7 @@ public static partial class PlainLanguage
             return TableOf(node);
         }
 
-        (string? table, string? index) = SplitObjectName(name, node);
+        (string table, string? index) = SplitObjectName(name, node);
         return index ?? table;
     }
 
@@ -913,7 +913,7 @@ public static partial class PlainLanguage
 
     private static (double? Granted, double? Used) SpillMemory(PlanNode node, PlanStatement statement)
     {
-        foreach (PlanWarning? w in node.Warnings.Where(IsSpill))
+        foreach (PlanWarning w in node.Warnings.Where(IsSpill))
         {
             Match g = Regex.Match(w.Detail ?? string.Empty, @"granted\s+([\d.]+)KB", RegexOptions.IgnoreCase);
             Match u = Regex.Match(w.Detail ?? string.Empty, @"used\s+([\d.]+)KB", RegexOptions.IgnoreCase);

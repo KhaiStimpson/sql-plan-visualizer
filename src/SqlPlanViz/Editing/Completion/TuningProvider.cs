@@ -95,7 +95,7 @@ public sealed class TuningProvider : ICompletionProvider
                 _ => suggestion.IncludedColumns,
             };
 
-            foreach (string? column in relevant.Select(c => c.Trim('[', ']')).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (string column in relevant.Select(c => c.Trim('[', ']')).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 yield return new CompletionItem
                 {
@@ -123,9 +123,9 @@ public sealed class TuningProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (PlanFinding? finding in _statement!.Findings.Where(f => f.RuleId == "non-sargable-predicate"))
+        foreach (PlanFinding finding in _statement!.Findings.Where(f => f.RuleId == "non-sargable-predicate"))
         {
-            foreach (Fix? fix in finding.Fixes.Where(f => f.Kind == FixKind.Rewrite && f.Snippet is not null))
+            foreach (Fix fix in finding.Fixes.Where(f => f.Kind == FixKind.Rewrite && f.Snippet is not null))
             {
                 Match match = RewriteAfter.Match(fix.Snippet!);
                 if (!match.Success)

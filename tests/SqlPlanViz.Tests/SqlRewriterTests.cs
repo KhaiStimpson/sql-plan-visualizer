@@ -11,7 +11,7 @@ public class SqlRewriterTests
 {
     private static string Apply(string sql, IEnumerable<SqlRewrite> rewrites)
     {
-        foreach (SqlEdit? edit in rewrites.Select(r => r.Edit).OrderByDescending(e => e.Start))
+        foreach (SqlEdit edit in rewrites.Select(r => r.Edit).OrderByDescending(e => e.Start))
         {
             sql = sql[..edit.Start] + edit.Replacement + sql[(edit.Start + edit.Length)..];
         }

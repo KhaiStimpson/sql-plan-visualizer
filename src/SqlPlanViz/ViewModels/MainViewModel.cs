@@ -737,7 +737,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         List<PlanDeltaItem> snapshot = sorted.ToList();
         DiffDeltas.Clear();
-        foreach (PlanDeltaItem? item in snapshot)
+        foreach (PlanDeltaItem item in snapshot)
         {
             DiffDeltas.Add(item);
         }
@@ -768,17 +768,17 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (value is not null)
         {
-            foreach (var mi in value.MissingIndexes)
+            foreach (MissingIndexSuggestion mi in value.MissingIndexes)
             {
                 MissingIndexes.Add(new IndexSuggestionItem(mi));
             }
 
-            foreach (var (node, warning) in value.AllWarnings.OrderByDescending(w => w.Warning.Severity))
+            foreach ((PlanNode node, PlanWarning warning) in value.AllWarnings.OrderByDescending(w => w.Warning.Severity))
             {
                 Warnings.Add(new WarningItem(node, warning));
             }
 
-            foreach (var finding in value.Findings)
+            foreach (PlanFinding finding in value.Findings)
             {
                 Findings.Add(CreateFindingItem(finding, value, ExplanationVerbosity));
             }
@@ -837,7 +837,7 @@ public sealed partial class MainViewModel : ObservableObject
             : statement.AllNodes.OrderByDescending(n => n.SelfTimeMs ?? n.EstimatedOperatorCost);
 
         int rank = 1;
-        foreach (PlanNode? node in orderedNodes)
+        foreach (PlanNode node in orderedNodes)
         {
             RankedOperators.Add(new OperatorRankItem { Rank = rank++, Node = node, Statement = statement, IsSelected = ReferenceEquals(node, SelectedNode) });
         }
@@ -853,12 +853,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedNodeChanged(PlanNode? value)
     {
-        foreach (var ranked in RankedOperators)
+        foreach (OperatorRankItem ranked in RankedOperators)
         {
             ranked.IsSelected = ReferenceEquals(ranked.Node, value);
         }
 
-        SelectedAnnotation = value is not null && _annotations.TryGetValue(value.NodeId, out var annotation)
+        SelectedAnnotation = value is not null && _annotations.TryGetValue(value.NodeId, out string? annotation)
             ? annotation
             : string.Empty;
         OnPropertyChanged(nameof(SelectedDetail));
@@ -1004,11 +1004,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnExplanationVerbosityChanged(ExplanationVerbosity value)
     {
-        var selectedKey = SelectedFinding?.PersistenceKey;
+        string? selectedKey = SelectedFinding?.PersistenceKey;
         Findings.Clear();
         if (SelectedStatement is { } statement)
         {
-            foreach (var finding in statement.Findings)
+            foreach (PlanFinding finding in statement.Findings)
             {
                 Findings.Add(CreateFindingItem(finding, statement, value));
             }
@@ -1054,7 +1054,7 @@ public sealed partial class MainViewModel : ObservableObject
         DiffDeltas.Clear();
         if (value is not null)
         {
-            foreach (var delta in value.Nodes
+            foreach (PlanNodeDelta delta in value.Nodes
                          .Where(delta => delta.Kind != PlanDiffKind.Unchanged)
                          .OrderByDescending(delta => delta.CostDelta))
             {

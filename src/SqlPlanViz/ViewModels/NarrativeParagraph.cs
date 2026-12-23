@@ -100,11 +100,11 @@ public static partial class NarrativeBuilder
     {
         List<(int Start, int Length, NarrativeRunKind Kind, PlanNode? Node)> marks = new();
 
-        foreach (PlanNode? node in nodes.DistinctBy(n => n.PhysicalOp))
+        foreach (PlanNode node in nodes.DistinctBy(n => n.PhysicalOp))
         {
             // Rule titles sometimes use the singular ("Nested Loop" for Nested Loops).
             string[] names = new[] { node.PhysicalOp, node.LogicalOp, node.PhysicalOp.TrimEnd('s') };
-            foreach (string? name in names.Where(n => !string.IsNullOrEmpty(n)).Distinct())
+            foreach (string name in names.Where(n => !string.IsNullOrEmpty(n)).Distinct())
             {
                 int at = text.IndexOf(name, StringComparison.Ordinal);
                 if (at >= 0 && !marks.Any(m => Overlaps(m.Start, m.Length, at, name.Length)))

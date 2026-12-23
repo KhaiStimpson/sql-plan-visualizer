@@ -70,7 +70,7 @@ public static class SqlParameterExtractor
         fragment.Accept(visitor);
 
         List<RequiredParameter> result = new();
-        foreach ((string? name, VariableUse? use) in visitor.Uses)
+        foreach ((string name, VariableUse use) in visitor.Uses)
         {
             if (visitor.Declared.Contains(name))
             {
@@ -79,7 +79,7 @@ public static class SqlParameterExtractor
 
             planTypes.TryGetValue(name, out ParameterInfo? planParameter);
 
-            (string? dataType, ParameterTypeSource source) = planParameter?.DataType is { Length: > 0 } planType
+            (string dataType, ParameterTypeSource source) = planParameter?.DataType is { Length: > 0 } planType
                 ? (planType, ParameterTypeSource.Plan)
                 : use.InferredType is { Length: > 0 } inferred
                     ? (inferred, ParameterTypeSource.Inferred)
@@ -192,7 +192,7 @@ public static class SqlParameterExtractor
 
         public override void Visit(DeclareVariableStatement node)
         {
-            foreach (DeclareVariableElement? declaration in node.Declarations)
+            foreach (DeclareVariableElement declaration in node.Declarations)
             {
                 if (declaration.VariableName?.Value is { Length: > 0 } name)
                 {
@@ -270,7 +270,7 @@ public static class SqlParameterExtractor
 
         public override void Visit(InPredicate node)
         {
-            foreach (ScalarExpression? value in node.Values)
+            foreach (ScalarExpression value in node.Values)
             {
                 Infer(value, node.Expression);
             }

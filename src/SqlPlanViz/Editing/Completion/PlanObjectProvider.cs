@@ -69,7 +69,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
         foreach (MissingIndexSuggestion suggestion in statement.MissingIndexes)
         {
             string qualifier = suggestion.Table.Trim('[', ']');
-            foreach (string? column in suggestion.EqualityColumns
+            foreach (string column in suggestion.EqualityColumns
                          .Concat(suggestion.InequalityColumns)
                          .Concat(suggestion.IncludedColumns))
             {
@@ -256,7 +256,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
         if (context.Clause is SqlClause.From or SqlClause.Join)
         {
             // Index names only make sense in a hint, which is a FROM-clause construct.
-            foreach ((string? name, string? table) in _indexes)
+            foreach ((string name, string table) in _indexes)
             {
                 yield return new CompletionItem
                 {
@@ -296,7 +296,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
         // alias differs, fall back to the table the alias resolves to.
         if (context.QualifiedTable is { } table)
         {
-            foreach (string? key in new[] { table.Name, table.Display, table.Alias })
+            foreach (string key in new[] { table.Name, table.Display, table.Alias })
             {
                 if (!string.IsNullOrEmpty(key) && _columnsByQualifier.TryGetValue(key, out List<string>? viaTable))
                 {
@@ -305,7 +305,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
             }
         }
 
-        foreach (string? column in names.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string column in names.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             yield return new CompletionItem
             {
@@ -320,7 +320,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
     private string OwnerOf(string column)
     {
-        foreach ((string? qualifier, List<string>? columns) in _columnsByQualifier)
+        foreach ((string qualifier, List<string> columns) in _columnsByQualifier)
         {
             if (columns.Contains(column, StringComparer.OrdinalIgnoreCase))
             {

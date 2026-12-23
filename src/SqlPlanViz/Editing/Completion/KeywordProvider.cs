@@ -74,7 +74,7 @@ public sealed class KeywordProvider : ICompletionProvider
             yield break;
         }
 
-        foreach ((string? label, string? insert) in SqlLanguage.Snippets)
+        foreach ((string label, string insert) in SqlLanguage.Snippets)
         {
             yield return new CompletionItem
             {

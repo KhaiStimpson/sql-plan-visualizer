@@ -878,7 +878,7 @@ public sealed partial class MainPage : Page
     /// </summary>
     private void ApplyTableTypeShapes()
     {
-        foreach (ParameterBindingItem? parameter in ViewModel.Editor.Parameters.Where(p => p.IsTableValued))
+        foreach (ParameterBindingItem parameter in ViewModel.Editor.Parameters.Where(p => p.IsTableValued))
         {
             IReadOnlyList<TvpColumn> columns = ViewModel.TableTypeColumns(parameter.TableTypeName);
             if (columns.Count > 0)
@@ -1660,7 +1660,7 @@ public sealed partial class MainPage : Page
         // Every operator in the current statement; choosing one selects it on the canvas.
         if (ViewModel.SelectedStatement is { } statement)
         {
-            foreach (PlanNode? node in statement.AllNodes.OrderBy(n => n.NodeId))
+            foreach (PlanNode node in statement.AllNodes.OrderBy(n => n.NodeId))
             {
                 PlanNode captured = node;
                 string label = string.IsNullOrEmpty(node.ObjectName)

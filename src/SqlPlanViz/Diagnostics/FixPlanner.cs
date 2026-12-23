@@ -77,7 +77,7 @@ public static class FixPlanner
             Estimate = Estimate(groups, changes, facts),
         };
 
-        (string? verdict, string? summary) = Narrative.Write(plan, groups, changes, facts, findings.Count);
+        (string verdict, string summary) = Narrative.Write(plan, groups, changes, facts, findings.Count);
         return plan with { Verdict = verdict, Summary = summary };
     }
 
@@ -140,7 +140,7 @@ public static class FixPlanner
         foreach (IGrouping<int, (PlanFinding f, int i)> cluster in causes.Select((f, i) => (f, i)).GroupBy(p => Find(p.i)))
         {
             FindingGroup group = new();
-            foreach ((PlanFinding? finding, int _) in cluster)
+            foreach ((PlanFinding finding, int _) in cluster)
             {
                 group.Add(finding, facts);
             }
@@ -151,7 +151,7 @@ public static class FixPlanner
         // 2. Symptoms join the biggest cause that explains them. Loops and lookups go first:
         //    once they have joined, their loop is part of the group, which is what lets a
         //    spill above that loop find it.
-        foreach (PlanFinding? symptom in symptoms.OrderBy(SymptomOrder))
+        foreach (PlanFinding symptom in symptoms.OrderBy(SymptomOrder))
         {
             FindingGroup? home = groups
                 .OrderByDescending(g => g.RawShare(facts))
@@ -167,7 +167,7 @@ public static class FixPlanner
         }
 
         // 3. Run context stands alone.
-        foreach (PlanFinding? finding in informational)
+        foreach (PlanFinding finding in informational)
         {
             FindingGroup group = new() { Informational = true };
             group.Add(finding, facts);
@@ -288,7 +288,7 @@ public static class FixPlanner
     private static void ClaimShares(List<FindingGroup> groups, PlanFacts facts)
     {
         HashSet<PlanNode> claimed = new();
-        foreach (FindingGroup? group in groups.OrderBy(g => g.Informational).ThenByDescending(g => g.RawShare(facts)))
+        foreach (FindingGroup group in groups.OrderBy(g => g.Informational).ThenByDescending(g => g.RawShare(facts)))
         {
             group.Share = Math.Min(1, group.Nodes.Where(claimed.Add).Sum(facts.NodeShare));
         }
@@ -490,7 +490,7 @@ public static class FixPlanner
         List<PlanFinding> addressed = new();
         HashSet<FindingGroup> touched = new();
 
-        foreach (IGrouping<(string Schema, string Table), MissingIndexSuggestion>? table in suggestions)
+        foreach (IGrouping<(string Schema, string Table), MissingIndexSuggestion> table in suggestions)
         {
             List<string> keys = table.SelectMany(m => m.EqualityColumns).Concat(table.SelectMany(m => m.InequalityColumns))
                 .Select(PlanFacts.Unbracket)
@@ -619,7 +619,7 @@ public static class FixPlanner
         HashSet<PlanFinding> addressed = changes.SelectMany(c => c.Addresses).ToHashSet();
         HashSet<FindingGroup> covered = changes.SelectMany(c => c.Groups).ToHashSet();
 
-        foreach (PlanFinding? spill in groups.SelectMany(g => g.Findings).Where(f => f.RuleId == "spill-to-tempdb"))
+        foreach (PlanFinding spill in groups.SelectMany(g => g.Findings).Where(f => f.RuleId == "spill-to-tempdb"))
         {
             FindingGroup group = groups.First(g => g.Findings.Contains(spill));
             if (addressed.Contains(spill) || covered.Contains(group))
@@ -683,7 +683,7 @@ public static class FixPlanner
         bool isTime = facts.TotalTime is not null;
 
         double reduction = 0.0;
-        foreach (FindingGroup? group in groups.Where(g => !g.Informational))
+        foreach (FindingGroup group in groups.Where(g => !g.Informational))
         {
             List<PlannedChange> groupChanges = changes.Where(c => c.Groups.Contains(group)).ToList();
             if (groupChanges.Count == 0)
@@ -1005,7 +1005,7 @@ public static class FixPlanner
                 return;
             }
 
-            foreach ((PlanNode? node, double value) in own)
+            foreach ((PlanNode node, double value) in own)
             {
                 _shares[node] = value / total;
             }

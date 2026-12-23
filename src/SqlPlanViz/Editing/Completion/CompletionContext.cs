@@ -387,7 +387,7 @@ public sealed class CompletionContext
             Result.Clear();
             if (from is not null)
             {
-                foreach (TableReference? reference in from.TableReferences)
+                foreach (TableReference reference in from.TableReferences)
                 {
                     Collect(reference, Result);
                 }

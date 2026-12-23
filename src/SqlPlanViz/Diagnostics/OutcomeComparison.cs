@@ -58,14 +58,14 @@ public sealed record OutcomeComparison
         {
             primaryBefore = beforeMs!.Value;
             primaryAfter = afterMs!.Value;
-            (string? change, OutcomeDirection direction) = LowerIsBetter(primaryBefore, primaryAfter, "faster", "slower");
+            (string change, OutcomeDirection direction) = LowerIsBetter(primaryBefore, primaryAfter, "faster", "slower");
             primary = new OutcomeMetric("Time", Format.Milliseconds(primaryBefore), Format.Milliseconds(primaryAfter), change, direction);
         }
         else
         {
             primaryBefore = Cost(before);
             primaryAfter = Cost(after);
-            (string? change, OutcomeDirection direction) = LowerIsBetter(primaryBefore, primaryAfter, null, null);
+            (string change, OutcomeDirection direction) = LowerIsBetter(primaryBefore, primaryAfter, null, null);
             primary = new OutcomeMetric("Estimated cost", Format.Cost(primaryBefore) + " units", Format.Cost(primaryAfter) + " units", change, direction);
         }
 
@@ -75,7 +75,7 @@ public sealed record OutcomeComparison
         {
             double b = RowsRead(before, measured);
             double a = RowsRead(after, measured);
-            (string? change, OutcomeDirection direction) = LowerIsBetter(b, a, "fewer", "more");
+            (string change, OutcomeDirection direction) = LowerIsBetter(b, a, "fewer", "more");
             metrics.Add(new OutcomeMetric(measured ? "Rows read" : "Rows read (estimated)", Format.Rows(b), Format.Rows(a), change, direction));
         }
 
@@ -83,7 +83,7 @@ public sealed record OutcomeComparison
         {
             (int bCount, double bPages) = Spills(before);
             (int aCount, double aPages) = Spills(after);
-            (string? change, OutcomeDirection direction) = Counted(bCount, aCount);
+            (string change, OutcomeDirection direction) = Counted(bCount, aCount);
             metrics.Add(new OutcomeMetric("Disk spills", SpillText(bCount, bPages), SpillText(aCount, aPages), change, direction));
         }
 
@@ -95,7 +95,7 @@ public sealed record OutcomeComparison
 
         if (measured && MemoryUsed(before) is double bMem && MemoryUsed(after) is double aMem)
         {
-            (string? change, OutcomeDirection direction) = LowerIsBetter(bMem, aMem, "less", "more");
+            (string change, OutcomeDirection direction) = LowerIsBetter(bMem, aMem, "less", "more");
             metrics.Add(new OutcomeMetric("Memory", PlainLanguage.Memory(bMem), PlainLanguage.Memory(aMem), change, direction));
         }
 
@@ -214,7 +214,7 @@ public sealed record OutcomeComparison
     {
         int count = 0;
         double pages = 0;
-        foreach ((PlanNode _, PlanWarning? warning) in statement.AllWarnings)
+        foreach ((PlanNode _, PlanWarning warning) in statement.AllWarnings)
         {
             if (!PlainLanguage.IsSpill(warning))
             {

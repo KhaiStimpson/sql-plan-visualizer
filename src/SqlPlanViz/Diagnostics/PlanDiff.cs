@@ -45,7 +45,7 @@ public static class PlanDiff
         Dictionary<string, List<PlanNode>> afterGroups = IndexByShape(after.Root);
         List<PlanNodeDelta> deltas = new();
 
-        foreach (string? key in beforeGroups.Keys.Union(afterGroups.Keys, StringComparer.Ordinal))
+        foreach (string key in beforeGroups.Keys.Union(afterGroups.Keys, StringComparer.Ordinal))
         {
             List<PlanNode> beforeNodes = beforeGroups.GetValueOrDefault(key) ?? [];
             List<PlanNode> afterNodes = afterGroups.GetValueOrDefault(key) ?? [];

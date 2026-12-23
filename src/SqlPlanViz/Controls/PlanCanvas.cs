@@ -590,7 +590,7 @@ public sealed partial class PlanCanvas : UserControl
         if (path is not null)
         {
             bool changed = false;
-            foreach (PlanNode? ancestor in path.Where(a => a != node))
+            foreach (PlanNode ancestor in path.Where(a => a != node))
             {
                 changed |= _collapsed.Remove(ancestor.NodeId);
             }
@@ -1169,7 +1169,7 @@ public sealed partial class PlanCanvas : UserControl
         }
 
         IEnumerable<PlanNodeDelta> removed = _diff.Nodes.Where(delta => delta.Kind == PlanDiffKind.Removed && delta.Before is not null);
-        foreach (PlanNodeDelta? delta in removed)
+        foreach (PlanNodeDelta delta in removed)
         {
             if (_diffBeforeLayout.Find(delta.Before!) is not { } oldLayout)
             {
@@ -1295,7 +1295,7 @@ public sealed partial class PlanCanvas : UserControl
                 return;
             }
 
-            foreach (EdgeLayout? edge in edges)
+            foreach (EdgeLayout edge in edges)
             {
                 Visit(edge.Child.Node);
                 ordered.Add(edge);

@@ -119,7 +119,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject
         }
 
         ScalarParameters.Clear();
-        foreach (ParameterBindingItem? parameter in Parameters.Where(p => p.IsScalar))
+        foreach (ParameterBindingItem parameter in Parameters.Where(p => p.IsScalar))
         {
             parameter.RowIndex = ScalarParameters.Count;
             ScalarParameters.Add(parameter);

@@ -55,7 +55,7 @@ public sealed class NonSargablePredicateRule : IPlanRule
                 continue;
             }
 
-            foreach ((Regex? pattern, string? kind, Func<Match, string>? rewrite) in Detectors)
+            foreach ((Regex pattern, string kind, Func<Match, string> rewrite) in Detectors)
             {
                 Match match = pattern.Match(predicate);
                 if (!match.Success)

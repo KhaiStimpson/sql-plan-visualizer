@@ -69,7 +69,7 @@ public static class FixDiff
         // Edits on the same or adjacent lines form one hunk, so two edits in one predicate read
         // as one before/after rather than as two overlapping ones.
         List<(int FirstLine, int LastLine, List<SqlEdit> Edits)> hunks = new();
-        foreach (SqlEdit? edit in valid)
+        foreach (SqlEdit edit in valid)
         {
             int first = LineOf(lineStarts, edit.Start);
             int last = LineOf(lineStarts, Math.Max(edit.Start, edit.Start + edit.Length - (edit.Length > 0 ? 1 : 0)));
@@ -90,14 +90,14 @@ public static class FixDiff
         int lastShown = -1;
         for (int h = 0; h < hunks.Count; h++)
         {
-            (int firstLine, int lastLine, List<SqlEdit>? hunkEdits) = hunks[h];
+            (int firstLine, int lastLine, List<SqlEdit> hunkEdits) = hunks[h];
             // The hunk's own region, edited in isolation: from the start of its first line to
             // the end of its last, so the replacement lines come out whole.
             int regionStart = lineStarts[firstLine];
             int regionEnd = lastLine + 1 < lineStarts.Count ? lineStarts[lastLine + 1] : sourceSql.Length;
             string region = sourceSql[regionStart..regionEnd];
             StringBuilder edited = new(region);
-            foreach (SqlEdit? edit in hunkEdits.OrderByDescending(e => e.Start))
+            foreach (SqlEdit edit in hunkEdits.OrderByDescending(e => e.Start))
             {
                 edited.Remove(edit.Start - regionStart, edit.Length);
                 edited.Insert(edit.Start - regionStart, edit.Replacement);
@@ -173,7 +173,7 @@ public static class FixDiff
             sb.AppendLine();
         }
 
-        foreach (ProposedChange? change in scriptChanges.Where(c => !string.IsNullOrWhiteSpace(c.Script)))
+        foreach (ProposedChange change in scriptChanges.Where(c => !string.IsNullOrWhiteSpace(c.Script)))
         {
             if (sb.Length > 0)
             {

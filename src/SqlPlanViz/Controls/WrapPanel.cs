@@ -17,7 +17,7 @@ public sealed partial class WrapPanel : Panel
     protected override Size MeasureOverride(Size availableSize)
     {
         double x = 0, y = 0, rowHeight = 0, width = 0;
-        foreach (UIElement? child in Children)
+        foreach (UIElement child in Children)
         {
             child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
             Size size = child.DesiredSize;
@@ -39,7 +39,7 @@ public sealed partial class WrapPanel : Panel
     protected override Size ArrangeOverride(Size finalSize)
     {
         double x = 0, y = 0, rowHeight = 0;
-        foreach (UIElement? child in Children)
+        foreach (UIElement child in Children)
         {
             Size size = child.DesiredSize;
             if (x > 0 && x + size.Width > finalSize.Width)

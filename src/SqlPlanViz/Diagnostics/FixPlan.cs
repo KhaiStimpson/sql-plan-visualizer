@@ -167,7 +167,7 @@ public sealed record FixPlan
             .ToList();
 
         string text = SourceSql;
-        foreach (SqlEdit? edit in edits)
+        foreach (SqlEdit edit in edits)
         {
             if (edit.Start < 0 || edit.Start + edit.Length > text.Length)
             {

@@ -97,7 +97,7 @@ public static class SqlDeltaMapper
         }
 
         List<LineImpact> impacts = new();
-        foreach ((int line, Accumulator? accumulator) in byLine)
+        foreach ((int line, Accumulator accumulator) in byLine)
         {
             // An operator that moved by a rounding error is not a result. Something that was
             // added or removed always is, however cheap — a Key Lookup appearing matters even

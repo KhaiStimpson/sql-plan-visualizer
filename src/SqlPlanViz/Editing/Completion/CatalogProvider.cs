@@ -155,7 +155,7 @@ public sealed class CatalogProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (CatalogTable? candidate in Snapshot.Tables.Where(t =>
+        foreach (CatalogTable candidate in Snapshot.Tables.Where(t =>
                      string.Equals(t.Schema, context.Qualifier, StringComparison.OrdinalIgnoreCase)))
         {
             yield return new CompletionItem
@@ -170,7 +170,7 @@ public sealed class CatalogProvider : ICompletionProvider
 
         // A schema-qualified name in a DECLARE is a table type, not a table — "dbo." after
         // AS is how every table-valued parameter is written.
-        foreach (CatalogTableType? type in Snapshot.TableTypes.Where(t =>
+        foreach (CatalogTableType type in Snapshot.TableTypes.Where(t =>
                      string.Equals(t.Schema, context.Qualifier, StringComparison.OrdinalIgnoreCase)))
         {
             yield return new CompletionItem

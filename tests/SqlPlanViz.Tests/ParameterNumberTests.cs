@@ -17,7 +17,7 @@ public class ParameterNumberTests
         ParameterBindingItem parameter = Assert.Single(editor.Parameters);
         parameter.Value = "7";
 
-        foreach (string? typed in new[] { "4", "42", "042" })
+        foreach (string typed in new[] { "4", "42", "042" })
         {
             parameter.Value = typed;
 

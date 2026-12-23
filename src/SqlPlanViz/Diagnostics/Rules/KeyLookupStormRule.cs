@@ -22,7 +22,7 @@ public sealed class KeyLookupStormRule : IPlanRule
     {
         double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach ((PlanNode? parent, PlanNode? node) in WalkWithParent(statement.Root))
+        foreach ((PlanNode? parent, PlanNode node) in WalkWithParent(statement.Root))
         {
             if (node.PhysicalOp is not ("Key Lookup" or "RID Lookup"))
             {
@@ -61,7 +61,7 @@ public sealed class KeyLookupStormRule : IPlanRule
 
     private static IReadOnlyList<Fix> BuildFixes(PlanNode lookup)
     {
-        (string? schema, string? table) = ParseSchemaTable(lookup.ObjectName);
+        (string schema, string table) = ParseSchemaTable(lookup.ObjectName);
         if (string.IsNullOrEmpty(table))
         {
             return

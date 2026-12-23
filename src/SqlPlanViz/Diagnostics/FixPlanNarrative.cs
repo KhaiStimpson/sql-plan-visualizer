@@ -53,7 +53,7 @@ internal sealed class SqlFacts
 
         public override void Visit(OrderByClause node)
         {
-            foreach (ExpressionWithSortOrder? item in node.OrderByElements)
+            foreach (ExpressionWithSortOrder item in node.OrderByElements)
             {
                 if (item.Expression is ColumnReferenceExpression column)
                 {
