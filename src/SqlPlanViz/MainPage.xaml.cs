@@ -1,8 +1,9 @@
+using System.Collections.ObjectModel;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Media;
 using SqlPlanViz.Capture;
 using SqlPlanViz.Controls;
@@ -14,11 +15,10 @@ using SqlPlanViz.Sql;
 using SqlPlanViz.Themes;
 using SqlPlanViz.ViewModels;
 using SqlPlanViz.Views;
-using System.Collections.ObjectModel;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.System;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.System;
 
 namespace SqlPlanViz;
 

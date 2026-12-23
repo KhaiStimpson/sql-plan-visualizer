@@ -138,7 +138,14 @@ public sealed class DatabaseContextService
                 if (!reader.IsDBNull(4))
                 {
                     var column = reader.GetString(4);
-                    if (reader.GetBoolean(5)) index.Included.Add(column); else index.Keys.Add(column);
+                    if (reader.GetBoolean(5))
+                    {
+                        index.Included.Add(column);
+                    }
+                    else
+                    {
+                        index.Keys.Add(column);
+                    }
                 }
             }
 

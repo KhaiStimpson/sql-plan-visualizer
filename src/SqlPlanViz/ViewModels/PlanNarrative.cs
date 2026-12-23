@@ -1,7 +1,7 @@
+using System.Text;
 using SqlPlanViz.Common;
 using SqlPlanViz.Diagnostics;
 using SqlPlanViz.Model;
-using System.Text;
 
 namespace SqlPlanViz.ViewModels;
 

@@ -266,6 +266,8 @@ dotnet_diagnostic.CA1852.severity = none
 # projects get level 8. The SR rules are raised to errors in Directory.Build.props.
 
 # Enforced: the code follows these.
+# braces
+dotnet_diagnostic.IDE0011.severity = error
 # throw expressions
 dotnet_diagnostic.IDE0016.severity = error
 # inline variable declarations
@@ -347,8 +349,6 @@ dotnet_diagnostic.IDE0038.severity = warning
 # Not enforced yet: existing code breaks these.
 # explicit types, not var
 dotnet_diagnostic.IDE0008.severity = suggestion
-# braces
-dotnet_diagnostic.IDE0011.severity = suggestion
 # accessibility modifiers
 dotnet_diagnostic.IDE0040.severity = suggestion
 # unused values

@@ -54,20 +54,31 @@ static void AppendNode(XElement relOp, StringBuilder shape)
         .Append((Attr(relOp, "PhysicalOp") ?? "Unknown").Trim().ToUpperInvariant())
         .Append('|')
         .Append(ObjectName(relOp).Replace("[", string.Empty).Replace("]", string.Empty).ToUpperInvariant());
-    foreach (var child in ChildRelOps(relOp)) AppendNode(child, shape);
+    foreach (var child in ChildRelOps(relOp))
+    {
+        AppendNode(child, shape);
+    }
+
     shape.Append(')');
 }
 
 static IEnumerable<XElement> ChildRelOps(XElement relOp)
 {
     var result = new List<XElement>();
-    foreach (var child in relOp.Elements()) Collect(child, result);
+    foreach (var child in relOp.Elements())
+    {
+        Collect(child, result);
+    }
+
     return result;
 
     static void Collect(XElement element, List<XElement> result)
     {
         if (element.Name.LocalName == "RelOp") { result.Add(element); return; }
-        foreach (var child in element.Elements()) Collect(child, result);
+        foreach (var child in element.Elements())
+        {
+            Collect(child, result);
+        }
     }
 }
 
@@ -77,28 +88,57 @@ static string ObjectName(XElement relOp)
     foreach (var child in relOp.Elements())
     {
         found = FindObject(child);
-        if (found is not null) break;
+        if (found is not null)
+        {
+            break;
+        }
     }
-    if (found is null) return string.Empty;
+    if (found is null)
+    {
+        return string.Empty;
+    }
 
     var schema = Unbracket(Attr(found, "Schema"));
     var table = Unbracket(Attr(found, "Table"));
     var index = Unbracket(Attr(found, "Index"));
     var alias = Unbracket(Attr(found, "Alias"));
-    if (string.IsNullOrEmpty(table)) return index;
+    if (string.IsNullOrEmpty(table))
+    {
+        return index;
+    }
+
     var name = string.IsNullOrEmpty(schema) ? table : schema + "." + table;
-    if (!string.IsNullOrEmpty(alias) && alias != table) name += " AS " + alias;
-    if (!string.IsNullOrEmpty(index)) name += "." + index;
+    if (!string.IsNullOrEmpty(alias) && alias != table)
+    {
+        name += " AS " + alias;
+    }
+
+    if (!string.IsNullOrEmpty(index))
+    {
+        name += "." + index;
+    }
+
     return name;
 
     static XElement? FindObject(XElement element)
     {
-        if (element.Name.LocalName == "RelOp") return null;
-        if (element.Name.LocalName == "Object") return element;
+        if (element.Name.LocalName == "RelOp")
+        {
+            return null;
+        }
+
+        if (element.Name.LocalName == "Object")
+        {
+            return element;
+        }
+
         foreach (var child in element.Elements())
         {
             var found = FindObject(child);
-            if (found is not null) return found;
+            if (found is not null)
+            {
+                return found;
+            }
         }
         return null;
     }
@@ -106,13 +146,27 @@ static string ObjectName(XElement relOp)
 
 static CheckResult Check(PlanData current, string path)
 {
-    if (!File.Exists(path)) return new(false, $"Baseline not found: {path}");
+    if (!File.Exists(path))
+    {
+        return new(false, $"Baseline not found: {path}");
+    }
+
     var baseline = JsonSerializer.Deserialize<Baseline>(File.ReadAllText(path));
-    if (baseline is null || string.IsNullOrWhiteSpace(baseline.Fingerprint)) return new(false, "Baseline does not contain a fingerprint.");
+    if (baseline is null || string.IsNullOrWhiteSpace(baseline.Fingerprint))
+    {
+        return new(false, "Baseline does not contain a fingerprint.");
+    }
+
     if (!string.Equals(baseline.Fingerprint, current.Fingerprint, StringComparison.OrdinalIgnoreCase))
+    {
         return new(false, $"Plan shape changed: expected {baseline.Fingerprint[..8]}, got {current.Fingerprint[..8]}.");
+    }
+
     if (baseline.DurationMs is double expected && current.DurationMs is double actual && actual > expected * (1 + baseline.DurationToleranceFraction))
+    {
         return new(false, $"Duration regressed: baseline {expected:N1} ms, current {actual:N1} ms.");
+    }
+
     return new(true, $"Baseline passed: fingerprint {current.Fingerprint[..8]} and duration are within bounds.");
 }
 

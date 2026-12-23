@@ -219,9 +219,21 @@ public sealed partial class SqlEditorControl : UserControl
         IReadOnlyList<InlineAnnotation>? annotations = null,
         IReadOnlyList<EditorSquiggle>? squiggles = null)
     {
-        if (marks is not null) GutterMarks = marks;
-        if (annotations is not null) InlineAnnotations = annotations;
-        if (squiggles is not null) Squiggles = squiggles;
+        if (marks is not null)
+        {
+            GutterMarks = marks;
+        }
+
+        if (annotations is not null)
+        {
+            InlineAnnotations = annotations;
+        }
+
+        if (squiggles is not null)
+        {
+            Squiggles = squiggles;
+        }
+
         Redraw();
     }
 
@@ -292,8 +304,15 @@ public sealed partial class SqlEditorControl : UserControl
         var caretRegion = probe.GetCaretPosition(probeChars - 1, trailingSideOfCharacter: true);
         _charWidth = (float)caretRegion.X / probeChars;
         _lineHeight = (float)Math.Ceiling(probe.LayoutBounds.Height);
-        if (_charWidth <= 0) _charWidth = 8f;
-        if (_lineHeight <= 0) _lineHeight = 17f;
+        if (_charWidth <= 0)
+        {
+            _charWidth = 8f;
+        }
+
+        if (_lineHeight <= 0)
+        {
+            _lineHeight = 17f;
+        }
     }
 
     private void ApplyTheme()

@@ -146,12 +146,36 @@ public sealed partial class ParameterBindingItem : ObservableObject
     {
         get
         {
-            if (IsTableValued) return ParameterEditorKind.Table;
-            if (SqlLiteral.IsBit(DataType)) return ParameterEditorKind.Bit;
-            if (SqlLiteral.IsNumeric(DataType)) return ParameterEditorKind.Numeric;
-            if (SqlLiteral.IsDateTime(DataType)) return ParameterEditorKind.DateTime;
-            if (SqlLiteral.IsGuid(DataType)) return ParameterEditorKind.Guid;
-            if (SqlLiteral.IsBinary(DataType)) return ParameterEditorKind.Binary;
+            if (IsTableValued)
+            {
+                return ParameterEditorKind.Table;
+            }
+
+            if (SqlLiteral.IsBit(DataType))
+            {
+                return ParameterEditorKind.Bit;
+            }
+
+            if (SqlLiteral.IsNumeric(DataType))
+            {
+                return ParameterEditorKind.Numeric;
+            }
+
+            if (SqlLiteral.IsDateTime(DataType))
+            {
+                return ParameterEditorKind.DateTime;
+            }
+
+            if (SqlLiteral.IsGuid(DataType))
+            {
+                return ParameterEditorKind.Guid;
+            }
+
+            if (SqlLiteral.IsBinary(DataType))
+            {
+                return ParameterEditorKind.Binary;
+            }
+
             return ParameterEditorKind.Text;
         }
     }
