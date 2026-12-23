@@ -3239,6 +3239,10 @@
                                             Text="{x:Bind ViewModel.SelectedObjectContext.DisplayName, Mode=OneWay}" />
                                         <TextBlock Foreground="{ThemeResource GaugeFg1Brush}" Text="{x:Bind ViewModel.SelectedObjectContext.RowCountText, Mode=OneWay}" />
                                         <TextBlock Foreground="{ThemeResource GaugeFg1Brush}" Text="{x:Bind ViewModel.SelectedObjectContext.SizeText, Mode=OneWay}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource GaugeFg1Brush}"
+                                            Text="Heap · no clustered index"
+                                            Visibility="{x:Bind ViewModel.SelectedObjectContext.IsHeap, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                         <TextBlock Margin="0,4,0,0" Style="{StaticResource GaugeSectionHeader}" Text="Indexes" />
                                         <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.SelectedObjectContext.Indexes, Mode=OneWay}">
                                             <ItemsControl.ItemTemplate>

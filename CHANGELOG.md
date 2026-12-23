@@ -15,6 +15,8 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
   like that now says what is wrong.
 - A settings file with the same setting in it twice uses the last one. Before, every setting went back to its
   default, and changing one failed.
+- Table details and missing-index checks work for a table without a clustered index, which is marked as a
+  heap. Before, nothing was shown and the check never finished. Any other problem reading them is shown too.
 - A plan is no longer called clean when a check on it failed. PlanLens names the checks, and any part of
   the fix, steps or comparison, that couldn't finish, and writes the detail to `errors.log` in its data
   folder. Finding counts are left out of a comparison when a check failed on either plan.
