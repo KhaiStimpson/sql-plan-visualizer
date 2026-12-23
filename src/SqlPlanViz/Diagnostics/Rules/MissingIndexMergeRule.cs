@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using SqlPlanViz.Model;
 
@@ -87,8 +88,8 @@ public sealed class MissingIndexMergeRule : IPlanRule
         }
 
         StringBuilder sb = new();
-        sb.AppendLine($"CREATE NONCLUSTERED INDEX [{indexName}]");
-        sb.Append($"ON [{Trim(schema)}].[{Trim(table)}] (");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"CREATE NONCLUSTERED INDEX [{indexName}]");
+        sb.Append(CultureInfo.InvariantCulture, $"ON [{Trim(schema)}].[{Trim(table)}] (");
         sb.Append(string.Join(", ", keys.Select(k => $"[{Trim(k)}]")));
         sb.Append(')');
 

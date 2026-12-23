@@ -334,7 +334,7 @@ public static partial class SqlNodeMapper
         foreach (Match match in BracketedIdentifier().Matches(expression).Cast<Match>())
         {
             string value = match.Groups[1].Value;
-            if (value.Length > 0 && !value.StartsWith("@", StringComparison.Ordinal))
+            if (value.Length > 0 && !value.StartsWith('@'))
             {
                 yield return value;
             }

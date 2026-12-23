@@ -1,3 +1,4 @@
+using System.Globalization;
 using SqlPlanViz.Common;
 using SqlPlanViz.ViewModels;
 using Xunit;
@@ -97,7 +98,7 @@ public class SelectionHistoryTests
     public void HistoryIsCappedAt100()
     {
         SelectionHistory<Item> history = new();
-        List<Item> items = Enumerable.Range(0, 150).Select(i => new Item(i.ToString())).ToList();
+        List<Item> items = Enumerable.Range(0, 150).Select(i => new Item(i.ToString(CultureInfo.CurrentCulture))).ToList();
         items.ForEach(history.Push);
 
         int steps = 0;

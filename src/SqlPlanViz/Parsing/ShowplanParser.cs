@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Xml;
 using System.Xml.Linq;
@@ -672,8 +673,8 @@ public static class ShowplanParser
         }
 
         StringBuilder sb = new();
-        sb.AppendLine($"CREATE NONCLUSTERED INDEX [{indexName}]");
-        sb.Append($"ON [{schema}].[{table}] (");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"CREATE NONCLUSTERED INDEX [{indexName}]");
+        sb.Append(CultureInfo.InvariantCulture, $"ON [{schema}].[{table}] (");
         sb.Append(string.Join(", ", keys.Select(k => $"[{k}]")));
         sb.Append(')');
 

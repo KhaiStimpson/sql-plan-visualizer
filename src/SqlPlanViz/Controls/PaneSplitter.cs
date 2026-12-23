@@ -49,7 +49,7 @@ public sealed partial class PaneSplitter : Control
     /// <summary>The row whose height this splitter changes. Set by the host after layout.</summary>
     public RowDefinition? TargetRow { get; set; }
 
-    public double MinimumHeight { get; set; } = 0;
+    public double MinimumHeight { get; set; }
 
     public double MaximumHeight { get; set; } = 900;
 
