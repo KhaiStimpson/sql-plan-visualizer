@@ -8,6 +8,13 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ### Fixed
 
+- Query Store lists the plans again. It failed without a word as soon as there was one to list. The last run
+  is shown in your own time zone, and any other problem reading the history is shown too.
+- PlanLens no longer closes at startup when a saved profile's connection string has a setting the SQL client
+  refuses, such as `Network Library`. The profile is left as it is, and saving or connecting with a string
+  like that now says what is wrong.
+- A settings file with the same setting in it twice uses the last one. Before, every setting went back to its
+  default, and changing one failed.
 - A plan is no longer called clean when a check on it failed. PlanLens names the checks, and any part of
   the fix, steps or comparison, that couldn't finish, and writes the detail to `errors.log` in its data
   folder. Finding counts are left out of a comparison when a check failed on either plan.

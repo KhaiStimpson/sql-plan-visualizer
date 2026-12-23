@@ -90,11 +90,10 @@ public sealed class SettingsService
     }
 
     /// <summary>
-    /// What reading a value throws when a hand-edited file has the wrong kind of value, broken text
-    /// or the same key twice. The parser lets all three through, and they fail on first use.
+    /// What reading a value throws when a hand-edited file has the wrong kind of value or broken
+    /// text. The parser lets both through, and they fail on first use.
     /// </summary>
-    private static bool IsWrongValue(Exception ex) =>
-        ex is InvalidOperationException or FormatException or ArgumentException;
+    private static bool IsWrongValue(Exception ex) => ex is InvalidOperationException or FormatException;
 
     private string? Write(string key, JsonNode? value)
     {
@@ -128,7 +127,7 @@ public sealed class SettingsService
         {
             try
             {
-                _root = JsonNode.Parse(File.ReadAllText(_filePath)) as JsonObject ?? Defaults();
+                _root = Parse(File.ReadAllText(_filePath)) ?? Defaults();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -149,7 +148,7 @@ public sealed class SettingsService
         {
             try
             {
-                if (JsonNode.Parse(File.ReadAllText(_legacyFilePath)) is JsonObject legacy
+                if (Parse(File.ReadAllText(_legacyFilePath)) is { } legacy
                     && legacy["Theme"]?.GetValue<string>() is { } theme
                     && Enum.TryParse<ThemePreference>(theme, ignoreCase: true, out ThemePreference parsed))
                 {
@@ -165,6 +164,13 @@ public sealed class SettingsService
         // Nothing was chosen yet, so nothing is lost when this fails: the next run starts the same way.
         _ = Save(_root);
     }
+
+    /// <summary>
+    /// The settings in <paramref name="text"/>. The last of a repeated key wins, as in the profile
+    /// files; a JsonObject read straight from such a file would throw whenever it is used.
+    /// </summary>
+    private static JsonObject? Parse(string text) =>
+        JsonSerializer.Deserialize<Dictionary<string, JsonNode?>>(text) is { } values ? new JsonObject(values) : null;
 
     private static JsonObject Defaults() => new()
     {

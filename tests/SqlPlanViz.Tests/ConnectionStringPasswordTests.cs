@@ -42,6 +42,8 @@ public sealed class ConnectionStringPasswordTests
     [InlineData("Server=a.invalid;Password=\"zq9")]
     [InlineData("Server=a.invalid;Pasword=zq9")]
     [InlineData("Password=zq9;Connect Timeout=99999999999")]
+    [InlineData("Server=a.invalid;Password=zq9;Network Library=dbmssocn")]
+    [InlineData("Server=a.invalid;Password=zq9;Context Connection=true")]
     public void AStringTheSqlClientCannotReadIsNotSplit(string text) =>
         Assert.False(ConnectionStringPassword.TrySplit(text, out _, out _));
 
@@ -51,6 +53,8 @@ public sealed class ConnectionStringPasswordTests
     [InlineData("Server=a.invalid;User ID=u;Integrated Security=true", false)]
     [InlineData("Server=a.invalid;User ID=u;Authentication=Active Directory Interactive", false)]
     [InlineData("Server=a.invalid", false)]
+    [InlineData("Server=a.invalid;User ID=u;Network Library=dbmssocn", false)]
+    [InlineData("Server=a.invalid;User ID=u;Context Connection=true", false)]
     public void KnowsWhenToAskForAPassword(string text, bool missing) =>
         Assert.Equal(missing, ConnectionStringPassword.IsMissing(text));
 
@@ -78,5 +82,19 @@ public sealed class ConnectionStringPasswordTests
 
         Assert.Equal("That connection string could not be parsed. Check each setting, and put quotes around a password that has a semicolon in it.", error.Message);
         Assert.DoesNotContain("fragment", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Server=a.invalid;Password=zq9;Network Library=zq9", "'Network Library'")]
+    [InlineData("Server=a.invalid;Password=zq9;Context Connection=true", "context connection")]
+    public async Task ASettingTheSqlClientRefusesIsNamed(string text, string setting)
+    {
+        ConnectionSettings settings = new() { UseConnectionString = true, RawConnectionString = text };
+
+        PlanCaptureException error = await Assert.ThrowsAsync<PlanCaptureException>(() => new PlanCaptureService().TestConnectionAsync(settings));
+
+        Assert.StartsWith("That connection string has a setting PlanLens can't use. ", error.Message, StringComparison.Ordinal);
+        Assert.Contains(setting, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("zq9", error.ToString(), StringComparison.Ordinal);
     }
 }

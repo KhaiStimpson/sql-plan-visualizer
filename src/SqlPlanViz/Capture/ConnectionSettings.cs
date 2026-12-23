@@ -124,7 +124,7 @@ public sealed class ConnectionSettings
         {
             return part(new SqlConnectionStringBuilder(RawConnectionString)) ?? string.Empty;
         }
-        catch (Exception ex) when (IsUnreadable(ex))
+        catch (Exception ex) when (ConnectionStringPassword.IsParseError(ex))
         {
             // A malformed string is reported where it is used to connect; here it just means
             // we cannot name the server yet.
@@ -160,7 +160,7 @@ public sealed class ConnectionSettings
                     ? builder.DataSource
                     : $"{builder.DataSource} · {builder.InitialCatalog}";
             }
-            catch (Exception ex) when (IsUnreadable(ex))
+            catch (Exception ex) when (ConnectionStringPassword.IsParseError(ex))
             {
                 return "Connection string";
             }
@@ -195,18 +195,11 @@ public sealed class ConnectionSettings
                 : " · " + builder.InitialCatalog;
             return $"{builder.DataSource}{database} · connection string";
         }
-        catch (Exception ex) when (IsUnreadable(ex))
+        catch (Exception ex) when (ConnectionStringPassword.IsParseError(ex))
         {
             return "Connection string";
         }
     }
-
-    /// <summary>
-    /// What the SQL client throws for a string it can't read, including the two for settings it
-    /// knows but doesn't support, such as Network Library and Context Connection.
-    /// </summary>
-    private static bool IsUnreadable(Exception ex) =>
-        ConnectionStringPassword.IsParseError(ex) || ex is NotSupportedException or InvalidOperationException;
 
     private static string AuthLabel(AuthMode auth) => auth switch
     {

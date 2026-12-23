@@ -67,13 +67,12 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(360, settings.InspectorWidth);
     }
 
-    // The parser accepts all of these except the last three, and they fail when a value is read.
+    // The first four parse, and fail only when a value is read.
     [Theory]
     [InlineData("{\"Theme\":5,\"ReducedMotion\":{},\"InspectorWidth\":\"wide\"}")]
     [InlineData("{\"Theme\":[\"Dark\"],\"ReducedMotion\":true,\"InspectorWidth\":{}}")]
     [InlineData("{\"Theme\":null,\"ReducedMotion\":null,\"InspectorWidth\":1e999}")]
     [InlineData("{\"Theme\":\"\\ud800\",\"ReducedMotion\":\"\\ud800\",\"InspectorWidth\":\"\\ud800\"}")]
-    [InlineData("{\"Theme\":\"Dark\",\"Theme\":\"Light\"}")]
     [InlineData("{\"\\ud800\":1}")]
     [InlineData("[]")]
     [InlineData("null")]
@@ -99,6 +98,26 @@ public sealed class SettingsServiceTests : IDisposable
             Assert.Equal(ReducedMotionPreference.System, settings.ReducedMotion);
             Assert.Equal(SettingsService.DefaultInspectorWidth, settings.InspectorWidth);
         }
+    }
+
+    [Fact]
+    public void TheLastOfARepeatedKeyWinsAndTheOtherSettingsAreKept()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
+        File.WriteAllText(NewFile, "{\"Theme\":\"Dark\",\"InspectorWidth\":412,\"Theme\":\"Light\",\"Future\":{\"A\":1,\"A\":2}}");
+
+        SettingsService settings = new(NewFile, LegacyFile);
+        Assert.Equal(ThemePreference.Light, settings.Theme);
+        Assert.Equal(412, settings.InspectorWidth);
+
+        Assert.Null(settings.SetTheme(ThemePreference.Dark));
+        Assert.Null(settings.SetReducedMotion(ReducedMotionPreference.On));
+
+        SettingsService reread = new(NewFile, LegacyFile);
+        Assert.Equal(ThemePreference.Dark, reread.Theme);
+        Assert.Equal(ReducedMotionPreference.On, reread.ReducedMotion);
+        Assert.Equal(412, reread.InspectorWidth);
+        Assert.Contains("\"Future\"", File.ReadAllText(NewFile), StringComparison.Ordinal);
     }
 
     [Fact]

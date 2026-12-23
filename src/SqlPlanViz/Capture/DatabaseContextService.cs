@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Globalization;
 using Microsoft.Data.SqlClient;
 
@@ -50,14 +51,14 @@ public sealed record QueryStorePlanEntry
 {
     public long QueryId { get; init; }
     public long PlanId { get; init; }
-    public DateTime? LastExecutionTime { get; init; }
+    public DateTimeOffset? LastExecutionTime { get; init; }
     public long ExecutionCount { get; init; }
     public double AverageDurationMs { get; init; }
     public string QueryText { get; init; } = string.Empty;
     public string PlanXml { get; init; } = string.Empty;
 
     public string Title => QueryText.Replace('\r', ' ').Replace('\n', ' ').Trim() is { Length: > 90 } text ? text[..90] + "…" : QueryText.Replace('\r', ' ').Replace('\n', ' ').Trim();
-    public string Detail => $"Plan {PlanId} · {ExecutionCount:N0} executions · {AverageDurationMs:N1} ms avg · {(LastExecutionTime is null ? "never" : LastExecutionTime.Value.ToString("g", CultureInfo.CurrentCulture))}";
+    public string Detail => $"Plan {PlanId} · {ExecutionCount:N0} executions · {AverageDurationMs:N1} ms avg · {(LastExecutionTime is null ? "never" : LastExecutionTime.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))}";
 }
 
 /// <summary>Read-only catalog and DMV lookups used to judge plan suggestions against the live database.</summary>
@@ -74,28 +75,39 @@ public sealed class DatabaseContextService
             await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = QueryStoreSql;
-            List<QueryStorePlanEntry> entries = new();
             await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                entries.Add(new QueryStorePlanEntry
-                {
-                    QueryId = reader.GetInt64(0),
-                    PlanId = reader.GetInt64(1),
-                    LastExecutionTime = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : reader.GetDateTime(2),
-                    ExecutionCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
-                    AverageDurationMs = await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
-                    QueryText = reader.GetString(5),
-                    PlanXml = reader.GetString(6),
-                });
-            }
-
-            return entries;
+            return await ReadQueryStoreHistoryAsync(reader, cancellationToken).ConfigureAwait(false);
         }
-        catch (SqlException ex)
+        catch (Exception ex) when (ex is not (OperationCanceledException or PlanCaptureException))
         {
+            // Not only SQL Server's own errors: nothing above handles one from the connection or a row.
             throw new PlanCaptureException($"Could not read Query Store history: {ex.Message}", ex);
         }
+    }
+
+    /// <summary>Reads the rows of <see cref="QueryStoreSql"/>, most recently run first. Public for the tests.</summary>
+    public static async Task<IReadOnlyList<QueryStorePlanEntry>> ReadQueryStoreHistoryAsync(
+        DbDataReader reader,
+        CancellationToken cancellationToken = default)
+    {
+        List<QueryStorePlanEntry> entries = new();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            entries.Add(new QueryStorePlanEntry
+            {
+                QueryId = reader.GetInt64(0),
+                PlanId = reader.GetInt64(1),
+                LastExecutionTime = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false)
+                    ? null
+                    : await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken).ConfigureAwait(false),
+                ExecutionCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
+                AverageDurationMs = await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
+                QueryText = reader.GetString(5),
+                PlanXml = reader.GetString(6),
+            });
+        }
+
+        return entries;
     }
 
     public async Task<DatabaseObjectContext?> GetObjectContextAsync(
