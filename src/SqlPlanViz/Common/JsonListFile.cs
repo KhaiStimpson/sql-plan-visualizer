@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SqlPlanViz.Capture;
 
 namespace SqlPlanViz.Common;
 
@@ -19,7 +20,7 @@ public enum JsonListState
 /// <summary>
 /// A list kept in one JSON file. Failures to read or write reach the caller, and what is already
 /// in the file is never lost: an unreadable file is left alone, and a damaged one is copied
-/// before it is replaced.
+/// before it is replaced, without any passwords in it.
 /// </summary>
 public sealed class JsonListFile<T>
     where T : class
@@ -112,7 +113,17 @@ public sealed class JsonListFile<T>
             string copy = number == 1 ? $"{stem}.damaged{extension}" : $"{stem}.damaged-{number}{extension}";
             if (!File.Exists(copy))
             {
-                File.Copy(_filePath, copy);
+                string content = File.ReadAllText(_filePath);
+                string safe = ConnectionStringPassword.Redact(content);
+                if (safe == content)
+                {
+                    File.Copy(_filePath, copy);
+                }
+                else
+                {
+                    AtomicFile.WriteAllText(copy, safe);
+                }
+
                 return copy;
             }
         }

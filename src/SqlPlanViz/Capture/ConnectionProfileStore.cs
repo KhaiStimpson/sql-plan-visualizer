@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SqlPlanViz.Common;
 
 namespace SqlPlanViz.Capture;
@@ -7,7 +8,8 @@ namespace SqlPlanViz.Capture;
 /// minus the secret. <see cref="PasswordIsVaulted"/> records that a SQL-auth password for
 /// <see cref="Server"/> + <see cref="UserId"/> lives in Windows Credential Manager
 /// (<see cref="PasswordVaultStore"/>); <see cref="IsRawConnectionString"/> records that
-/// <see cref="RawConnectionString"/> is authoritative and the other fields are ignored.
+/// <see cref="RawConnectionString"/> is authoritative and the other fields are ignored. Its
+/// password is in the vault too, under a <see cref="PasswordKey"/> of its own.
 /// </summary>
 public sealed class ConnectionProfile
 {
@@ -39,6 +41,9 @@ public sealed class ConnectionProfile
         RawConnectionString = rawConnectionString;
     }
 
+    /// <summary>The vault's "server" for every connection string's password; the "login" is its key.</summary>
+    internal const string ConnectionStringOwner = "connection string";
+
     public string Name { get; set; } = string.Empty;
 
     public string Server { get; set; } = string.Empty;
@@ -57,11 +62,61 @@ public sealed class ConnectionProfile
 
     public bool IsRawConnectionString { get; set; }
 
+    /// <summary>Never has a password in it, except in a file from an earlier version.</summary>
     public string RawConnectionString { get; set; } = string.Empty;
 
-    public ConnectionProfile WithName(string name) => new(
-        name, Server, Database, Auth, UserId, Encrypt, TrustServerCertificate,
-        PasswordIsVaulted, IsRawConnectionString, RawConnectionString);
+    /// <summary>
+    /// Names the saved password of a connection string, or empty when none is saved. Random
+    /// rather than server and login: two strings can use one login with different passwords, and
+    /// a string can have no login at all.
+    /// </summary>
+    public string PasswordKey { get; set; } = string.Empty;
+
+    /// <summary>The server to give <see cref="PasswordVaultStore"/> for this profile's password.</summary>
+    [JsonIgnore]
+    public string PasswordServer => IsRawConnectionString ? ConnectionStringOwner : Server;
+
+    /// <summary>The login to give <see cref="PasswordVaultStore"/> for this profile's password.</summary>
+    [JsonIgnore]
+    public string PasswordLogin => IsRawConnectionString ? PasswordKey : UserId;
+
+    public ConnectionProfile WithName(string name)
+    {
+        ConnectionProfile copy = Copy();
+        copy.Name = name;
+        return copy;
+    }
+
+    /// <summary>A copy with this connection string, which must have no password in it.</summary>
+    public ConnectionProfile WithConnectionString(string withoutPassword, string passwordKey)
+    {
+        ConnectionProfile copy = Copy();
+        copy.RawConnectionString = withoutPassword;
+        copy.PasswordKey = passwordKey;
+        copy.PasswordIsVaulted = passwordKey.Length > 0;
+        return copy;
+    }
+
+    /// <summary>A copy marked as having a saved password.</summary>
+    public ConnectionProfile WithSavedPassword()
+    {
+        ConnectionProfile copy = Copy();
+        copy.PasswordIsVaulted = true;
+        return copy;
+    }
+
+    /// <summary>
+    /// True when both use one entry in Windows Credential Manager, which ignores case. A SQL login
+    /// profile counts even when it isn't marked as having a password: the connect form fills in
+    /// whatever is saved for its server and login.
+    /// </summary>
+    public bool HasSamePasswordAs(ConnectionProfile other) =>
+        (IsRawConnectionString || Auth == AuthMode.SqlLogin)
+        && !string.IsNullOrWhiteSpace(PasswordLogin)
+        && string.Equals(PasswordServer?.Trim(), other.PasswordServer?.Trim(), StringComparison.OrdinalIgnoreCase)
+        && string.Equals(PasswordLogin.Trim(), other.PasswordLogin?.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    private ConnectionProfile Copy() => (ConnectionProfile)MemberwiseClone();
 }
 
 /// <summary>
@@ -105,7 +160,7 @@ public sealed class ConnectionProfileStore
         problem = state switch
         {
             JsonListState.Unreadable => $"Could not read your saved profiles: {error}",
-            JsonListState.Damaged => "Your saved profiles file is damaged, so it can't be read. If you save a profile, a copy of the damaged file is kept.",
+            JsonListState.Damaged => "Your saved profiles file is damaged, so it can't be read. If you save a profile, a copy of the damaged file is kept, without any passwords in it.",
             _ => null,
         };
         return loaded.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -153,9 +208,40 @@ public sealed class ConnectionProfileStore
         return result;
     }
 
-    /// <summary>Deletes the named profile. Safe when it does not exist. Throws like <see cref="Save"/>.</summary>
-    public void Delete(string name) =>
-        _file.Update(all => all.Any(p => SameName(p.Name, name)) ? all.Where(p => !SameName(p.Name, name)) : null);
+    /// <summary>
+    /// Deletes <paramref name="profile"/>. Safe when it isn't saved. A profile that shares its saved password is marked as
+    /// having one, so the password goes when the last of them does. Throws like <see cref="Save"/>.
+    /// </summary>
+    public void Remove(ConnectionProfile profile) =>
+        _file.Update(all => all.Any(p => SameName(p.Name, profile.Name))
+            ? all.Where(p => !SameName(p.Name, profile.Name))
+                .Select(p => profile.PasswordIsVaulted && p.HasSamePasswordAs(profile) ? p.WithSavedPassword() : p)
+            : null);
+
+    /// <summary>
+    /// Replaces each old profile that is still in the file as it was with its new version, in one
+    /// write, and adds the password keys of those to <paramref name="written"/>. Throws like
+    /// <see cref="Save"/>.
+    /// </summary>
+    public void Replace(IReadOnlyList<(ConnectionProfile Old, ConnectionProfile New)> changes, ISet<string> written) =>
+        _file.Update(all =>
+        {
+            List<ConnectionProfile> updated = [];
+            foreach (ConnectionProfile current in all)
+            {
+                ConnectionProfile? replacement = changes
+                    .Where(c => SameName(c.Old.Name, current.Name) && c.Old.RawConnectionString == current.RawConnectionString)
+                    .Select(c => c.New)
+                    .FirstOrDefault();
+                updated.Add(replacement ?? current);
+                if (replacement is not null)
+                {
+                    written.Add(replacement.PasswordKey);
+                }
+            }
+
+            return written.Count > 0 ? updated : null;
+        });
 
     private static IEnumerable<ConnectionProfile> Ordered(IEnumerable<ConnectionProfile> profiles) =>
         profiles.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase);

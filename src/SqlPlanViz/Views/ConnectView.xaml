@@ -192,28 +192,42 @@
                     Visibility="{x:Bind SqlAuthPanel.Visibility, Mode=OneWay}" />
             </Grid>
 
-            <!--  What went wrong with the saved password. It never stops the connection.  -->
-            <TextBlock
-                x:Name="PasswordProblem"
-                AutomationProperties.LiveSetting="Polite"
-                FontSize="12"
-                Foreground="{ThemeResource GaugeCritBrush}"
-                TextWrapping="Wrap"
-                Visibility="Collapsed" />
-
         </StackPanel>
 
-        <StackPanel x:Name="ConnectionStringPanel" Visibility="Collapsed">
-            <TextBlock Style="{StaticResource ConnectLabel}" Text="Connection string" />
-            <TextBox
-                x:Name="ConnectionStringBox"
-                Height="96"
-                AcceptsReturn="True"
-                AutomationProperties.Name="Connection string"
-                PlaceholderText="Server=tcp:host,1433;Database=mydb;Authentication=Active Directory Interactive;Encrypt=True;"
-                Style="{StaticResource GaugeMonoTextBox}"
-                TextWrapping="Wrap" />
+        <StackPanel
+            x:Name="ConnectionStringPanel"
+            Spacing="12"
+            Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock Style="{StaticResource ConnectLabel}" Text="Connection string" />
+                <TextBox
+                    x:Name="ConnectionStringBox"
+                    Height="96"
+                    AcceptsReturn="True"
+                    AutomationProperties.Name="Connection string"
+                    PlaceholderText="Server=tcp:host,1433;Database=mydb;Authentication=Active Directory Interactive;Encrypt=True;"
+                    Style="{StaticResource GaugeMonoTextBox}"
+                    TextChanged="OnConnectionStringChanged"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Style="{StaticResource ConnectLabel}" Text="Password, if it isn't in the connection string" />
+                <PasswordBox x:Name="StringPasswordBox" AutomationProperties.Name="Password, if it isn't in the connection string" />
+            </StackPanel>
+            <CheckBox
+                x:Name="RememberStringPasswordBox"
+                Content="Remember password with the profile"
+                ToolTipService.ToolTip="When you save this connection as a profile, its password is stored in Windows Credential Manager. Without this, the profile is saved without the password." />
         </StackPanel>
+
+        <!--  What went wrong with the saved password. It never stops the connection.  -->
+        <TextBlock
+            x:Name="PasswordProblem"
+            AutomationProperties.LiveSetting="Polite"
+            FontSize="12"
+            Foreground="{ThemeResource GaugeCritBrush}"
+            TextWrapping="Wrap"
+            Visibility="Collapsed" />
 
         <StackPanel x:Name="QueryPanel">
             <TextBlock Style="{StaticResource ConnectLabel}" Text="Query" />

@@ -16,14 +16,19 @@ public sealed partial class ConnectView : UserControl
     private readonly ConnectionSettings _settings;
     private readonly PlanCaptureService _capture = new();
     private readonly RecentConnectionsStore _recent = new();
-    private readonly RememberedPassword _password = new(new PasswordVaultStore());
+    private readonly PasswordVaultStore _passwords = new();
+    private readonly RememberedPassword _password;
     private readonly ConnectionProfileStore _profiles = new();
     private readonly IReadOnlyList<RecentConnection> _recentConnections;
+
+    /// <summary>The connection string that the password beside it was filled in for, or null when the user typed it.</summary>
+    private string? _filledInFor;
 
     public ConnectView(ConnectionSettings settings)
     {
         InitializeComponent();
         _settings = settings;
+        _password = new RememberedPassword(_passwords);
         _recentConnections = _recent.Load();
         ServerBox.ItemsSource = DistinctServers(string.Empty);
 
@@ -34,6 +39,12 @@ public sealed partial class ConnectView : UserControl
         TrustCertBox.IsChecked = settings.TrustServerCertificate;
         AuthIndex = AuthToIndex(settings.Auth);
         ConnectionStringBox.Text = settings.RawConnectionString;
+        if (settings.UseConnectionString)
+        {
+            StringPasswordBox.Password = settings.Password;
+            _filledInFor = settings.RawConnectionString;
+        }
+
         EntryModeIndex = settings.UseConnectionString ? 1 : 0;
         ApplyEntryMode();
         PrefillPassword(settings.Server, settings.UserId);
@@ -276,6 +287,7 @@ public sealed partial class ConnectView : UserControl
             _settings.Reset();
             _settings.UseConnectionString = true;
             _settings.RawConnectionString = ConnectionStringBox.Text.Trim();
+            _settings.Password = StringPasswordBox.Password;
             // Connection-string mode: skip the recent list — the pasted string may embed a
             // password, and it is not a form target worth suggesting back.
             return null;
@@ -320,21 +332,14 @@ public sealed partial class ConnectView : UserControl
         }
 
         Commit();
-        string? damagedCopy;
-        try
-        {
-            damagedCopy = _profiles.Save(BuildProfile(name));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            ShowProfileResult($"Could not save “{name}”: {ex.Message}", failed: true);
-            return;
-        }
-
+        ProfileSaveResult result = ProfileSaving.Save(
+            BuildProfile(name),
+            _settings.Password,
+            RememberStringPasswordBox.IsChecked == true,
+            _profiles,
+            _passwords);
         RefreshProfiles();
-        ShowProfileResult(damagedCopy is null
-            ? $"Saved “{name}”."
-            : $"Saved “{name}”. The old profiles file was damaged, so a copy was kept as {Path.GetFileName(damagedCopy)}.");
+        ShowProfileResult(result.Message, result.Failed);
     }
 
     private void OnRenameProfile(object sender, RoutedEventArgs e)
@@ -386,18 +391,40 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        try
+        IReadOnlyList<ConnectionProfile> saved = _profiles.Load(out string? unread);
+        ConnectionProfile? profile = saved.FirstOrDefault(p => string.Equals(p.Name, current, StringComparison.OrdinalIgnoreCase));
+        if (profile is null)
         {
-            _profiles.Delete(current);
+            ShowProfileResult(unread ?? $"“{current}” is no longer saved.", failed: true);
+            return;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+
+        bool shared = ProfileRemoval.IsPasswordShared(profile, saved);
+        string? problem = ProfileRemoval.Remove(profile, _profiles, _passwords);
+        UpdateForgetPasswordState();
+        if (problem is not null)
         {
-            ShowProfileResult($"Could not delete “{current}”: {ex.Message}", failed: true);
+            ShowProfileResult(problem, failed: true);
             return;
         }
 
         RefreshProfiles();
-        ShowProfileResult($"Deleted “{current}”.");
+        if (!profile.PasswordIsVaulted)
+        {
+            ShowProfileResult($"Deleted “{current}”.");
+            return;
+        }
+
+        if (shared)
+        {
+            ShowProfileResult($"Deleted “{current}”. Its saved password was kept, because another saved profile uses it.");
+            return;
+        }
+
+        // Left ticked, connecting would save the deleted password again.
+        CheckBox remember = profile.IsRawConnectionString ? RememberStringPasswordBox : RememberPasswordBox;
+        remember.IsChecked = false;
+        ShowProfileResult($"Deleted “{current}” and its saved password.");
     }
 
     private void OnProfileSelected(object sender, SelectionChangedEventArgs e)
@@ -417,9 +444,7 @@ public sealed partial class ConnectView : UserControl
 
         if (profile.IsRawConnectionString)
         {
-            EntryModeIndex = 1;
-            ConnectionStringBox.Text = profile.RawConnectionString;
-            ApplyEntryMode();
+            LoadConnectionString(profile);
             return;
         }
 
@@ -433,6 +458,63 @@ public sealed partial class ConnectView : UserControl
         ApplyEntryMode();
 
         PrefillPassword(profile.Server, profile.UserId);
+    }
+
+    /// <summary>
+    /// Shows a connection string profile, with its saved password in the field beside the string
+    /// rather than in plain sight inside it. Asks for the password when there should be one.
+    /// </summary>
+    private void LoadConnectionString(ConnectionProfile profile)
+    {
+        string text = profile.RawConnectionString;
+        string? password = null;
+        string? problem = null;
+
+        // A password still in the string is one that couldn't be moved to Windows at startup.
+        if (ConnectionStringPassword.TrySplit(text, out string withoutPassword, out string? inText))
+        {
+            text = withoutPassword;
+            password = inText;
+        }
+
+        if (password is null)
+        {
+            try
+            {
+                password = _passwords.Retrieve(profile.PasswordServer, profile.PasswordLogin);
+            }
+            catch (PasswordVaultException ex)
+            {
+                problem = $"{ex.Message} Any saved password is kept; type it to connect.";
+            }
+        }
+
+        // Still ticked when the password couldn't be read, so saving again doesn't delete it.
+        RememberStringPasswordBox.IsChecked = password is not null || problem is not null;
+        if (problem is null && password is null && ConnectionStringPassword.IsMissing(text))
+        {
+            problem = $"No password is saved for “{profile.Name}”. Type it to connect.";
+        }
+
+        _filledInFor = text;
+        StringPasswordBox.Password = password ?? string.Empty;
+        ConnectionStringBox.Text = text;
+        EntryModeIndex = 1;
+        ApplyEntryMode();
+        ShowPasswordProblem(problem);
+    }
+
+    /// <summary>Clears a filled-in password once the string names another server or login: it isn't for that one.</summary>
+    private void OnConnectionStringChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_filledInFor is not null
+            && ConnectionStringPassword.TrySplit(ConnectionStringBox.Text, out _, out _)
+            && !ConnectionStringPassword.IsSameLogin(_filledInFor, ConnectionStringBox.Text))
+        {
+            _filledInFor = null;
+            StringPasswordBox.Password = string.Empty;
+            RememberStringPasswordBox.IsChecked = false;
+        }
     }
 
     /// <summary>Snapshots the just-committed <see cref="_settings"/> as a named profile (no password).</summary>

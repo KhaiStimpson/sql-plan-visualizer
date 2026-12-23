@@ -29,7 +29,7 @@ public sealed class ConnectionProfileStoreTests : IDisposable
         Assert.Equal(ProfileRenameResult.Renamed, _store.Rename("b", "c"));
         Assert.Equal(["a", "c"], Names);
 
-        _store.Delete("a");
+        _store.Remove(Profile("a"));
         Assert.Equal(["c"], Names);
         Assert.Equal([FileName], _folder.FileNames);
     }
@@ -53,7 +53,7 @@ public sealed class ConnectionProfileStoreTests : IDisposable
 
         Assert.Throws<UnauthorizedAccessException>(() => _store.Save(Profile("b")));
         Assert.Throws<UnauthorizedAccessException>(() => _store.Rename("a", "b"));
-        Assert.Throws<UnauthorizedAccessException>(() => _store.Delete("a"));
+        Assert.Throws<UnauthorizedAccessException>(() => _store.Remove(Profile("a")));
 
         Assert.Equal(["a"], Names);
     }
@@ -108,7 +108,7 @@ public sealed class ConnectionProfileStoreTests : IDisposable
     {
         File.WriteAllText(_store.FilePath, "damaged");
 
-        _store.Delete("a");
+        _store.Remove(Profile("a"));
 
         Assert.Equal("damaged", File.ReadAllText(_store.FilePath));
     }

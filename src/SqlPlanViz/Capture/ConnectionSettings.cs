@@ -44,7 +44,8 @@ public sealed class ConnectionSettings
 
     /// <summary>
     /// A full ADO.NET connection string pasted verbatim. When <see cref="UseConnectionString"/>
-    /// is set this is authoritative and the individual form fields are ignored.
+    /// is set this is authoritative and the individual form fields are ignored, except that
+    /// <see cref="Password"/> is used when the string has none.
     /// </summary>
     public string RawConnectionString { get; set; } = string.Empty;
 
@@ -76,6 +77,7 @@ public sealed class ConnectionSettings
         {
             UseConnectionString = true;
             RawConnectionString = profile.RawConnectionString;
+            Password = vaultedPassword ?? string.Empty;
             return;
         }
 
