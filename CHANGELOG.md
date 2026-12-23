@@ -14,7 +14,8 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
   refuses, such as `Network Library`. The profile is left as it is, and saving or connecting with a string
   like that now says what is wrong.
 - A settings file with the same setting in it twice uses the last one. Before, every setting went back to its
-  default, and changing one failed.
+  default, and changing one failed. A setting with broken text in it is left out, and no longer stops the
+  others from being saved.
 - The command bar says **Server** and its name, not "Connected", once you choose a server. PlanLens connects
   each time it needs to, so choosing one never meant it could be reached.
 - A connection string with settings that can't be used together, such as `Authentication=Active Directory

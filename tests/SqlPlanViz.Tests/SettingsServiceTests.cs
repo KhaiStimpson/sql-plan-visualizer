@@ -120,6 +120,27 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Contains("\"Future\"", File.ReadAllText(NewFile), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("\"Theme\":\"\\ud800\"")]
+    [InlineData("\"Future\":\"\\udc00x\"")]
+    [InlineData("\"Future\":{\"A\":[\"\\ud800\"]}")]
+    [InlineData("\"Future\":{\"\\ud800\":1}")]
+    [InlineData("\"\\ud800\":1")]
+    public void ASettingWithHalfASurrogatePairCostsOnlyItself(string broken)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
+        File.WriteAllText(NewFile, "{\"InspectorWidth\":412," + broken + ",\"Kept\":\"\\ud83d\\ude00\"}");
+
+        SettingsService settings = new(NewFile, LegacyFile);
+        Assert.Equal(412, settings.InspectorWidth);
+        Assert.Null(settings.SetTheme(ThemePreference.Dark));
+
+        SettingsService reread = new(NewFile, LegacyFile);
+        Assert.Equal(ThemePreference.Dark, reread.Theme);
+        Assert.Equal(412, reread.InspectorWidth);
+        Assert.Equal("\U0001F600", (string?)JsonNode.Parse(File.ReadAllText(NewFile))!["Kept"]);
+    }
+
     [Fact]
     public void AnOldFileThatCannotBeReadFallsBackToDefaults()
     {

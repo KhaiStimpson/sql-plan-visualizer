@@ -90,8 +90,8 @@ public sealed class SettingsService
     }
 
     /// <summary>
-    /// What reading a value throws when a hand-edited file has the wrong kind of value or broken
-    /// text. The parser lets both through, and they fail on first use.
+    /// What reading a value throws when a hand-edited file has the wrong kind of value. The parser
+    /// lets it through, and it fails on first use.
     /// </summary>
     private static bool IsWrongValue(Exception ex) => ex is InvalidOperationException or FormatException;
 
@@ -166,11 +166,35 @@ public sealed class SettingsService
     }
 
     /// <summary>
-    /// The settings in <paramref name="text"/>. The last of a repeated key wins, as in the profile
-    /// files; a JsonObject read straight from such a file would throw whenever it is used.
+    /// The settings in <paramref name="text"/>, or null when it isn't a list of settings. The last of
+    /// a repeated key wins, as in the profile files. A setting with half of a surrogate pair in it is
+    /// left out: such text can't be read or written back, and the others would fail with it.
     /// </summary>
-    private static JsonObject? Parse(string text) =>
-        JsonSerializer.Deserialize<Dictionary<string, JsonNode?>>(text) is { } values ? new JsonObject(values) : null;
+    private static JsonObject? Parse(string text)
+    {
+        using JsonDocument document = JsonDocument.Parse(text);
+        if (document.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        JsonObject settings = [];
+        foreach (JsonProperty property in document.RootElement.EnumerateObject())
+        {
+            try
+            {
+                JsonNode? value = property.Value.Deserialize<JsonNode>();
+                _ = value?.ToJsonString(); // Fails now instead of at the next save.
+                settings[property.Name] = value;
+            }
+            catch (InvalidOperationException)
+            {
+                // Broken text in the name or the value.
+            }
+        }
+
+        return settings;
+    }
 
     private static JsonObject Defaults() => new()
     {
