@@ -392,7 +392,9 @@ public sealed partial class FixViewModel : ObservableObject
         {
             return FixPlanner.Build(statement, sql, parserVersion);
         }
+#pragma warning disable CA1031 // It can fail in any way on an odd plan. The page says so, and the detail goes to errors.log.
         catch (Exception ex)
+#pragma warning restore CA1031
         {
             ReportFailure(Builder.Fix, "The proposed fix could not be worked out.", ex);
             return FixPlan.Failed with { SourceSql = sql };
@@ -405,7 +407,9 @@ public sealed partial class FixViewModel : ObservableObject
         {
             return ExecutionSteps.Build(statement, sql, parserVersion);
         }
+#pragma warning disable CA1031 // It can fail in any way on an odd plan. The page says so, and the detail goes to errors.log.
         catch (Exception ex)
+#pragma warning restore CA1031
         {
             ReportFailure(Builder.Steps, "The steps SQL Server takes could not be worked out.", ex);
             return [];
@@ -418,7 +422,9 @@ public sealed partial class FixViewModel : ObservableObject
         {
             return OutcomeComparison.Compare(before, after);
         }
+#pragma warning disable CA1031 // It can fail in any way on an odd plan. The page says so, and the detail goes to errors.log.
         catch (Exception ex)
+#pragma warning restore CA1031
         {
             ReportFailure(Builder.Comparison, "The plans before and after the change could not be compared.", ex);
             return null;
@@ -539,7 +545,9 @@ public sealed class RootCauseItem
         {
             terms = PlainLanguage.TermsIn(technical);
         }
+#pragma warning disable CA1031 // The glossary is an extra, so no failure in it may hide the cause it belongs to.
         catch (Exception)
+#pragma warning restore CA1031
         {
             terms = [];
         }

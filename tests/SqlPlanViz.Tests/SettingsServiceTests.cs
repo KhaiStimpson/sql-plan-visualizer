@@ -67,6 +67,52 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(360, settings.InspectorWidth);
     }
 
+    // The parser accepts all of these except the last three, and they fail when a value is read.
+    [Theory]
+    [InlineData("{\"Theme\":5,\"ReducedMotion\":{},\"InspectorWidth\":\"wide\"}")]
+    [InlineData("{\"Theme\":[\"Dark\"],\"ReducedMotion\":true,\"InspectorWidth\":{}}")]
+    [InlineData("{\"Theme\":null,\"ReducedMotion\":null,\"InspectorWidth\":1e999}")]
+    [InlineData("{\"Theme\":\"\\ud800\",\"ReducedMotion\":\"\\ud800\",\"InspectorWidth\":\"\\ud800\"}")]
+    [InlineData("{\"Theme\":\"Dark\",\"Theme\":\"Light\"}")]
+    [InlineData("{\"\\ud800\":1}")]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("")]
+    [InlineData("{\"Theme\":\"Dark\"")]
+    [InlineData("\0\0\0\0")]
+    public void AFileWithUnusableValuesFallsBackToDefaults(string json)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(LegacyFile)!);
+        File.WriteAllText(NewFile, json);
+        File.WriteAllText(LegacyFile, json);
+
+        AssertDefaults(new SettingsService(NewFile, LegacyFile));
+
+        // The same content in the old file, which is only read when there is no new one.
+        File.Delete(NewFile);
+        AssertDefaults(new SettingsService(NewFile, LegacyFile));
+
+        static void AssertDefaults(SettingsService settings)
+        {
+            Assert.Equal(ThemePreference.System, settings.Theme);
+            Assert.Equal(ReducedMotionPreference.System, settings.ReducedMotion);
+            Assert.Equal(SettingsService.DefaultInspectorWidth, settings.InspectorWidth);
+        }
+    }
+
+    [Fact]
+    public void AnOldFileThatCannotBeReadFallsBackToDefaults()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(LegacyFile)!);
+        File.WriteAllText(LegacyFile, "{\"Theme\":\"Dark\"}");
+
+        using (StorageTestFolder.DenyReading(LegacyFile))
+        {
+            Assert.Equal(ThemePreference.System, new SettingsService(NewFile, LegacyFile).Theme);
+        }
+    }
+
     [Fact]
     public void KeepsUnknownKeysAndRoundTripsValues()
     {

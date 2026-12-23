@@ -627,7 +627,9 @@ public sealed partial class MainViewModel : ObservableObject
         string? preferredFingerprint = SelectedStatement?.Fingerprint;
         int? preferredIndex = SelectedStatement is null ? null : (int?)Statements.IndexOf(SelectedStatement);
 
+#pragma warning disable CA1849 // Awaiting here would let another re-plan in before this source is disposed and replaced.
         _replanCancellation?.Cancel();
+#pragma warning restore CA1849
         _replanCancellation?.Dispose();
         _replanCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         CancellationToken token = _replanCancellation.Token;
@@ -879,7 +881,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private async Task LoadObjectContextAsync(PlanNode? node)
     {
+#pragma warning disable CA1849 // Awaiting here would let another selection in before this source is disposed and replaced.
         _objectContextCancellation?.Cancel();
+#pragma warning restore CA1849
         _objectContextCancellation?.Dispose();
         _objectContextCancellation = new CancellationTokenSource();
         CancellationToken token = _objectContextCancellation.Token;

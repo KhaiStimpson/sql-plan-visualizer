@@ -59,7 +59,9 @@ public sealed class CompletionEngine
             {
                 candidates.AddRange(provider.GetItems(context));
             }
+#pragma warning disable CA1031 // A provider can fail in any way. The others still fill the list.
             catch (Exception)
+#pragma warning restore CA1031
             {
                 // Each provider degrades independently, per the plan. One throwing must not
                 // take the list — or the keystroke that opened it — down with it.

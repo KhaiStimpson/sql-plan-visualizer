@@ -137,7 +137,9 @@ public sealed class CompletionContext
             using StringReader reader = new(text);
             return [.. TSqlParserFactory.Create(version).GetTokenStream(reader, out _)];
         }
+#pragma warning disable CA1031 // The SQL parser gives no list of what it throws, and half-typed SQL must not break typing.
         catch (Exception)
+#pragma warning restore CA1031
         {
             return [];
         }

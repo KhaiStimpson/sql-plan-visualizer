@@ -26,7 +26,9 @@ public partial class App : Application
             File.AppendAllText(Path.Combine(folder, "crash.log"), $"{DateTime.Now:O}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
 #pragma warning restore SR5000
         }
+#pragma warning disable CA1031 // The app is already crashing, so logging it must not throw, whatever goes wrong.
         catch
+#pragma warning restore CA1031
         {
             // Logging a crash must never be the thing that fails.
         }

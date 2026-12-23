@@ -93,7 +93,7 @@ public sealed class PlanCaptureService
 
                     while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                     {
-                        if (!reader.IsDBNull(0))
+                        if (!await reader.IsDBNullAsync(0, cancellationToken).ConfigureAwait(false))
                         {
                             documents.Add(reader.GetString(0));
                         }
