@@ -344,6 +344,8 @@ dotnet_diagnostic.IDE0270.severity = error
 dotnet_diagnostic.IDE1005.severity = error
 # naming
 dotnet_diagnostic.IDE1006.severity = error
+# blocking calls in async code
+dotnet_diagnostic.CA1849.severity = error
 # dispose objects
 dotnet_diagnostic.CA2000.severity = error
 # dispose fields
@@ -361,9 +363,6 @@ dotnet_diagnostic.IDE0038.severity = warning
 # Not enforced: fixing these can change behaviour, so each place needs its own decision.
 # catching general exceptions: 31 places, nearly all deliberate fallbacks that keep the app running
 dotnet_diagnostic.CA1031.severity = suggestion
-# blocking calls in async code: 10 places, 8 IsDBNull calls on rows already read and 2 Cancel calls that must finish
-# before the next line disposes the source
-dotnet_diagnostic.CA1849.severity = suggestion
 # types that own a disposable field: 3 places, two controls and the main view model, which live as long as the window
 dotnet_diagnostic.CA1001.severity = suggestion
 

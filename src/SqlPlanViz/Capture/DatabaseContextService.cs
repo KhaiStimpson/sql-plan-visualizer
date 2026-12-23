@@ -82,9 +82,9 @@ public sealed class DatabaseContextService
                 {
                     QueryId = reader.GetInt64(0),
                     PlanId = reader.GetInt64(1),
-                    LastExecutionTime = reader.IsDBNull(2) ? null : reader.GetDateTime(2),
-                    ExecutionCount = reader.IsDBNull(3) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
-                    AverageDurationMs = reader.IsDBNull(4) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
+                    LastExecutionTime = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : reader.GetDateTime(2),
+                    ExecutionCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
+                    AverageDurationMs = await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
                     QueryText = reader.GetString(5),
                     PlanXml = reader.GetString(6),
                 });
@@ -136,7 +136,7 @@ public sealed class DatabaseContextService
                     indexRows[indexId] = index;
                 }
 
-                if (!reader.IsDBNull(4))
+                if (!await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false))
                 {
                     string column = reader.GetString(4);
                     if (reader.GetBoolean(5))
@@ -157,9 +157,9 @@ public sealed class DatabaseContextService
                 statistics.Add(new DatabaseStatisticInfo
                 {
                     Name = reader.GetString(0),
-                    LastUpdated = reader.IsDBNull(1) ? null : reader.GetDateTime(1),
-                    Rows = reader.IsDBNull(2) ? null : reader.GetInt64(2),
-                    ModificationCount = reader.IsDBNull(3) ? null : reader.GetInt64(3),
+                    LastUpdated = await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false) ? null : reader.GetDateTime(1),
+                    Rows = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt64(2),
+                    ModificationCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt64(3),
                 });
             }
 
