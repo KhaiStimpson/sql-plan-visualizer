@@ -50,6 +50,12 @@ public sealed partial class ParameterBindingItem : ObservableObject
 {
     private readonly TimeProvider _timeProvider;
 
+    // The two halves of a date and time value. Kept apart from Value because a half-typed time
+    // can't be parsed back out of it, and the date must survive while the time is being typed.
+    private DateOnly? _date;
+    private string _timeText = string.Empty;
+    private bool _composing;
+
     [ObservableProperty]
     private string _dataType = "nvarchar(100)";
 
@@ -151,34 +157,99 @@ public sealed partial class ParameterBindingItem : ObservableObject
     }
 
     /// <summary>
-    /// The date portion of a DateTime value's text, composed with <see cref="TimeText"/> into
-    /// <see cref="Value"/> — the string <c>SqlLiteral.Format</c> parses all the way through.
+    /// The date half of a date and time value. Composed with <see cref="TimeText"/> into
+    /// <see cref="Value"/>, the string <c>SqlLiteral.Format</c> parses. Local noon, so
+    /// the date picker's time zone conversions land on the same day.
     /// </summary>
     public DateTimeOffset? DateValue
     {
-        get => DateTimeOffset.TryParse(Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
-            ? parsed
-            : null;
+        get => _date is { } date ? new DateTimeOffset(date.ToDateTime(new TimeOnly(12, 0))) : null;
         set
         {
-            var time = TimeText;
-            Value = value is { } date ? $"{date:yyyy-MM-dd} {time}" : string.Empty;
+            // The picker writes back every date it is given; only a different day is an edit.
+            var date = value is { } picked ? DateOnly.FromDateTime(picked.Date) : (DateOnly?)null;
+            if (date == _date)
+            {
+                return;
+            }
+
+            _date = date;
+            if (date is null)
+            {
+                _timeText = string.Empty;
+            }
+            else if (string.IsNullOrWhiteSpace(_timeText))
+            {
+                _timeText = "00:00:00";
+            }
+
+            ComposeDateAndTime();
             OnPropertyChanged(nameof(TimeText));
         }
     }
 
-    /// <summary>The time-of-day portion of a DateTime value's text, composed with <see cref="DateValue"/>.</summary>
+    /// <summary>
+    /// The time half of a date and time value, exactly as typed. It is set on every keystroke, so
+    /// it is never reformatted; unfinished text stays put and makes the parameter invalid.
+    /// </summary>
     public string TimeText
     {
-        get => DateTimeOffset.TryParse(Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
-            ? parsed.ToString("HH:mm:ss", CultureInfo.InvariantCulture)
-            : string.Empty;
+        get => _timeText;
         set
         {
-            var date = DateValue ?? _timeProvider.GetLocalNow();
-            Value = $"{date:yyyy-MM-dd} {value}";
-            OnPropertyChanged(nameof(DateValue));
+            if (value == _timeText)
+            {
+                return;
+            }
+
+            _timeText = value;
+
+            // A time on its own means today, once there is a whole time to go with it.
+            if (_date is null && IsCompleteTime(value))
+            {
+                _date = Today;
+                OnPropertyChanged(nameof(DateValue));
+            }
+
+            ComposeDateAndTime();
         }
+    }
+
+    private DateOnly Today => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
+
+    private static bool IsCompleteTime(string text) => TimeOnly.TryParseExact(
+        text.Trim(),
+        ["H:mm", "H:mm:ss", "H:mm:ss.FFFFFFF"],
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.None,
+        out _);
+
+    private void ComposeDateAndTime()
+    {
+        _composing = true;
+        try
+        {
+            var time = _timeText.Trim();
+            Value = _date is null && time.Length == 0
+                ? string.Empty
+                : $"{_date ?? Today:yyyy-MM-dd} {time}".TrimEnd();
+        }
+        finally
+        {
+            _composing = false;
+        }
+    }
+
+    /// <summary>Splits a value that came from somewhere other than the date and time boxes.</summary>
+    private void SplitDateAndTime()
+    {
+        var parsed = DateTimeOffset.TryParse(Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result)
+            ? result
+            : (DateTimeOffset?)null;
+        _date = parsed is { } date ? DateOnly.FromDateTime(date.DateTime) : null;
+        _timeText = parsed?.ToString("HH:mm:ss.FFFFFFF", CultureInfo.InvariantCulture) ?? string.Empty;
+        OnPropertyChanged(nameof(DateValue));
+        OnPropertyChanged(nameof(TimeText));
     }
 
     /// <summary>Replaces the grid's shape, keeping any rows that still fit (Phase 6 fills this from sys.table_types).</summary>
@@ -266,6 +337,17 @@ public sealed partial class ParameterBindingItem : ObservableObject
             return;
         }
 
+        // "14:3" would parse as 14:03, which is not what someone on their way to 14:30 means.
+        if (!IsNull
+            && EditorKind == ParameterEditorKind.DateTime
+            && !string.IsNullOrWhiteSpace(_timeText)
+            && !IsCompleteTime(_timeText))
+        {
+            ValidationMessage = $"'{_timeText.Trim()}' is not a valid time. Use HH:mm or HH:mm:ss, such as 14:30.";
+            OnPropertyChanged(nameof(IsValid));
+            return;
+        }
+
         var literal = SqlLiteral.Format(Value, DataType, IsNull);
         ValidationMessage = literal.IsValid ? null : literal.Error;
         OnPropertyChanged(nameof(IsValid));
@@ -276,8 +358,11 @@ public sealed partial class ParameterBindingItem : ObservableObject
 
     partial void OnValueChanged(string value)
     {
-        OnPropertyChanged(nameof(DateValue));
-        OnPropertyChanged(nameof(TimeText));
+        if (!_composing)
+        {
+            SplitDateAndTime();
+        }
+
         Validate();
     }
 

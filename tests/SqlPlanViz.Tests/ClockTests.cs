@@ -12,7 +12,7 @@ namespace SqlPlanViz.Tests;
 public class ClockTests
 {
     /// <summary>22:30 UTC on the 23rd, which is 08:30 on the 24th in a UTC+10 local zone.</summary>
-    private sealed class FakeClock : TimeProvider
+    internal sealed class FakeClock : TimeProvider
     {
         private DateTimeOffset _utcNow = new(2026, 12, 23, 22, 30, 0, TimeSpan.Zero);
 
