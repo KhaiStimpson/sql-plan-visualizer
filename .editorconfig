@@ -8,7 +8,7 @@ root = true
 
 [*]
 charset = utf-8
-# No end_of_line: Git decides it (.gitattributes), and Windows checkouts are often CRLF.
+end_of_line = lf
 indent_style = space
 indent_size = 4
 insert_final_newline = true
