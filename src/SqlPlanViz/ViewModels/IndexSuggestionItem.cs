@@ -55,11 +55,12 @@ public sealed partial class IndexSuggestionItem : ObservableObject
             return;
         }
 
-        List<string> proposedKeys = Suggestion.EqualityColumns.Concat(Suggestion.InequalityColumns).Select(Normalize).ToList();
+        HashSet<string> equality = Suggestion.EqualityColumns.Select(Normalize).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<string> inequality = Suggestion.InequalityColumns.Select(Normalize).ToList();
         HashSet<string> proposedIncludes = Suggestion.IncludedColumns.Select(Normalize).ToHashSet(StringComparer.OrdinalIgnoreCase);
         List<DatabaseIndexInfo> matching = context.Indexes.Where(index =>
-            proposedKeys.Count > 0
-            && index.KeyColumns.Select(Normalize).Take(proposedKeys.Count).SequenceEqual(proposedKeys, StringComparer.OrdinalIgnoreCase)
+            equality.Count + inequality.Count > 0
+            && HasKeys(index, equality, inequality)
             && proposedIncludes.IsSubsetOf(index.KeyColumns.Concat(index.IncludedColumns).Append(index.PartitionColumn ?? string.Empty).Select(Normalize))).ToList();
 
         if (matching.Find(index => !index.IsDisabled && index.Filter is null) is { } covering)
@@ -71,6 +72,17 @@ public sealed partial class IndexSuggestionItem : ObservableObject
         CanShowScript = true;
         VerificationText = $"Verified against {context.Indexes.Count} existing indexes on {context.RowCount:N0} rows. No covering equivalent was found."
             + (matching.FirstOrDefault() is { } unusable ? NearMiss(unusable) : string.Empty);
+    }
+
+    /// <summary>
+    /// True when the index can be searched like the suggested one. Columns compared with = work in any
+    /// order as long as nothing comes before or between them. The rest have to follow, in the same order.
+    /// </summary>
+    private static bool HasKeys(DatabaseIndexInfo index, HashSet<string> equality, List<string> inequality)
+    {
+        List<string> keys = index.KeyColumns.Select(Normalize).ToList();
+        return equality.SetEquals(keys.Take(equality.Count))
+            && keys.Skip(equality.Count).Take(inequality.Count).SequenceEqual(inequality, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>Says why an index with the right columns doesn't count.</summary>

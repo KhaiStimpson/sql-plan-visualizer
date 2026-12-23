@@ -124,6 +124,29 @@ public sealed class ObjectContextTests
         Assert.StartsWith("Existing index IX_Good already covers", item.VerificationText, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, "A", "B", "C")]
+    [InlineData(true, "b", "a", "C")]
+    [InlineData(true, "B", "A", "C", "E")]
+    [InlineData(false, "A", "C", "B")] // The range on C stops the search before B.
+    [InlineData(false, "C", "A", "B")]
+    [InlineData(false, "E", "A", "B", "C")]
+    [InlineData(false, "A", "B")] // C isn't a key.
+    [InlineData(false, "A", "B", "E", "C")]
+    [InlineData(false, "A")]
+    public async Task EqualityColumnsCanBeInAnyOrder(bool covers, params string[] keys)
+    {
+        MissingIndexSuggestion suggestion = new() { Table = "[Orders]", EqualityColumns = ["[A]", "[B]"], InequalityColumns = ["[C]"], IncludedColumns = ["[D]"] };
+        string[] columns = ["A", "B", "C", "D"];
+        object?[][] index =
+        [
+            .. keys.Select((key, i) => new object?[] { 2, "IX", false, false, key, false, i + 1, 0, false }),
+            .. columns.Except(keys, StringComparer.OrdinalIgnoreCase).Select(column => new object?[] { 2, "IX", false, false, column, true, 0, 0, false }),
+        ];
+
+        Assert.Equal(covers, !Check(suggestion, await ReadAsync(index)).CanShowScript);
+    }
+
     private static IndexSuggestionItem Check(MissingIndexSuggestion suggestion, DatabaseObjectContext context)
     {
         IndexSuggestionItem item = new(suggestion);
