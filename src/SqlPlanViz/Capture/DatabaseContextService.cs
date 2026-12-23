@@ -41,11 +41,19 @@ public sealed record DatabaseIndexInfo
     /// </summary>
     public string? PartitionColumn { get; init; }
 
+    /// <summary>The condition of a filtered index, which only has the rows that meet it. Null for an index on every row.</summary>
+    public string? Filter { get; init; }
+
+    /// <summary>True for an index that is switched off: SQL Server keeps its definition and never uses it.</summary>
+    public bool IsDisabled { get; init; }
+
     public string ColumnSummary => $"({string.Join(", ", KeyColumns.Select(c => DescendingColumns.Contains(c) ? c + " DESC" : c))})"
         + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})")
+        + (Filter is null ? string.Empty : $" WHERE {Filter}")
         + (PartitionColumn is null ? string.Empty : $" · partitioned by {PartitionColumn}");
 
-    public string Kind => IsPrimaryKey ? "Primary key" : IsUnique ? "Unique" : "Index";
+    public string Kind => (IsPrimaryKey ? "Primary key" : IsUnique ? "Unique" : "Index")
+        + (IsDisabled ? " · disabled" : string.Empty);
 }
 
 public sealed record DatabaseStatisticInfo
@@ -191,7 +199,11 @@ public sealed class DatabaseContextService
 
             if (!indexRows.TryGetValue(indexId, out MutableIndex? index))
             {
-                index = new MutableIndex(reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3));
+                index = new MutableIndex(reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3))
+                {
+                    IsDisabled = reader.GetBoolean(9),
+                    Filter = await reader.IsDBNullAsync(10, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(10),
+                };
                 indexRows[indexId] = index;
             }
 
@@ -255,6 +267,8 @@ public sealed class DatabaseContextService
         public List<string> Included { get; } = [];
         public List<string> Descending { get; } = [];
         public string? PartitionColumn { get; set; }
+        public string? Filter { get; init; }
+        public bool IsDisabled { get; init; }
 
         public DatabaseIndexInfo ToInfo() => new()
         {
@@ -265,6 +279,8 @@ public sealed class DatabaseContextService
             IncludedColumns = Included,
             DescendingColumns = Descending,
             PartitionColumn = PartitionColumn,
+            Filter = Filter,
+            IsDisabled = IsDisabled,
         };
     }
 
@@ -282,7 +298,8 @@ public sealed class DatabaseContextService
         GROUP BY s.name, t.name;
 
         SELECT i.index_id, i.name, i.is_unique, i.is_primary_key, c.name, ic.is_included_column,
-               ic.key_ordinal, ic.partition_ordinal, ic.is_descending_key
+               ic.key_ordinal, ic.partition_ordinal, ic.is_descending_key,
+               i.is_disabled, i.filter_definition
         FROM sys.indexes i
         LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
         LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id

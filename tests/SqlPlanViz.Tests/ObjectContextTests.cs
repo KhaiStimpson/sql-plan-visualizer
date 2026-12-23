@@ -12,6 +12,10 @@ public sealed class ObjectContextTests
 {
     private static readonly object?[] HeapRow = [0, null, false, false, null, null, null, null, null];
 
+    private static readonly object?[] OrdinaryIndex = [false, null];
+
+    private static readonly MissingIndexSuggestion ByCustomer = new() { Table = "[Orders]", EqualityColumns = ["[CustomerId]"] };
+
     [Fact]
     public async Task AHeapWithNoIndexesHasNoneListed()
     {
@@ -100,11 +104,40 @@ public sealed class ObjectContextTests
         Assert.StartsWith("Verified against 0 existing indexes", item.VerificationText, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, null, "Index · disabled", "(CustomerId)", " IX_Orders has these columns but is disabled; rebuilding it may be enough.")]
+    [InlineData(false, "([Total]>(5))", "Index", "(CustomerId) WHERE ([Total]>(5))", " IX_Orders has these columns, but only for rows where ([Total]>(5)).")]
+    public async Task ADisabledOrFilteredIndexDoesNotCover(bool disabled, string? filter, string kind, string columns, string reason)
+    {
+        object?[] unusable = [2, "IX_Orders", false, false, "CustomerId", false, 1, 0, false, disabled, filter];
+        DatabaseObjectContext context = await ReadAsync(unusable);
+
+        DatabaseIndexInfo index = Assert.Single(context.Indexes);
+        Assert.Equal((kind, columns), (index.Kind, index.ColumnSummary));
+        IndexSuggestionItem item = Check(ByCustomer, context);
+        Assert.True(item.CanShowScript);
+        Assert.EndsWith("No covering equivalent was found." + reason, item.VerificationText, StringComparison.Ordinal);
+
+        // One that can be used still counts, whichever comes first.
+        item = Check(ByCustomer, await ReadAsync(unusable, [3, "IX_Good", false, false, "CustomerId", false, 1, 0, false]));
+        Assert.False(item.CanShowScript);
+        Assert.StartsWith("Existing index IX_Good already covers", item.VerificationText, StringComparison.Ordinal);
+    }
+
+    private static IndexSuggestionItem Check(MissingIndexSuggestion suggestion, DatabaseObjectContext context)
+    {
+        IndexSuggestionItem item = new(suggestion);
+        item.ApplyVerification(context);
+        return item;
+    }
+
+    /// <summary>An index row can leave out the last columns: not disabled, no filter.</summary>
     private static async Task<DatabaseObjectContext> ReadAsync(params object?[][] indexes)
     {
         using DataSet results = new();
         Add(results, [typeof(string), typeof(string), typeof(long), typeof(double), typeof(double)], ["dbo", "Orders", 5000L, 2.0, 1.0]);
-        Add(results, [typeof(int), typeof(string), typeof(bool), typeof(bool), typeof(string), typeof(bool), typeof(byte), typeof(byte), typeof(bool)], indexes);
+        Add(results, [typeof(int), typeof(string), typeof(bool), typeof(bool), typeof(string), typeof(bool), typeof(byte), typeof(byte), typeof(bool), typeof(bool), typeof(string)],
+            [.. indexes.Select(row => (object?[])[.. row, .. OrdinaryIndex[(row.Length - 9)..]])]);
         Add(results, [typeof(string), typeof(DateTime), typeof(long), typeof(long)], ["_WA_Sys_1", null, null, null]);
         using DataTableReader reader = results.CreateDataReader();
         return (await DatabaseContextService.ReadObjectContextAsync(reader))!;

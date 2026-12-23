@@ -57,20 +57,26 @@ public sealed partial class IndexSuggestionItem : ObservableObject
 
         List<string> proposedKeys = Suggestion.EqualityColumns.Concat(Suggestion.InequalityColumns).Select(Normalize).ToList();
         HashSet<string> proposedIncludes = Suggestion.IncludedColumns.Select(Normalize).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        DatabaseIndexInfo? similar = context.Indexes.FirstOrDefault(index =>
+        List<DatabaseIndexInfo> matching = context.Indexes.Where(index =>
             proposedKeys.Count > 0
             && index.KeyColumns.Select(Normalize).Take(proposedKeys.Count).SequenceEqual(proposedKeys, StringComparer.OrdinalIgnoreCase)
-            && proposedIncludes.IsSubsetOf(index.KeyColumns.Concat(index.IncludedColumns).Append(index.PartitionColumn ?? string.Empty).Select(Normalize)));
+            && proposedIncludes.IsSubsetOf(index.KeyColumns.Concat(index.IncludedColumns).Append(index.PartitionColumn ?? string.Empty).Select(Normalize))).ToList();
 
-        if (similar is not null)
+        if (matching.Find(index => !index.IsDisabled && index.Filter is null) is { } covering)
         {
-            MarkUnavailable($"Existing index {similar.Name} already covers these keys and includes; duplicate DDL is hidden.");
+            MarkUnavailable($"Existing index {covering.Name} already covers these keys and includes; duplicate DDL is hidden.");
             return;
         }
 
         CanShowScript = true;
-        VerificationText = $"Verified against {context.Indexes.Count} existing indexes on {context.RowCount:N0} rows. No covering equivalent was found.";
+        VerificationText = $"Verified against {context.Indexes.Count} existing indexes on {context.RowCount:N0} rows. No covering equivalent was found."
+            + (matching.FirstOrDefault() is { } unusable ? NearMiss(unusable) : string.Empty);
     }
+
+    /// <summary>Says why an index with the right columns doesn't count.</summary>
+    private static string NearMiss(DatabaseIndexInfo index) => index.IsDisabled
+        ? $" {index.Name} has these columns but is disabled; rebuilding it may be enough."
+        : $" {index.Name} has these columns, but only for rows where {index.Filter}.";
 
     private static string Normalize(string value) => value.Split('.').Last().Trim('[', ']').Trim();
 }
