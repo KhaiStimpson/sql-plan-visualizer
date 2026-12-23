@@ -218,8 +218,6 @@ dotnet sagaro-rules baseline status            # what's left in the baseline
 dotnet sagaro-rules baseline SR5000 --update   # drop the fixed entries
 ```
 
-`baseline` and `check` in version 0.2.0 also count lines allowed with `#pragma`; the build doesn't. If the build passes straight after failing on SR5000, it skipped the compile: use `dotnet build --no-incremental`.
-
 Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too; the ones existing code doesn't follow yet are suggestions.
 
 ## Technology

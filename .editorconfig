@@ -263,8 +263,7 @@ dotnet_diagnostic.CA1852.severity = none
 #### Severity ####
 
 # One line per rule, because a `:warning` suffix on an option is ignored in builds below analysis level 9, and net8.0
-# projects get level 8. SR rules are not here: a severity set in this file would also apply to baselined findings. See
-# Directory.Build.props.
+# projects get level 8. The SR rules are raised to errors in Directory.Build.props.
 
 # Enforced: the code follows these.
 # throw expressions
