@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
@@ -40,7 +41,7 @@ public sealed partial class SqlEditorControl
     private GutterMark? _hoveredMark;
 
     private bool _pointerSelecting;
-    private DateTime _lastClickUtc;
+    private long _lastClickTimestamp;
     private Point _lastClickPoint;
     private int _clickCount;
 
@@ -132,10 +133,10 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var now = DateTime.UtcNow;
+        var now = Stopwatch.GetTimestamp();
         var near = Math.Abs(position.X - _lastClickPoint.X) < 4 && Math.Abs(position.Y - _lastClickPoint.Y) < 4;
-        _clickCount = now - _lastClickUtc <= MultiClickWindow && near ? _clickCount + 1 : 1;
-        _lastClickUtc = now;
+        _clickCount = Stopwatch.GetElapsedTime(_lastClickTimestamp, now) <= MultiClickWindow && near ? _clickCount + 1 : 1;
+        _lastClickTimestamp = now;
         _lastClickPoint = position;
 
         var offset = OffsetAt(position);

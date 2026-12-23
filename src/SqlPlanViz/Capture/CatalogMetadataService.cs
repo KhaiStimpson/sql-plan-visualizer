@@ -84,8 +84,6 @@ public sealed record CatalogSnapshot
 
     public string Database { get; init; } = string.Empty;
 
-    public DateTime LoadedUtc { get; init; } = DateTime.UtcNow;
-
     public IReadOnlyList<string> Schemas { get; init; } = [];
 
     public IReadOnlyList<CatalogTable> Tables { get; init; } = [];

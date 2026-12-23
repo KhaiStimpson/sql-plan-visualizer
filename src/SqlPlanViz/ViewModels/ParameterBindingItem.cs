@@ -48,6 +48,8 @@ public sealed partial class TvpCellItem : ObservableObject
 /// </summary>
 public sealed partial class ParameterBindingItem : ObservableObject
 {
+    private readonly TimeProvider _timeProvider;
+
     [ObservableProperty]
     private string _dataType = "nvarchar(100)";
 
@@ -67,8 +69,9 @@ public sealed partial class ParameterBindingItem : ObservableObject
     [ObservableProperty]
     private int _rowIndex;
 
-    public ParameterBindingItem(RequiredParameter parameter)
+    public ParameterBindingItem(RequiredParameter parameter, TimeProvider timeProvider)
     {
+        _timeProvider = timeProvider;
         Name = parameter.Name;
         DataType = parameter.DataType;
         TypeSource = parameter.TypeSource;
@@ -172,7 +175,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
             : string.Empty;
         set
         {
-            var date = DateValue ?? DateTimeOffset.Now;
+            var date = DateValue ?? _timeProvider.GetLocalNow();
             Value = $"{date:yyyy-MM-dd} {value}";
             OnPropertyChanged(nameof(DateValue));
         }

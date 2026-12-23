@@ -34,10 +34,3 @@ jobs:
 
       - name: Test
         run: dotnet test tests/SqlPlanViz.Tests -c Release --no-build
-
-      # The build above fails on new findings; this prints how much of the baseline is left.
-      - name: Sagaro Rules baseline
-        run: |
-          dotnet tool restore
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          dotnet sagaro-rules baseline status

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -23,7 +24,8 @@ public sealed partial class MainPage
     private bool _narrow;
     private bool _sheetOpen;
     private DependencyObject? _sheetOpener;
-    private DateTime _sheetSuppressedUntil = DateTime.MinValue;
+    private static readonly TimeSpan SheetSuppression = TimeSpan.FromSeconds(1);
+    private long? _planLoadedTimestamp;
     private Storyboard? _sheetStoryboard;
     private readonly TranslateTransform _sheetShift = new();
 
@@ -43,11 +45,11 @@ public sealed partial class MainPage
         AttachRailCount(RailRanked, RailRankedCount);
 
         // The sheet opens when the user picks an operator or finding, never as a plan loads.
-        ViewModel.PlanLoaded += (_, _) => _sheetSuppressedUntil = DateTime.UtcNow.AddSeconds(1);
+        ViewModel.PlanLoaded += (_, _) => _planLoadedTimestamp = Stopwatch.GetTimestamp();
         ViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(MainViewModel.SelectedNode) or nameof(MainViewModel.SelectedFinding)
-                && _narrow && !_sheetOpen && DateTime.UtcNow > _sheetSuppressedUntil
+                && _narrow && !_sheetOpen && !IsSheetSuppressed()
                 && ViewModel.SelectedNode is not null)
             {
                 OpenSheet();
@@ -66,6 +68,9 @@ public sealed partial class MainPage
         ActualThemeChanged += (_, _) => UpdateEmptyLockup();
         Loaded += (_, _) => UpdateEmptyLockup();
     }
+
+    private bool IsSheetSuppressed() =>
+        _planLoadedTimestamp is { } loaded && Stopwatch.GetElapsedTime(loaded) <= SheetSuppression;
 
     /// <summary>Docked at ≥1200px, a sheet below; re-clamps the docked width on every resize.</summary>
     private void OnContentSizeChanged(object sender, SizeChangedEventArgs e)

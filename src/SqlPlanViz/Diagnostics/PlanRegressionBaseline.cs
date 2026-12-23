@@ -8,7 +8,7 @@ public sealed record PlanRegressionBaseline
     public string Fingerprint { get; init; } = string.Empty;
     public double? DurationMs { get; init; }
     public double DurationToleranceFraction { get; init; } = 0.20;
-    public DateTime CreatedUtc { get; init; } = DateTime.UtcNow;
+    public DateTime CreatedUtc { get; init; }
 }
 
 public sealed record RegressionCheckResult(bool Success, string Message);
@@ -17,12 +17,13 @@ public static class PlanRegressionBaselineStore
 {
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
-    public static void Save(PlanStatement statement, string path)
+    public static void Save(PlanStatement statement, string path, TimeProvider timeProvider)
     {
         var baseline = new PlanRegressionBaseline
         {
             Fingerprint = statement.Fingerprint,
             DurationMs = statement.Summary.QueryElapsedMs,
+            CreatedUtc = timeProvider.GetUtcNow().UtcDateTime,
         };
         File.WriteAllText(path, JsonSerializer.Serialize(baseline, Options));
     }

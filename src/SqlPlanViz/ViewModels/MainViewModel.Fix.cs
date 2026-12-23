@@ -12,10 +12,14 @@ namespace SqlPlanViz.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel
 {
+    private readonly TimeProvider _timeProvider;
     private string? _fixBaselineSql;
 
-    public MainViewModel()
+    public MainViewModel(TimeProvider timeProvider)
     {
+        _timeProvider = timeProvider;
+        Editor = new SqlEditorViewModel(timeProvider);
+
         // Plain is the default voice, and Plain reads the short explanations.
         ExplanationVerbosity = ExplanationVerbosity.Terse;
 

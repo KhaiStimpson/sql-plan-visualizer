@@ -106,7 +106,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ObservableCollection<QueryStorePlanEntry> QueryStorePlans { get; } = [];
 
     /// <summary>The editor pane's state (live-plan-editor-plan.md Phase 4).</summary>
-    public SqlEditorViewModel Editor { get; } = new();
+    public SqlEditorViewModel Editor { get; }
 
     /// <summary>Pinned baseline and the diff every Phase 5 surface reads from.</summary>
     public TuningSession TuningSession { get; } = new();
@@ -488,7 +488,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SetPlan(ExecutionPlan plan, string? sourcePath)
     {
-        var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = sourcePath };
+        var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = sourcePath, CapturedAt = _timeProvider.GetLocalNow().DateTime };
         Fix.ClearApplied();
         SessionPlans.Add(sessionItem);
         ActivateSessionPlan(sessionItem);
@@ -642,7 +642,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             // Straight through the session-plan machinery, so a re-plan is a first-class
             // entry in history and stays inspectable and comparable like any other.
-            var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = null };
+            var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = null, CapturedAt = _timeProvider.GetLocalNow().DateTime };
             SessionPlans.Add(sessionItem);
 
             // The editor's text is the source of this plan, not a thing to be overwritten by
@@ -988,7 +988,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var path = PlanRegressionBaselineStore.PathFor(_planSourcePath);
-        PlanRegressionBaselineStore.Save(SelectedStatement, path);
+        PlanRegressionBaselineStore.Save(SelectedStatement, path, _timeProvider);
         return $"Saved baseline beside the plan as {Path.GetFileName(path)}.";
     }
 

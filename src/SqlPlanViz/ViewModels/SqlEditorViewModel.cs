@@ -17,6 +17,8 @@ namespace SqlPlanViz.ViewModels;
 /// </summary>
 public sealed partial class SqlEditorViewModel : ObservableObject
 {
+    private readonly TimeProvider _timeProvider;
+
     [ObservableProperty]
     private string _text = string.Empty;
 
@@ -34,6 +36,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject
 
     [ObservableProperty]
     private SqlParserVersion? _parserVersion;
+
+    public SqlEditorViewModel(TimeProvider timeProvider) => _timeProvider = timeProvider;
 
     /// <summary>Every parameter the batch needs, in the order it mentions them.</summary>
     public ObservableCollection<ParameterBindingItem> Parameters { get; } = [];
@@ -108,7 +112,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject
             var item = existing.TryGetValue(parameter.Name, out var previous)
                        && previous.IsTableValued == parameter.IsTableValued
                 ? previous
-                : new ParameterBindingItem(parameter);
+                : new ParameterBindingItem(parameter, _timeProvider);
 
             item.PropertyChanged += OnParameterChanged;
             Parameters.Add(item);
