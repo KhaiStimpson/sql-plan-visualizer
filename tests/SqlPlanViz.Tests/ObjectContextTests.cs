@@ -10,7 +10,7 @@ namespace SqlPlanViz.Tests;
 /// <summary>Table details, read from rows shaped like the ones SQL Server returns.</summary>
 public sealed class ObjectContextTests
 {
-    private static readonly object?[] HeapRow = [0, null, false, false, null, null];
+    private static readonly object?[] HeapRow = [0, null, false, false, null, null, null, null, null];
 
     [Fact]
     public async Task AHeapWithNoIndexesHasNoneListed()
@@ -28,8 +28,8 @@ public sealed class ObjectContextTests
     {
         DatabaseObjectContext context = await ReadAsync(
             HeapRow,
-            [2, "IX_Orders", false, false, "CustomerId", false],
-            [2, "IX_Orders", false, false, "Total", true]);
+            [2, "IX_Orders", false, false, "CustomerId", false, 1, 0, false],
+            [2, "IX_Orders", false, false, "Total", true, 0, 0, false]);
 
         Assert.True(context.IsHeap);
         DatabaseIndexInfo index = Assert.Single(context.Indexes);
@@ -40,10 +40,41 @@ public sealed class ObjectContextTests
     [Fact]
     public async Task AClusteredTableIsNotAHeap()
     {
-        DatabaseObjectContext context = await ReadAsync([1, "PK_Orders", true, true, "OrderId", false]);
+        DatabaseObjectContext context = await ReadAsync([1, "PK_Orders", true, true, "OrderId", false, 1, 0, false]);
 
         Assert.False(context.IsHeap);
         Assert.Equal("Primary key", Assert.Single(context.Indexes).Kind);
+    }
+
+    [Fact]
+    public async Task AnAddedPartitionColumnIsNotAKey()
+    {
+        // The order SQL Server returns: a column that isn't a key sorts before the keys.
+        DatabaseObjectContext context = await ReadAsync(
+            [2, "IX_Orders", false, false, "Region", false, 0, 1, false],
+            [2, "IX_Orders", false, false, "CustomerId", false, 1, 0, true],
+            [2, "IX_Orders", false, false, "OrderDate", false, 2, 0, false],
+            [2, "IX_Orders", false, false, "Total", true, 0, 0, false]);
+
+        DatabaseIndexInfo index = Assert.Single(context.Indexes);
+        Assert.Equal(["CustomerId", "OrderDate"], index.KeyColumns);
+        Assert.Equal("(CustomerId DESC, OrderDate) INCLUDE (Total) · partitioned by Region", index.ColumnSummary);
+
+        // The index has all three columns, so another one like it is not worth suggesting.
+        IndexSuggestionItem item = new(new MissingIndexSuggestion { Table = "[Orders]", EqualityColumns = ["[CustomerId]"], IncludedColumns = ["[Total]", "[Region]"] });
+        item.ApplyVerification(context);
+        Assert.False(item.CanShowScript);
+        Assert.StartsWith("Existing index IX_Orders already covers", item.VerificationText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APartitionColumnThatIsAKeyStaysOne()
+    {
+        DatabaseObjectContext context = await ReadAsync(
+            [1, "PK_Orders", true, true, "OrderId", false, 1, 0, false],
+            [1, "PK_Orders", true, true, "Region", false, 2, 1, false]);
+
+        Assert.Equal("(OrderId, Region)", Assert.Single(context.Indexes).ColumnSummary);
     }
 
     [Fact]
@@ -73,7 +104,7 @@ public sealed class ObjectContextTests
     {
         using DataSet results = new();
         Add(results, [typeof(string), typeof(string), typeof(long), typeof(double), typeof(double)], ["dbo", "Orders", 5000L, 2.0, 1.0]);
-        Add(results, [typeof(int), typeof(string), typeof(bool), typeof(bool), typeof(string), typeof(bool)], indexes);
+        Add(results, [typeof(int), typeof(string), typeof(bool), typeof(bool), typeof(string), typeof(bool), typeof(byte), typeof(byte), typeof(bool)], indexes);
         Add(results, [typeof(string), typeof(DateTime), typeof(long), typeof(long)], ["_WA_Sys_1", null, null, null]);
         using DataTableReader reader = results.CreateDataReader();
         return (await DatabaseContextService.ReadObjectContextAsync(reader))!;

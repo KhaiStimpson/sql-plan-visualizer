@@ -64,6 +64,20 @@ public sealed class ConnectionSettings
         UseConnectionString = false;
     }
 
+    /// <summary>Takes over another connection's target and sign-in. The command timeout isn't part of either.</summary>
+    public void CopyFrom(ConnectionSettings other)
+    {
+        Server = other.Server;
+        Database = other.Database;
+        Auth = other.Auth;
+        UserId = other.UserId;
+        Password = other.Password;
+        Encrypt = other.Encrypt;
+        TrustServerCertificate = other.TrustServerCertificate;
+        RawConnectionString = other.RawConnectionString;
+        UseConnectionString = other.UseConnectionString;
+    }
+
     /// <summary>
     /// Loads a saved <see cref="ConnectionProfile"/> into this instance (the one-click reconnect
     /// path). <paramref name="vaultedPassword"/> is the value pulled from

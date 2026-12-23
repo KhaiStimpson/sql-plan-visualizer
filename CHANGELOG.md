@@ -8,6 +8,14 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ### Fixed
 
+- **Test connection** and **Save as profile** no longer change the server PlanLens uses. Before, closing the
+  window with **Cancel** afterwards left the new server in use while the command bar showed the old one. Test
+  also no longer deletes a saved password when **Remember password** isn't ticked, or adds to the recent list.
+- On a partitioned table, the partition column is no longer listed as the first key of an index that doesn't
+  have it as a key, so PlanLens doesn't suggest an index that is already there. Descending keys are marked.
+- Missing-index suggestions are checked again when you choose a server or disconnect. Before, they kept the
+  answer from when the plan was opened, even one from another server.
+- The command bar shows the new server when capturing a plan from it fails.
 - Query Store lists the plans again. It failed without a word as soon as there was one to list. The last run
   is shown in your own time zone, and any other problem reading the history is shown too.
 - PlanLens no longer closes at startup when a saved profile's connection string has a setting the SQL client

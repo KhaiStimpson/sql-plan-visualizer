@@ -799,6 +799,19 @@ public sealed partial class MainPage : Page
         }
     }
 
+    /// <summary>Test connection sits in the footer, left of Cancel; the dialog stays open for it.</summary>
+    private static void AddTestButton(ContentDialog dialog, ConnectView view)
+    {
+        dialog.SecondaryButtonText = "Test connection";
+        dialog.SecondaryButtonClick += async (_, args) =>
+        {
+            // No deferral: the dialog must still close while a test is running.
+            args.Cancel = true;
+            await view.TestConnectionAsync();
+        };
+        dialog.Closed += (_, _) => view.StopTest();
+    }
+
     private async void OnConnect(object sender, RoutedEventArgs e)
     {
         ConnectView view = new(ViewModel.Connection) { ConnectOnly = true };
@@ -808,21 +821,7 @@ public sealed partial class MainPage : Page
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Primary;
 
-        // Test connection sits in the footer, left of Cancel; the dialog stays open for it.
-        dialog.SecondaryButtonText = "Test connection";
-        dialog.SecondaryButtonClick += async (_, args) =>
-        {
-            args.Cancel = true;
-            ContentDialogButtonClickDeferral deferral = args.GetDeferral();
-            try
-            {
-                await view.TestConnectionAsync();
-            }
-            finally
-            {
-                deferral.Complete();
-            }
-        };
+        AddTestButton(dialog, view);
 
         // Profiles can be saved and deleted in the dialog, whichever way it closes.
         ContentDialogResult result = await dialog.ShowAsync();
@@ -864,21 +863,7 @@ public sealed partial class MainPage : Page
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Primary;
 
-        // Test connection sits in the footer, left of Cancel; the dialog stays open for it.
-        dialog.SecondaryButtonText = "Test connection";
-        dialog.SecondaryButtonClick += async (_, args) =>
-        {
-            args.Cancel = true;
-            ContentDialogButtonClickDeferral deferral = args.GetDeferral();
-            try
-            {
-                await view.TestConnectionAsync();
-            }
-            finally
-            {
-                deferral.Complete();
-            }
-        };
+        AddTestButton(dialog, view);
 
         // Profiles can be saved and deleted in the dialog, whichever way it closes.
         ContentDialogResult result = await dialog.ShowAsync();
@@ -889,6 +874,9 @@ public sealed partial class MainPage : Page
         }
 
         ShowPasswordProblem(view.Commit());
+
+        // Now, not only when the capture works: the server has changed either way.
+        ViewModel.NotifyConnectionChanged();
         await ViewModel.CaptureAsync(view.Query, view.Mode);
 
         // One schema read per connection, on connect rather than on a keystroke, and the

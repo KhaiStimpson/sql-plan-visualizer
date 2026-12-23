@@ -25,6 +25,14 @@ public sealed partial class IndexSuggestionItem : ObservableObject
     [ObservableProperty]
     private bool _isChecking;
 
+    /// <summary>Drops the last answer: it may be about another server.</summary>
+    public void MarkChecking()
+    {
+        IsChecking = true;
+        CanShowScript = false;
+        VerificationText = "Checking table size and existing indexes…";
+    }
+
     public void MarkUnavailable(string message)
     {
         IsChecking = false;
@@ -52,7 +60,7 @@ public sealed partial class IndexSuggestionItem : ObservableObject
         DatabaseIndexInfo? similar = context.Indexes.FirstOrDefault(index =>
             proposedKeys.Count > 0
             && index.KeyColumns.Select(Normalize).Take(proposedKeys.Count).SequenceEqual(proposedKeys, StringComparer.OrdinalIgnoreCase)
-            && proposedIncludes.IsSubsetOf(index.KeyColumns.Concat(index.IncludedColumns).Select(Normalize)));
+            && proposedIncludes.IsSubsetOf(index.KeyColumns.Concat(index.IncludedColumns).Append(index.PartitionColumn ?? string.Empty).Select(Normalize)));
 
         if (similar is not null)
         {

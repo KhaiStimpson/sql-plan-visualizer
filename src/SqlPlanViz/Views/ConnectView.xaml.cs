@@ -24,6 +24,9 @@ public sealed partial class ConnectView : UserControl
     /// <summary>The connection string that the password beside it was filled in for, or null when the user typed it.</summary>
     private string? _filledInFor;
 
+    /// <summary>The connection test that is running, if any.</summary>
+    private CancellationTokenSource? _test;
+
     public ConnectView(ConnectionSettings settings)
     {
         InitializeComponent();
@@ -274,51 +277,25 @@ public sealed partial class ConnectView : UserControl
         _ => AuthMode.Windows,
     };
 
-    /// <summary>
-    /// Pushes the form back into the shared settings object. Returns what went wrong with the
-    /// saved password, or null; the settings are good either way.
-    /// </summary>
-    public string? Commit()
+    private ConnectionForm ReadForm() => new()
     {
-        if (EntryModeIndex == 1)
-        {
-            // Connection-string mode is authoritative: record only the pasted string and
-            // leave the form fields cleared so nothing stale feeds the connection.
-            _settings.Reset();
-            _settings.UseConnectionString = true;
-            _settings.RawConnectionString = ConnectionStringBox.Text.Trim();
-            _settings.Password = StringPasswordBox.Password;
-            // Connection-string mode: skip the recent list — the pasted string may embed a
-            // password, and it is not a form target worth suggesting back.
-            return null;
-        }
+        UseConnectionString = EntryModeIndex == 1,
+        ConnectionString = ConnectionStringBox.Text,
+        Server = ServerBox.Text,
+        Database = DatabaseBox.Text,
+        Auth = IndexToAuth(AuthIndex),
+        UserId = UserBox.Text,
+        Password = EntryModeIndex == 1 ? StringPasswordBox.Password : PasswordBox.Password,
+        Encrypt = EncryptBox.IsChecked == true,
+        TrustServerCertificate = TrustCertBox.IsChecked == true,
+        RememberPassword = RememberPasswordBox.IsChecked == true,
+    };
 
-        _settings.Server = ServerBox.Text.Trim();
-        _settings.Database = DatabaseBox.Text.Trim();
-        _settings.Auth = IndexToAuth(AuthIndex);
-        _settings.UserId = UserBox.Text.Trim();
-        _settings.Password = PasswordBox.Password;
-        _settings.Encrypt = EncryptBox.IsChecked == true;
-        _settings.TrustServerCertificate = TrustCertBox.IsChecked == true;
-        _settings.RawConnectionString = string.Empty;
-        _settings.UseConnectionString = false;
-
-        // Remember this target (server / database / login / auth — never the password).
-        // Record() no-ops on a blank server and caps the list at 10.
-        _recent.Record(new RecentConnection(
-            _settings.Server, _settings.Database, _settings.UserId, _settings.Auth));
-
-        // Opt-in password storage (Phase 5): only for SQL login, only when the box is checked.
-        // Unchecked (or any other auth) removes any previously stored entry for this key.
-        string? problem = _password.Apply(
-            _settings.Server,
-            _settings.UserId,
-            _settings.Password,
-            remember: _settings.Auth == AuthMode.SqlLogin && RememberPasswordBox.IsChecked == true);
-        ShowPasswordProblem(problem);
-        ForgetPasswordButton.IsEnabled = _password.IsStored;
-        return problem;
-    }
+    /// <summary>
+    /// Connect: makes the form the app's connection. Nothing else in this window may change it.
+    /// Returns what went wrong with the saved password, or null; the settings are good either way.
+    /// </summary>
+    public string? Commit() => ReadForm().Commit(_settings, _recent, _password);
 
     // --- Named connection profiles (Phase 6) ------------------------------------------
 
@@ -331,10 +308,13 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        Commit();
+        ConnectionForm form = ReadForm();
+        ConnectionSettings settings = form.ToSettings();
+        ShowPasswordProblem(form.ApplyPassword(_password));
+        ForgetPasswordButton.IsEnabled = _password.IsStored;
         ProfileSaveResult result = ProfileSaving.Save(
-            BuildProfile(name),
-            _settings.Password,
+            BuildProfile(name, settings),
+            settings.Password,
             RememberStringPasswordBox.IsChecked == true,
             _profiles,
             _passwords);
@@ -517,43 +497,67 @@ public sealed partial class ConnectView : UserControl
         }
     }
 
-    /// <summary>Snapshots the just-committed <see cref="_settings"/> as a named profile (no password).</summary>
-    private ConnectionProfile BuildProfile(string name) => new(
+    /// <summary>Snapshots the form's settings as a named profile (no password).</summary>
+    private ConnectionProfile BuildProfile(string name, ConnectionSettings settings) => new(
         name,
-        _settings.Server,
-        _settings.Database,
-        _settings.Auth,
-        _settings.UserId,
-        _settings.Encrypt,
-        _settings.TrustServerCertificate,
-        _settings.Auth == AuthMode.SqlLogin && _password.IsStored,
-        _settings.UseConnectionString,
-        _settings.RawConnectionString);
+        settings.Server,
+        settings.Database,
+        settings.Auth,
+        settings.UserId,
+        settings.Encrypt,
+        settings.TrustServerCertificate,
+        settings.Auth == AuthMode.SqlLogin && _password.IsStored,
+        settings.UseConnectionString,
+        settings.RawConnectionString);
 
     /// <summary>
     /// Tests the form's connection; the dialog's footer button calls this. The result is a
     /// word first ("Connected in 0.4 s" in ok, or the error in crit), never colour alone.
+    /// It changes nothing but that result. A newer test, or closing the window, stops it.
     /// </summary>
     public async Task TestConnectionAsync()
     {
-        Commit();
+        StopTest();
+        using CancellationTokenSource test = new();
+        _test = test;
         GaugeTokenSet tokens = Themes.GaugeTokens.For(ActualTheme);
         TestResult.Visibility = Visibility.Visible;
         TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Fg2);
         TestResult.Text = "Connecting…";
+        ToolTipService.SetToolTip(TestResult, null);
 
         Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            string banner = await _capture.TestConnectionAsync(_settings);
-            TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Fg1);
-            TestResult.Text = $"Connected in {stopwatch.Elapsed.TotalSeconds:0.0} s";
-            ToolTipService.SetToolTip(TestResult, banner);
+            string banner = await ReadForm().TestAsync(_capture, test.Token);
+            if (!test.IsCancellationRequested)
+            {
+                TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Fg1);
+                TestResult.Text = $"Connected in {stopwatch.Elapsed.TotalSeconds:0.0} s";
+                ToolTipService.SetToolTip(TestResult, banner);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The window closed or a newer test took over, so there is nothing to say.
         }
         catch (PlanCaptureException ex)
         {
-            TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Crit);
-            TestResult.Text = $"Could not connect: {ex.Message}";
+            if (!test.IsCancellationRequested)
+            {
+                TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Crit);
+                TestResult.Text = $"Could not connect: {ex.Message}";
+            }
+        }
+        finally
+        {
+            if (_test == test)
+            {
+                _test = null;
+            }
         }
     }
+
+    /// <summary>Stops a test that is still running. Call it when the window closes.</summary>
+    public void StopTest() => _test?.Cancel();
 }

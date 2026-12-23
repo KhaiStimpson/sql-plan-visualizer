@@ -32,8 +32,18 @@ public sealed record DatabaseIndexInfo
     public IReadOnlyList<string> KeyColumns { get; init; } = [];
     public IReadOnlyList<string> IncludedColumns { get; init; } = [];
 
-    public string ColumnSummary => $"({string.Join(", ", KeyColumns)})"
-        + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})");
+    /// <summary>The columns in <see cref="KeyColumns"/> that are sorted descending.</summary>
+    public IReadOnlyList<string> DescendingColumns { get; init; } = [];
+
+    /// <summary>
+    /// The partition column when it is neither a key nor included. SQL Server adds it to an index on
+    /// the table's partitions, so the index has its values but can't seek on it.
+    /// </summary>
+    public string? PartitionColumn { get; init; }
+
+    public string ColumnSummary => $"({string.Join(", ", KeyColumns.Select(c => DescendingColumns.Contains(c) ? c + " DESC" : c))})"
+        + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})")
+        + (PartitionColumn is null ? string.Empty : $" · partitioned by {PartitionColumn}");
 
     public string Kind => IsPrimaryKey ? "Primary key" : IsUnique ? "Unique" : "Index";
 }
@@ -86,34 +96,44 @@ public sealed class DatabaseContextService
         catch (Exception ex) when (ex is not (OperationCanceledException or PlanCaptureException))
         {
             // Not only SQL Server's own errors: nothing above handles one from the connection or a row.
-            throw new PlanCaptureException($"Could not read Query Store history: {ex.Message}", ex);
+            throw HistoryUnreadable(ex);
         }
     }
 
-    /// <summary>Reads the rows of <see cref="QueryStoreSql"/>, most recently run first. Public for the tests.</summary>
+    /// <summary>Reads the rows of <see cref="QueryStoreSql"/>, most recently run first. Any failure is a <see cref="PlanCaptureException"/>. Public for the tests.</summary>
     public static async Task<IReadOnlyList<QueryStorePlanEntry>> ReadQueryStoreHistoryAsync(
         DbDataReader reader,
         CancellationToken cancellationToken = default)
     {
-        List<QueryStorePlanEntry> entries = new();
-        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        try
         {
-            entries.Add(new QueryStorePlanEntry
+            List<QueryStorePlanEntry> entries = new();
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                QueryId = reader.GetInt64(0),
-                PlanId = reader.GetInt64(1),
-                LastExecutionTime = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false)
-                    ? null
-                    : await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken).ConfigureAwait(false),
-                ExecutionCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
-                AverageDurationMs = await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
-                QueryText = reader.GetString(5),
-                PlanXml = reader.GetString(6),
-            });
-        }
+                entries.Add(new QueryStorePlanEntry
+                {
+                    QueryId = reader.GetInt64(0),
+                    PlanId = reader.GetInt64(1),
+                    LastExecutionTime = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false)
+                        ? null
+                        : await reader.GetFieldValueAsync<DateTimeOffset>(2, cancellationToken).ConfigureAwait(false),
+                    ExecutionCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToInt64(reader.GetValue(3), CultureInfo.CurrentCulture),
+                    AverageDurationMs = await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false) ? 0 : Convert.ToDouble(reader.GetValue(4), CultureInfo.CurrentCulture),
+                    QueryText = reader.GetString(5),
+                    PlanXml = reader.GetString(6),
+                });
+            }
 
-        return entries;
+            return entries;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            throw HistoryUnreadable(ex);
+        }
     }
+
+    private static PlanCaptureException HistoryUnreadable(Exception ex) =>
+        new($"Could not read Query Store history: {ex.Message}", ex);
 
     public async Task<DatabaseObjectContext?> GetObjectContextAsync(
         ConnectionSettings settings,
@@ -178,13 +198,22 @@ public sealed class DatabaseContextService
             if (!await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false))
             {
                 string column = reader.GetString(4);
+                bool isKey = reader.GetByte(6) > 0;
                 if (reader.GetBoolean(5))
                 {
                     index.Included.Add(column);
                 }
+                else if (!isKey && reader.GetByte(7) > 0)
+                {
+                    index.PartitionColumn = column;
+                }
                 else
                 {
                     index.Keys.Add(column);
+                    if (reader.GetBoolean(8))
+                    {
+                        index.Descending.Add(column);
+                    }
                 }
             }
         }
@@ -224,6 +253,8 @@ public sealed class DatabaseContextService
     {
         public List<string> Keys { get; } = [];
         public List<string> Included { get; } = [];
+        public List<string> Descending { get; } = [];
+        public string? PartitionColumn { get; set; }
 
         public DatabaseIndexInfo ToInfo() => new()
         {
@@ -232,6 +263,8 @@ public sealed class DatabaseContextService
             IsPrimaryKey = primaryKey,
             KeyColumns = Keys,
             IncludedColumns = Included,
+            DescendingColumns = Descending,
+            PartitionColumn = PartitionColumn,
         };
     }
 
@@ -248,7 +281,8 @@ public sealed class DatabaseContextService
         WHERE t.object_id = @objectId
         GROUP BY s.name, t.name;
 
-        SELECT i.index_id, i.name, i.is_unique, i.is_primary_key, c.name, ic.is_included_column
+        SELECT i.index_id, i.name, i.is_unique, i.is_primary_key, c.name, ic.is_included_column,
+               ic.key_ordinal, ic.partition_ordinal, ic.is_descending_key
         FROM sys.indexes i
         LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
         LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id

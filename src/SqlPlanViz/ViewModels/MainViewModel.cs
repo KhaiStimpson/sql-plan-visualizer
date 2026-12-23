@@ -23,6 +23,7 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly DatabaseContextService _databaseContext = new();
     private readonly CatalogMetadataService _catalog = new();
     private CancellationTokenSource? _objectContextCancellation;
+    private CancellationTokenSource? _indexCheckCancellation;
     private string? _lastCapturedQuery;
     private CaptureMode _lastCaptureMode;
     private CancellationTokenSource? _replanCancellation;
@@ -386,6 +387,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ConnectionTarget));
         OnPropertyChanged(nameof(ConnectionAuthLabel));
         OnPropertyChanged(nameof(CanRefreshCatalog));
+        CheckIndexSuggestions();
     }
 
     /// <summary>Disconnect: reset the connection and drop every surface derived from it.</summary>
@@ -804,9 +806,9 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 Findings.Add(CreateFindingItem(finding, value, ExplanationVerbosity));
             }
-
-            _ = VerifyIndexSuggestionsAsync();
         }
+
+        CheckIndexSuggestions();
 
         // An estimated plan has no runtime numbers, so a runtime metric would colour
         // every node identically — fall back rather than showing a blank canvas.
@@ -945,41 +947,76 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsLoadingObjectContextChanged(bool value) => OnPropertyChanged(nameof(HasNoObjectContext));
 
-    private async Task VerifyIndexSuggestionsAsync()
+    /// <summary>
+    /// Checks the missing-index suggestions on screen against the chosen server. Call it when either
+    /// changes: it stops the check before it, whose answers are about another plan or server.
+    /// </summary>
+    private void CheckIndexSuggestions()
     {
-        if (MissingIndexes.Count == 0)
+        _indexCheckCancellation?.Cancel();
+        _indexCheckCancellation?.Dispose();
+        _indexCheckCancellation = null;
+
+        // A copy: the list can change while the server is asked.
+        List<IndexSuggestionItem> items = [.. MissingIndexes];
+        if (items.Count == 0)
         {
             return;
         }
 
         if (!Connection.HasTarget)
         {
-            foreach (IndexSuggestionItem item in MissingIndexes)
+            foreach (IndexSuggestionItem item in items)
             {
                 item.MarkUnavailable("No live connection is available; DDL is hidden until the suggestion can be checked against sys.indexes.");
             }
+
             return;
         }
 
-        Dictionary<string, DatabaseObjectContext?> contexts = new(StringComparer.OrdinalIgnoreCase);
-        foreach (IndexSuggestionItem item in MissingIndexes)
+        foreach (IndexSuggestionItem item in items)
         {
-            item.IsChecking = true;
-            item.VerificationText = "Checking table size and existing indexes…";
+            item.MarkChecking();
+        }
+
+        _indexCheckCancellation = new CancellationTokenSource();
+        _ = VerifyIndexSuggestionsAsync(items, _indexCheckCancellation.Token);
+    }
+
+    private async Task VerifyIndexSuggestionsAsync(List<IndexSuggestionItem> items, CancellationToken token)
+    {
+        Dictionary<string, DatabaseObjectContext?> contexts = new(StringComparer.OrdinalIgnoreCase);
+        foreach (IndexSuggestionItem item in items)
+        {
             try
             {
                 if (!contexts.TryGetValue(item.DisplayTarget, out DatabaseObjectContext? context))
                 {
                     context = await _databaseContext
-                        .GetObjectContextAsync(Connection, item.Suggestion.Schema, item.Suggestion.Table)
+                        .GetObjectContextAsync(Connection, item.Suggestion.Schema, item.Suggestion.Table, token)
                         .ConfigureAwait(true);
                     contexts[item.DisplayTarget] = context;
                 }
 
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 item.ApplyVerification(context);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
             catch (PlanCaptureException ex)
             {
+                // Stopping a query that is running can also end in an error from SQL Server.
+                if (token.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 item.MarkUnavailable($"Verification failed: {ex.Message} DDL is hidden.");
             }
         }
