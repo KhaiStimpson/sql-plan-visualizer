@@ -14,7 +14,9 @@ try
     var statement = ReadPlan(args[1]);
     if (args[0] == "save")
     {
+#pragma warning disable SR5000 // The console tool's entry point is the edge: it stamps the file it saves.
         var baseline = new Baseline(statement.Fingerprint, statement.DurationMs, 0.20, DateTime.UtcNow);
+#pragma warning restore SR5000
         File.WriteAllText(args[2], JsonSerializer.Serialize(baseline, new JsonSerializerOptions { WriteIndented = true }));
         Console.WriteLine($"Saved {statement.Fingerprint} to {args[2]}");
         return 0;

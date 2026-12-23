@@ -21,7 +21,9 @@ public partial class App : Application
         {
             var folder = AppPaths.DataFolder;
             Directory.CreateDirectory(folder);
+#pragma warning disable SR5000 // The crash handler needs the real time and must not depend on anything the app set up.
             File.AppendAllText(Path.Combine(folder, "crash.log"), $"{DateTime.Now:O}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
+#pragma warning restore SR5000
         }
         catch
         {

@@ -31,7 +31,9 @@ public sealed partial class LoadingBar : UserControl
         InitializeComponent();
 
         var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+#pragma warning disable SR5000 // This is where LoadingGate gets its real clock; tests pass their own.
         _gate = new LoadingGate(SetShown, (delay, action) => Schedule(queue, delay, action), () => DateTime.UtcNow);
+#pragma warning restore SR5000
         SizeChanged += (_, _) => Restart();
         GaugeMotion.ReducedChanged += (_, _) => DispatcherQueue?.TryEnqueue(Restart);
     }

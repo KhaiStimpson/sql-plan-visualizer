@@ -9,7 +9,6 @@
     <UseWinUI>true</UseWinUI>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <LangVersion>latest</LangVersion>
     <!--  The exe is PlanLens.exe. The namespace and project keep the SqlPlanViz name: users never
           see them, and renaming them is churn with no user value.  -->
     <AssemblyName>PlanLens</AssemblyName>

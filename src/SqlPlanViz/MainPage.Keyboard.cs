@@ -18,7 +18,9 @@ namespace SqlPlanViz;
 /// </summary>
 public sealed partial class MainPage
 {
+#pragma warning disable SR5000 // This is where KeyChord gets its real clock; tests pass their own.
     private readonly KeyChord _chord = new(() => DateTime.UtcNow);
+#pragma warning restore SR5000
     private readonly SelectionHistory<PlanNode> _selectionHistory = new();
     private readonly Dictionary<int, WeakReference<DependencyObject>> _regionFocus = [];
     private bool _restoringSelection;
