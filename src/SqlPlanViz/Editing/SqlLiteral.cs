@@ -77,25 +77,7 @@ public static class SqlLiteral
 
         if (IsNumeric(dataType))
         {
-            var trimmed = text.Trim();
-            if (trimmed.Length == 0)
-            {
-                return LiteralResult.Invalid($"Enter a {baseType} value, or tick NULL.");
-            }
-
-            // Invariant parsing on purpose: a comma decimal separator in a locale that uses
-            // one would otherwise be emitted as a comma and split the argument list.
-            if (!decimal.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var dec))
-            {
-                if (!double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out var dbl))
-                {
-                    return LiteralResult.Invalid($"'{trimmed}' is not a valid {baseType}.");
-                }
-
-                return LiteralResult.Ok(dbl.ToString("R", CultureInfo.InvariantCulture));
-            }
-
-            return LiteralResult.Ok(dec.ToString(CultureInfo.InvariantCulture));
+            return SqlNumber.Format(text, dataType);
         }
 
         if (IsGuid(dataType))
