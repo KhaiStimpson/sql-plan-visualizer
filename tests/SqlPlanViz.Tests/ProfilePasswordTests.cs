@@ -75,6 +75,8 @@ public sealed class ProfilePasswordTests : IDisposable
     [Theory]
     [InlineData("Server=made-up.invalid;Password=" + Secret + ";x=y")]
     [InlineData("Server=made-up.invalid;Pasword=" + Secret)]
+    [InlineData(TextWithSecret + ";Network Library=dbmssocn")]
+    [InlineData(TextWithSecret + ";Context Connection=true")]
     public void AStringThatCannotBeReadIsNotSaved(string text)
     {
         ProfileSaveResult result = Save("One", text, remember: true);
@@ -298,14 +300,20 @@ public sealed class ProfilePasswordTests : IDisposable
         Assert.Equal([FileName], _folder.FileNames);
     }
 
-    [Fact]
-    public void AnOldStringThatCannotBeReadIsLeftAndReported()
+    [Theory]
+    [InlineData("Server=made-up.invalid;Password=" + Secret + ";x=y")]
+    [InlineData(TextWithSecret + ";Network Library=dbmssocn")]
+    [InlineData(TextWithSecret + ";Context Connection=true")]
+    public void AnOldStringThatCannotBeReadIsLeftAndReported(string text)
     {
-        WriteOldFile(("One", "Server=made-up.invalid;Password=" + Secret + ";x=y"));
+        WriteOldFile(("One", text));
+        string before = File.ReadAllText(_profiles.FilePath);
 
         Assert.Equal(
             "PlanLens can't read the connection string in “One”, so any password in it is still in connection-profiles.json. Correct it and save the profile again, or delete the profile.",
             Move());
+        Assert.Equal(before, File.ReadAllText(_profiles.FilePath));
+        Assert.Empty(_vault.Passwords);
 
         Assert.Null(ProfileRemoval.Remove(Profile("One"), _profiles, _passwords));
         AssertNoFileHasTheSecret();

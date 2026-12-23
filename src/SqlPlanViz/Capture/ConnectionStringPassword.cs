@@ -97,7 +97,14 @@ public static partial class ConnectionStringPassword
 
     /// <summary>What <see cref="SqlConnectionStringBuilder"/> throws for a string it can't read.</summary>
     internal static bool IsParseError(Exception ex) =>
-        ex is ArgumentException or FormatException or KeyNotFoundException or OverflowException or InvalidCastException;
+        ex is ArgumentException or FormatException or KeyNotFoundException or OverflowException or InvalidCastException
+        || IsUnsupportedSetting(ex);
+
+    /// <summary>
+    /// What it throws for a setting it knows but refuses, such as Network Library or Context
+    /// Connection. The message names the setting and never quotes the string.
+    /// </summary>
+    internal static bool IsUnsupportedSetting(Exception ex) => ex is NotSupportedException or InvalidOperationException;
 
     private static bool UsesPassword(SqlConnectionStringBuilder builder) =>
         !builder.IntegratedSecurity

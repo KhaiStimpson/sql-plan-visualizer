@@ -281,6 +281,10 @@ public sealed class PlanCaptureService
         {
             builder = new SqlConnectionStringBuilder(raw);
         }
+        catch (Exception ex) when (ConnectionStringPassword.IsUnsupportedSetting(ex))
+        {
+            throw new PlanCaptureException($"That connection string has a setting PlanLens can't use. {ex.Message}", ex);
+        }
         catch (Exception ex) when (ConnectionStringPassword.IsParseError(ex))
         {
             if (ConnectionStringPassword.MayBeIn(raw))
