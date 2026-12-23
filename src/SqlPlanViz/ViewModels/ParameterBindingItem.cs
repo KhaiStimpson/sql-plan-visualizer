@@ -252,11 +252,20 @@ public sealed partial class ParameterBindingItem : ObservableObject
         OnPropertyChanged(nameof(TimeText));
     }
 
-    /// <summary>Replaces the grid's shape, keeping any rows that still fit (Phase 6 fills this from sys.table_types).</summary>
-    public void SetTableColumns(IEnumerable<TvpColumn> columns)
+    /// <summary>
+    /// Replaces the grid's shape, keeping any rows that still fit (Phase 6 fills this from sys.table_types).
+    /// Returns false, and changes nothing, when the grid already has that shape.
+    /// </summary>
+    public bool SetTableColumns(IEnumerable<TvpColumn> columns)
     {
+        var shape = columns.ToList();
+        if (shape.Select(c => (c.Name, c.DataType)).SequenceEqual(Columns.Select(c => (c.Name, c.DataType))))
+        {
+            return false;
+        }
+
         Columns.Clear();
-        foreach (var column in columns)
+        foreach (var column in shape)
         {
             Columns.Add(new TvpColumnItem { Name = column.Name, DataType = column.DataType });
         }
@@ -267,6 +276,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
         }
 
         Validate();
+        return true;
     }
 
     public void AddRow()

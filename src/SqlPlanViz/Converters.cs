@@ -43,21 +43,6 @@ public sealed partial class StringToVisibilityConverter : IValueConverter
 }
 
 /// <summary>
-/// Bridges <c>NumberBox.Value</c> (double) and <see cref="SqlPlanViz.ViewModels.ParameterBindingItem.Value"/>
-/// (string), which stays a string all the way to <c>SqlLiteral.Format</c>. An unparsable or empty
-/// string becomes <see cref="double.NaN"/>, which <c>NumberBox</c> renders as an empty box rather
-/// than a forced 0.
-/// </summary>
-public sealed partial class StringToDoubleConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, string language) =>
-        value is string { Length: > 0 } text && double.TryParse(text, out var number) ? number : double.NaN;
-
-    public object ConvertBack(object value, Type targetType, object parameter, string language) =>
-        value is double number && !double.IsNaN(number) ? number.ToString(System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
-}
-
-/// <summary>
 /// Bridges <c>ToggleSwitch.IsOn</c> (bool) and <see cref="SqlPlanViz.ViewModels.ParameterBindingItem.Value"/>
 /// (string) for bit parameters, using the <c>"1"</c>/<c>"0"</c> spelling <c>SqlLiteral</c> already
 /// accepts for bit literals.

@@ -20,6 +20,9 @@ namespace SqlPlanViz.Views;
 /// </summary>
 public sealed partial class ParameterStrip : UserControl
 {
+    /// <summary>The cards in <c>TableHost</c>, in order. Kept so a change updates them in place.</summary>
+    private readonly List<TableCard> _tableCards = [];
+
     private SqlEditorViewModel? _viewModel;
 
     public ParameterStrip()
@@ -56,9 +59,13 @@ public sealed partial class ParameterStrip : UserControl
             return;
         }
 
+        // This is also called after each keystroke in a cell, when the shape is the same as before
+        // and rebuilding the grid would take the focus out of that cell.
         item.TableTypeName = tableTypeName;
-        item.SetTableColumns(columns);
-        Refresh();
+        if (item.SetTableColumns(columns))
+        {
+            ShowGrid(item);
+        }
     }
 
     private void OnParametersChanged(object? sender, EventArgs e) => Refresh();
@@ -84,7 +91,18 @@ public sealed partial class ParameterStrip : UserControl
         // query should cost no vertical space in a pane already competing with the plan for it.
         Root.Visibility = count == 0 ? Visibility.Collapsed : Visibility.Visible;
         ApplyExpanded();
-        RebuildTables();
+
+        // This runs on every keystroke in a table's type box, so the cards are only rebuilt for a
+        // different set of parameters: rebuilding one replaces the box being typed in.
+        var tables = parameters?.Where(p => p.IsTableValued) ?? [];
+        if (tables.SequenceEqual(_tableCards.Select(c => c.Parameter)))
+        {
+            _tableCards.ForEach(ShowMessage);
+        }
+        else
+        {
+            RebuildTables();
+        }
     }
 
     private void ApplyExpanded()
@@ -142,10 +160,13 @@ public sealed partial class ParameterStrip : UserControl
     private void RebuildTables()
     {
         TableHost.Children.Clear();
+        _tableCards.Clear();
 
         foreach (var parameter in _viewModel?.Parameters.Where(p => p.IsTableValued) ?? [])
         {
-            TableHost.Children.Add(BuildTableCard(parameter));
+            var card = BuildTableCard(parameter);
+            _tableCards.Add(card);
+            TableHost.Children.Add(card.Root);
         }
 
         TableHost.Visibility = ExpandToggle.IsChecked == true && TableHost.Children.Count > 0
@@ -156,7 +177,32 @@ public sealed partial class ParameterStrip : UserControl
     /// <summary>Gauge colours for the code-built table grid, in this control's theme.</summary>
     private Themes.GaugeTokenSet Tokens => Themes.GaugeTokens.For(ActualTheme);
 
-    private Border BuildTableCard(ParameterBindingItem parameter)
+    /// <summary>One table-valued parameter's card, and the two parts of it that change after it is built.</summary>
+    private sealed record TableCard(ParameterBindingItem Parameter, Border Root, Border GridHost, TextBlock Message);
+
+    /// <summary>Redraws a parameter's rows and columns, leaving its type box alone.</summary>
+    private void ShowGrid(ParameterBindingItem parameter)
+    {
+        if (_tableCards.Find(c => c.Parameter == parameter) is { } card)
+        {
+            ShowGrid(card);
+        }
+    }
+
+    private void ShowGrid(TableCard card)
+    {
+        var hasColumns = card.Parameter.Columns.Count > 0;
+        card.GridHost.Child = hasColumns ? BuildGrid(card.Parameter) : null;
+        card.GridHost.Visibility = hasColumns ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void ShowMessage(TableCard card)
+    {
+        card.Message.Text = card.Parameter.ValidationMessage ?? string.Empty;
+        card.Message.Visibility = card.Parameter.IsValid ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private TableCard BuildTableCard(ParameterBindingItem parameter)
     {
         var panel = new StackPanel { Spacing = 6 };
 
@@ -181,6 +227,7 @@ public sealed partial class ParameterStrip : UserControl
             PlaceholderText = "table type, e.g. dbo.IdList",
             IsSpellCheckEnabled = false,
         };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(typeBox, parameter.TypeFieldName);
         typeBox.TextChanged += (_, _) => parameter.TableTypeName = typeBox.Text;
 
         var addRow = new Button { Content = "Add row", FontSize = 12.5, Style = (Style)Application.Current.Resources["GaugeGhostButton"] };
@@ -194,7 +241,7 @@ public sealed partial class ParameterStrip : UserControl
             }
 
             parameter.AddRow();
-            RebuildTables();
+            ShowGrid(parameter);
             BindingsChanged?.Invoke(this, EventArgs.Empty);
         };
 
@@ -205,23 +252,13 @@ public sealed partial class ParameterStrip : UserControl
         header.Children.Add(addRow);
         panel.Children.Add(header);
 
-        if (parameter.Columns.Count > 0)
-        {
-            panel.Children.Add(BuildGrid(parameter));
-        }
-
-        if (parameter.ValidationMessage is { Length: > 0 } message)
-        {
-            panel.Children.Add(new TextBlock
-            {
-                Text = message,
-                FontSize = 12,
-                Foreground = new SolidColorBrush(Tokens.Crit),
-            });
-        }
+        var gridHost = new Border();
+        var message = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Tokens.Crit) };
+        panel.Children.Add(gridHost);
+        panel.Children.Add(message);
 
         // The GaugeTable treatment: a line-bordered block, no tinted card fill.
-        return new Border
+        var root = new Border
         {
             Child = panel,
             Padding = new Thickness(0, 0, 0, 8),
@@ -229,6 +266,11 @@ public sealed partial class ParameterStrip : UserControl
             BorderThickness = new Thickness(1),
             BorderBrush = new SolidColorBrush(Tokens.Line),
         };
+
+        var card = new TableCard(parameter, root, gridHost, message);
+        ShowGrid(card);
+        ShowMessage(card);
+        return card;
     }
 
     private Grid BuildGrid(ParameterBindingItem parameter)
@@ -322,7 +364,7 @@ public sealed partial class ParameterStrip : UserControl
             remove.Click += (_, _) =>
             {
                 parameter.RemoveRow(captured);
-                RebuildTables();
+                ShowGrid(parameter);
                 BindingsChanged?.Invoke(this, EventArgs.Empty);
             };
 
