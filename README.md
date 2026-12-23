@@ -208,14 +208,13 @@ Every project references [Sagaro Rules](https://github.com/KhaiStimpson/sagaro-r
 #pragma warning restore SR5000
 ```
 
-**The baseline**, `.sagaro/baseline/SR5000.json`, lists the clock reads that were there before the rule. They don't fail the build, new ones do, and the list should only get shorter. After fixing one, run `baseline SR5000 --update`. Don't add to it: fix the finding, or allow the line.
+**There is no baseline:** every finding fails the build. Don't add one. Fix the finding, or allow the line.
 
 ```powershell
 dotnet restore
 dotnet tool restore
 dotnet sagaro-rules list                       # the rules, and where each one runs
-dotnet sagaro-rules baseline status            # what's left in the baseline
-dotnet sagaro-rules baseline SR5000 --update   # drop the fixed entries
+dotnet sagaro-rules check                      # the findings, without a build
 ```
 
 Code style is in [`.editorconfig`](.editorconfig). Rules marked `error` there fail the build too; the ones existing code doesn't follow yet are suggestions.

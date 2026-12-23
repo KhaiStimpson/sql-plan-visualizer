@@ -44,6 +44,7 @@ public sealed class SqlDocument
     /// <summary>Consecutive typing merges into one undo unit while it stays within this window.</summary>
     private static readonly TimeSpan CoalesceWindow = TimeSpan.FromMilliseconds(900);
 
+    private readonly TimeProvider _timeProvider;
     private readonly System.Text.StringBuilder _buffer = new();
 
     /// <summary>Character offset each line starts at. Always contains at least one entry (0).</summary>
@@ -54,14 +55,18 @@ public sealed class SqlDocument
 
     private string? _cachedText;
     private UndoUnit? _openUnit;
-    private DateTime _openUnitTouchedUtc;
+    private long _openUnitTouched;
     private bool _suppressUndo;
 
     public SqlDocument()
+        : this(TimeProvider.System)
     {
     }
 
-    public SqlDocument(string text) => SetText(text);
+    public SqlDocument(TimeProvider timeProvider) => _timeProvider = timeProvider;
+
+    public SqlDocument(string text)
+        : this() => SetText(text);
 
     public event EventHandler<DocumentChangedEventArgs>? Changed;
 
@@ -314,17 +319,17 @@ public sealed class SqlDocument
         _redo.Clear();
 
         var kind = Classify(change);
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetTimestamp();
 
         if (_openUnit is { } open
             && open.Kind == kind
             && kind != UndoKind.Other
-            && now - _openUnitTouchedUtc <= CoalesceWindow
+            && _timeProvider.GetElapsedTime(_openUnitTouched, now) <= CoalesceWindow
             && CanMerge(open, change, kind))
         {
             open.Changes.Add(change);
             open.CaretAfter = change.Offset + change.InsertedText.Length;
-            _openUnitTouchedUtc = now;
+            _openUnitTouched = now;
             return;
         }
 
@@ -337,7 +342,7 @@ public sealed class SqlDocument
         unit.Changes.Add(change);
         _undo.Add(unit);
         _openUnit = kind == UndoKind.Other ? null : unit;
-        _openUnitTouchedUtc = now;
+        _openUnitTouched = now;
         HistoryChanged?.Invoke(this, EventArgs.Empty);
     }
 

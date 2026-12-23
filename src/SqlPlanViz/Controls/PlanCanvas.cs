@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Brushes;
@@ -86,7 +87,7 @@ public sealed partial class PlanCanvas : UserControl
     private IReadOnlyList<double> _playbackDurationsMs = [];
     private int _playbackIndex;
     private double _playbackProgress;
-    private DateTime _playbackStepStartedUtc;
+    private long _playbackStepStarted;
     private Rect _minimapBounds;
     private Vector2 _minimapPlanOrigin;
     private float _minimapScale;
@@ -281,13 +282,13 @@ public sealed partial class PlanCanvas : UserControl
         }
 
         _viewportTimer?.Stop();
-        var started = DateTime.UtcNow;
+        var started = Stopwatch.GetTimestamp();
         var duration = Themes.GaugeMotion.Slow.TotalMilliseconds;
         _viewportTimer = DispatcherQueue.CreateTimer();
         _viewportTimer.Interval = TimeSpan.FromMilliseconds(16);
         _viewportTimer.Tick += (timer, _) =>
         {
-            var linear = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / duration);
+            var linear = Math.Min(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds / duration);
             var p = (float)Themes.GaugeMotion.Evaluate(Themes.GaugeMotion.EaseStandard, linear);
             _scale = fromScale + (toScale - fromScale) * p;
             _offset = Vector2.Lerp(fromOffset, toOffset, p);
@@ -547,7 +548,7 @@ public sealed partial class PlanCanvas : UserControl
             .ToList();
         _playbackIndex = 0;
         _playbackProgress = 0;
-        _playbackStepStartedUtc = DateTime.UtcNow;
+        _playbackStepStarted = Stopwatch.GetTimestamp();
         _playbackTimer.Start();
         PlaybackChanged?.Invoke(this, EventArgs.Empty);
         Redraw();
@@ -1317,12 +1318,12 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var elapsed = (DateTime.UtcNow - _playbackStepStartedUtc).TotalMilliseconds;
+        var elapsed = Stopwatch.GetElapsedTime(_playbackStepStarted).TotalMilliseconds;
         var duration = _playbackDurationsMs[_playbackIndex];
         if (elapsed >= duration)
         {
             _playbackIndex++;
-            _playbackStepStartedUtc = DateTime.UtcNow;
+            _playbackStepStarted = Stopwatch.GetTimestamp();
             _playbackProgress = 0;
             if (_playbackIndex >= _playbackEdges.Count)
             {

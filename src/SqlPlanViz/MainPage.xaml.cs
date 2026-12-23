@@ -27,7 +27,7 @@ public sealed partial class MainPage : Page
     {
         // x:Bind expressions are initialized while InitializeComponent builds the page.
         // The binding source must exist before that generated code dereferences it.
-        ViewModel = new MainViewModel();
+        ViewModel = new MainViewModel(TimeProvider.System);
         InitializeComponent();
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;

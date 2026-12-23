@@ -9,7 +9,8 @@ public sealed partial class SessionPlanItem : ObservableObject
 
     public string? SourcePath { get; init; }
 
-    public DateTime CapturedAt { get; init; } = DateTime.Now;
+    /// <summary>Local time, as the rail shows it.</summary>
+    public required DateTime CapturedAt { get; init; }
 
     /// <summary>The plan on screen; the rail highlights it.</summary>
     [ObservableProperty]
