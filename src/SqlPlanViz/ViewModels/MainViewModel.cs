@@ -388,6 +388,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ConnectionAuthLabel));
         OnPropertyChanged(nameof(CanRefreshCatalog));
         CheckIndexSuggestions();
+        _ = LoadObjectContextAsync(SelectedNode);
     }
 
     /// <summary>Disconnect: reset the connection and drop every surface derived from it.</summary>
@@ -892,6 +893,10 @@ public sealed partial class MainViewModel : ObservableObject
         _ = LoadObjectContextAsync(value);
     }
 
+    /// <summary>
+    /// Reads the details of the operator's table from the chosen server. Call it when either changes:
+    /// it stops the read before it, whose answer is about another table or server.
+    /// </summary>
     private async Task LoadObjectContextAsync(PlanNode? node)
     {
 #pragma warning disable CA1849 // Awaiting here would let another selection in before this source is disposed and replaced.
@@ -916,9 +921,15 @@ public sealed partial class MainViewModel : ObservableObject
         IsLoadingObjectContext = true;
         try
         {
-            SelectedObjectContext = await _databaseContext
+            DatabaseObjectContext? context = await _databaseContext
                 .GetObjectContextAsync(Connection, node.ObjectSchema, node.ObjectTable, token)
                 .ConfigureAwait(true);
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            SelectedObjectContext = context;
             ObjectContextMessage = SelectedObjectContext is null
                 ? $"{(string.IsNullOrEmpty(node.ObjectSchema) ? string.Empty : node.ObjectSchema + ".")}{node.ObjectTable} was not found in the connected database."
                 : null;
@@ -928,7 +939,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         catch (PlanCaptureException ex)
         {
-            ObjectContextMessage = ex.Message;
+            // Stopping a query that is running can also end in an error from SQL Server.
+            if (!token.IsCancellationRequested)
+            {
+                ObjectContextMessage = ex.Message;
+            }
         }
         finally
         {
