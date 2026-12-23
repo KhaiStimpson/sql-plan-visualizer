@@ -138,6 +138,20 @@ public sealed record FixPlan
         SourceSql = string.Empty,
     };
 
+    /// <summary>No findings, but a check failed, so the plan can't be called clean.</summary>
+    public static FixPlan NotFullyChecked { get; } = Empty with
+    {
+        Verdict = "This plan could not be fully checked.",
+        Summary = "The checks that finished found no problem worth fixing.",
+    };
+
+    /// <summary>The planner itself failed.</summary>
+    public static FixPlan Failed { get; } = Empty with
+    {
+        Verdict = "Could not work out a fix for this plan.",
+        Summary = "Switch to Technical to see what the checks found.",
+    };
+
     /// <summary>One plain sentence: what is wrong and what fixes it.</summary>
     public required string Verdict { get; init; }
 

@@ -22,7 +22,7 @@ public static class PlanNarrative
 
         if (statement.Findings.Count == 0)
         {
-            return $"{opening}. The diagnostic rules found no specific tuning problem in the available plan data.";
+            return $"{opening}. {NoFindings(statement)}";
         }
 
         PlanFinding primary = statement.Findings[0];
@@ -45,6 +45,11 @@ public static class PlanNarrative
         return $"{opening}. {TrimSentence(primary.Title)}.{impact}{context}{nextStep}";
     }
 
+    /// <summary>The sentence for a plan with no findings, which is only clean when every check finished.</summary>
+    internal static string NoFindings(PlanStatement statement) => statement.UnfinishedChecks.Count == 0
+        ? "The diagnostic rules found no specific tuning problem in the available plan data."
+        : "The checks that finished found no specific tuning problem in the available plan data.";
+
     public static string GenerateMarkdown(PlanStatement statement, ExplanationVerbosity verbosity = ExplanationVerbosity.Expansive)
     {
         StringBuilder markdown = new();
@@ -62,6 +67,11 @@ public static class PlanNarrative
         if (statement.Summary.QueryCpuMs is double cpu)
         {
             markdown.AppendLine(CultureInfo.CurrentCulture, $"- CPU: {Format.Milliseconds(cpu)}");
+        }
+
+        if (statement.UnfinishedChecks.Count > 0)
+        {
+            markdown.AppendLine(CultureInfo.CurrentCulture, $"- Could not check for: {string.Join(", ", statement.UnfinishedChecks.Select(c => c.LooksFor))}");
         }
 
         foreach (PlanFinding finding in statement.Findings)

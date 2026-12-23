@@ -34,11 +34,11 @@ public sealed partial class MainPage
     {
         InspectorSplitter.TargetColumn = InspectorColumn;
         InspectorSplitter.WidthRequested += (_, width) => SetInspectorWidth(width);
-        InspectorSplitter.ResizeCompleted += (_, _) => SettingsService.Current.InspectorWidth = InspectorColumn.ActualWidth;
+        InspectorSplitter.ResizeCompleted += (_, _) => SaveInspectorWidth(InspectorColumn.ActualWidth);
         InspectorSplitter.ResetRequested += (_, _) =>
         {
             SetInspectorWidth(SettingsService.DefaultInspectorWidth);
-            SettingsService.Current.InspectorWidth = SettingsService.DefaultInspectorWidth;
+            SaveInspectorWidth(SettingsService.DefaultInspectorWidth);
         };
         InspectorPane.RenderTransform = _sheetShift;
 
@@ -92,6 +92,12 @@ public sealed partial class MainPage
     }
 
     /// <summary>Clamped to [300, half the window].</summary>
+    /// <summary>
+    /// Remembers the width for the next run. A failure isn't worth a message here: the inspector
+    /// keeps the width it was dragged to until the app closes.
+    /// </summary>
+    private static void SaveInspectorWidth(double width) => _ = SettingsService.Current.SetInspectorWidth(width);
+
     private void SetInspectorWidth(double width)
     {
         double maximum = Math.Max(InspectorMinimum, Math.Floor(ActualWidth / 2));

@@ -51,7 +51,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(old, File.ReadAllText(LegacyFile));
 
         // Migration happens once: the new file wins from then on.
-        settings.Theme = ThemePreference.Light;
+        Assert.Null(settings.SetTheme(ThemePreference.Light));
         Assert.Equal(ThemePreference.Light, new SettingsService(NewFile, LegacyFile).Theme);
     }
 
@@ -73,17 +73,55 @@ public sealed class SettingsServiceTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
         File.WriteAllText(NewFile, "{\"Theme\":\"Light\",\"Future\":{\"A\":1}}");
 
-        _ = new SettingsService(NewFile, LegacyFile)
-        {
-            ReducedMotion = ReducedMotionPreference.On,
-            InspectorWidth = 412.4,
-        };
+        SettingsService settings = new(NewFile, LegacyFile);
+        Assert.Null(settings.SetReducedMotion(ReducedMotionPreference.On));
+        Assert.Null(settings.SetInspectorWidth(412.4));
 
         SettingsService reread = new(NewFile, LegacyFile);
         Assert.Equal(ThemePreference.Light, reread.Theme);
         Assert.Equal(ReducedMotionPreference.On, reread.ReducedMotion);
         Assert.Equal(412, reread.InspectorWidth);
         Assert.Equal(1, (int)JsonNode.Parse(File.ReadAllText(NewFile))!["Future"]!["A"]!);
+    }
+
+    [Fact]
+    public void AFailedSaveKeepsThePreviousSettingAndSaysWhy()
+    {
+        SettingsService settings = new(NewFile, LegacyFile);
+        Assert.Null(settings.SetTheme(ThemePreference.Light));
+        StorageTestFolder.MakeReadOnly(NewFile);
+        List<string> changed = [];
+        settings.Changed += (_, key) => changed.Add(key);
+
+        string? problem = settings.SetTheme(ThemePreference.Dark);
+        File.SetAttributes(NewFile, FileAttributes.Normal);
+
+        Assert.StartsWith("Could not save the change, so the previous setting is still in use. ", problem, StringComparison.Ordinal);
+        Assert.Equal(ThemePreference.Light, settings.Theme);
+        Assert.Equal(ThemePreference.Light, new SettingsService(NewFile, LegacyFile).Theme);
+        Assert.Empty(changed);
+
+        // The same choice works once the file can be written.
+        Assert.Null(settings.SetTheme(ThemePreference.Dark));
+        Assert.Equal(ThemePreference.Dark, new SettingsService(NewFile, LegacyFile).Theme);
+    }
+
+    [Fact]
+    public void AFileThatCouldNotBeReadIsNotReplacedWithDefaults()
+    {
+        Assert.Null(new SettingsService(NewFile, LegacyFile).SetInspectorWidth(500));
+
+        SettingsService settings;
+        using (StorageTestFolder.DenyReading(NewFile))
+        {
+            settings = new SettingsService(NewFile, LegacyFile);
+            Assert.NotNull(settings.SetTheme(ThemePreference.Dark));
+        }
+
+        Assert.Null(settings.SetTheme(ThemePreference.Dark));
+        SettingsService reread = new(NewFile, LegacyFile);
+        Assert.Equal(ThemePreference.Dark, reread.Theme);
+        Assert.Equal(500, reread.InspectorWidth);
     }
 
     [Fact]

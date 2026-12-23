@@ -31,6 +31,15 @@
 
                 <!--  Appearance  -->
                 <TextBlock Style="{StaticResource GaugeSettingsSection}" Text="Appearance" />
+                <!--  Why a change on this page couldn't be saved.  -->
+                <TextBlock
+                    x:Name="SaveProblem"
+                    Margin="0,0,0,8"
+                    AutomationProperties.AutomationId="SettingsSaveProblem"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{ThemeResource GaugeCritBrush}"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
                 <Grid Style="{StaticResource GaugeSettingsRow}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="200" />

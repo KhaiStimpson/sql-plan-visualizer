@@ -5,8 +5,8 @@ namespace SqlPlanViz.Diagnostics;
 
 /// <summary>
 /// Runs every <see cref="IPlanRule"/> over a statement and ranks the combined findings.
-/// A rule that throws is swallowed and skipped — one bad rule must never break plan viewing
-/// (tuning-roadmap.md ground rules).
+/// A rule that throws never breaks plan viewing or stops the others (tuning-roadmap.md ground
+/// rules), but it is reported, so a plan it couldn't check isn't mistaken for a clean one.
 /// </summary>
 public sealed class RuleEngine
 {
@@ -34,6 +34,9 @@ public sealed class RuleEngine
         new CostModelDivergenceRule(),
     ];
 
+    /// <summary>The engine with the built-in rules.</summary>
+    public static RuleEngine BuiltIn { get; } = new();
+
     private readonly IReadOnlyList<IPlanRule> _rules;
 
     public RuleEngine(IEnumerable<IPlanRule>? rules = null)
@@ -41,26 +44,65 @@ public sealed class RuleEngine
         _rules = rules?.ToList() ?? BuiltInRules;
     }
 
-    /// <summary>Ranked by <see cref="FindingSeverity"/>, then <see cref="PlanFinding.ImpactFraction"/>, then <see cref="FindingConfidence"/>.</summary>
-    public IReadOnlyList<PlanFinding> Analyse(PlanStatement statement)
+    /// <summary>
+    /// The findings, ranked by <see cref="FindingSeverity"/>, then
+    /// <see cref="PlanFinding.ImpactFraction"/>, then <see cref="FindingConfidence"/>, and the
+    /// checks that couldn't finish.
+    /// </summary>
+    public RuleAnalysis Analyse(PlanStatement statement)
     {
         List<PlanFinding> findings = new();
+        List<UnfinishedCheck> unfinished = new();
         foreach (IPlanRule rule in _rules)
         {
             try
             {
                 findings.AddRange(rule.Analyse(statement));
             }
-            catch
+            catch (Exception ex)
             {
-                // A misbehaving rule must not take down plan viewing.
+                unfinished.Add(new UnfinishedCheck(rule.RuleId, ex));
             }
         }
 
-        return findings
+        List<PlanFinding> ranked = findings
             .OrderByDescending(f => f.Severity)
             .ThenByDescending(f => f.ImpactFraction)
             .ThenByDescending(f => f.Confidence)
             .ToList();
+        return new RuleAnalysis(ranked, unfinished);
     }
+}
+
+/// <summary>What <see cref="RuleEngine.Analyse"/> found, and what it couldn't check.</summary>
+public sealed record RuleAnalysis(IReadOnlyList<PlanFinding> Findings, IReadOnlyList<UnfinishedCheck> Unfinished);
+
+/// <summary>A rule that threw, so the problem it looks for may be in the plan unreported.</summary>
+public sealed record UnfinishedCheck(string RuleId, Exception Error)
+{
+    /// <summary>
+    /// What the check looks for, in plain words that follow "couldn't check for". The anti-pattern
+    /// names ("Function Fog") only make sense beside a finding.
+    /// </summary>
+    public string LooksFor => RuleId switch
+    {
+        "estimate-blowup-origin" => "wrong row estimates",
+        "key-lookup-storm" => "repeated key lookups",
+        "residual-predicate-scan" => "rows read and thrown away",
+        "implicit-conversion" => "type conversions",
+        "spill-to-tempdb" => "spills to tempdb",
+        "non-sargable-predicate" => "filters that can't use an index",
+        "parameter-sniffing" => "parameter sniffing",
+        "parallelism-skew" => "uneven parallel work",
+        "stale-statistics" => "out-of-date statistics",
+        "optimizer-gave-up" => "planning that stopped early",
+        "fat-inner-side-loop" => "expensive work repeated in a loop",
+        "spool-trap" => "spools rebuilt many times",
+        "scalar-udf" => "slow functions",
+        "wait-dominated" => "time spent waiting",
+        "wide-update" => "changes that update many indexes",
+        "missing-index-merge" => "overlapping index suggestions",
+        "cost-model-divergence" => "costs that don't match the measured time",
+        _ => RuleId,
+    };
 }

@@ -37,6 +37,16 @@ public sealed partial class MainPage : Page
         InitializeComponent();
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        ViewModel.Fix.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FixViewModel.UnfinishedMessage) && ViewModel.Fix.HasUnfinishedMessage)
+            {
+                // After layout, because an element that isn't on screen yet announces nothing. The
+                // message is in both panes, and one reading is enough.
+                DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => LiveRegion.Announce(
+                    FixPane.Visibility == Visibility.Visible ? FixUnfinished : CausesUnfinished));
+            }
+        };
         ViewModel.PlanLoaded += OnPlanLoaded;
         Canvas.PlaybackChanged += OnPlaybackChanged;
         Canvas.FocusChanged += OnFocusChanged;

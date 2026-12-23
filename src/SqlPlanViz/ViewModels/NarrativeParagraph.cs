@@ -48,7 +48,7 @@ public static partial class NarrativeBuilder
 
         if (statement.Findings.Count == 0)
         {
-            opening.Add(new("The diagnostic rules found no specific tuning problem in the available plan data.", NarrativeRunKind.Plain));
+            opening.Add(new(PlanNarrative.NoFindings(statement), NarrativeRunKind.Plain));
             paragraphs.Add(new(opening));
             return paragraphs;
         }

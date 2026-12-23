@@ -12,8 +12,8 @@ namespace SqlPlanViz.Themes;
 /// <remarks>
 /// On first run, when settings.json is missing, Theme is read once from the old
 /// %LOCALAPPDATA%\SqlPlanViz\ui-settings.json, which is left in place. A corrupt file falls
-/// back to the defaults. Nothing here throws: not being able to remember a setting is not
-/// worth interrupting the user for.
+/// back to the defaults. Nothing here throws. A setting changes only once it is saved, so a
+/// failed save leaves the previous one in use and says why.
 /// </remarks>
 public sealed class SettingsService
 {
@@ -24,6 +24,9 @@ public sealed class SettingsService
     private readonly string _filePath;
     private readonly string? _legacyFilePath;
     private JsonObject _root = [];
+
+    /// <summary>The file exists but couldn't be read, so it must be read before it is written.</summary>
+    private bool _unread;
 
     public SettingsService(string filePath, string? legacyFilePath)
     {
@@ -42,17 +45,9 @@ public sealed class SettingsService
     /// <summary>Raised after a setting is changed through this service.</summary>
     public event EventHandler<string>? Changed;
 
-    public ThemePreference Theme
-    {
-        get => ReadEnum("Theme", ThemePreference.System);
-        set => Write("Theme", value.ToString());
-    }
+    public ThemePreference Theme => ReadEnum("Theme", ThemePreference.System);
 
-    public ReducedMotionPreference ReducedMotion
-    {
-        get => ReadEnum("ReducedMotion", ReducedMotionPreference.System);
-        set => Write("ReducedMotion", value.ToString());
-    }
+    public ReducedMotionPreference ReducedMotion => ReadEnum("ReducedMotion", ReducedMotionPreference.System);
 
     public double InspectorWidth
     {
@@ -68,8 +63,16 @@ public sealed class SettingsService
                 return DefaultInspectorWidth;
             }
         }
-        set => Write("InspectorWidth", Math.Round(value));
     }
+
+    /// <summary>Saves the theme. Returns why it couldn't be saved, or null.</summary>
+    public string? SetTheme(ThemePreference value) => Write("Theme", value.ToString());
+
+    /// <summary>Saves the reduced motion choice. Returns why it couldn't be saved, or null.</summary>
+    public string? SetReducedMotion(ReducedMotionPreference value) => Write("ReducedMotion", value.ToString());
+
+    /// <summary>Saves the inspector's width. Returns why it couldn't be saved, or null.</summary>
+    public string? SetInspectorWidth(double value) => Write("InspectorWidth", Math.Round(value));
 
     private T ReadEnum<T>(string key, T fallback)
         where T : struct, Enum
@@ -86,25 +89,44 @@ public sealed class SettingsService
         }
     }
 
-    private void Write(string key, JsonNode? value)
+    private string? Write(string key, JsonNode? value)
     {
-        if (JsonNode.DeepEquals(_root[key], value))
+        if (_unread)
         {
-            return;
+            // Writing now would replace settings this run has never seen.
+            Load();
         }
 
-        _root[key] = value;
-        Save();
+        if (!_unread && JsonNode.DeepEquals(_root[key], value))
+        {
+            return null;
+        }
+
+        JsonObject updated = _root.DeepClone().AsObject();
+        updated[key] = value;
+        if ((_unread ? "The settings file can't be read." : Save(updated)) is { } reason)
+        {
+            return $"Could not save the change, so the previous setting is still in use. {reason}";
+        }
+
+        _root = updated;
         Changed?.Invoke(this, key);
+        return null;
     }
 
     private void Load()
     {
+        _unread = false;
         if (File.Exists(_filePath))
         {
             try
             {
                 _root = JsonNode.Parse(File.ReadAllText(_filePath)) as JsonObject ?? Defaults();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _unread = true;
+                _root = Defaults();
             }
             catch (Exception)
             {
@@ -133,7 +155,8 @@ public sealed class SettingsService
             }
         }
 
-        Save();
+        // Nothing was chosen yet, so nothing is lost when this fails: the next run starts the same way.
+        _ = Save(_root);
     }
 
     private static JsonObject Defaults() => new()
@@ -143,16 +166,17 @@ public sealed class SettingsService
         ["InspectorWidth"] = DefaultInspectorWidth,
     };
 
-    private void Save()
+    /// <summary>Returns why the settings couldn't be written, or null.</summary>
+    private string? Save(JsonObject settings)
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-            File.WriteAllText(_filePath, _root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            AtomicFile.WriteAllText(_filePath, settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            return null;
         }
-        catch (Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Not being able to remember a setting is not worth interrupting the user for.
+            return ex.Message;
         }
     }
 }

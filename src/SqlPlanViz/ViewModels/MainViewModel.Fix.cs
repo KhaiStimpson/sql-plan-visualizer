@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using SqlPlanViz.Capture;
+using SqlPlanViz.Common;
 using SqlPlanViz.Diagnostics;
 using SqlPlanViz.Model;
 
@@ -19,6 +20,7 @@ public sealed partial class MainViewModel
     {
         _timeProvider = timeProvider;
         Editor = new SqlEditorViewModel(timeProvider);
+        Fix = new FixViewModel(new ErrorLog(AppPaths.In(ErrorLog.FileName), timeProvider));
 
         // Plain is the default voice, and Plain reads the short explanations.
         ExplanationVerbosity = ExplanationVerbosity.Terse;
@@ -32,7 +34,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>The Fix view, Causes and Steps tabs and the result card.</summary>
-    public FixViewModel Fix { get; } = new();
+    public FixViewModel Fix { get; }
 
     [ObservableProperty]
     private ExplanationVoice _voice = ExplanationVoice.Plain;

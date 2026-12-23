@@ -34,6 +34,7 @@ public sealed partial class SettingsView : UserControl
     public void Refresh(IReadOnlyList<ConnectionProfile> profiles, string? problem)
     {
         Sync();
+        ShowSaveResult(null);
         ProfilesList.ItemsSource = profiles;
         bool any = profiles.Count > 0;
         ProfilesTable.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
@@ -77,7 +78,7 @@ public sealed partial class SettingsView : UserControl
         if (!_syncing && sender is RadioButton { Tag: string tag } && Enum.TryParse<ThemePreference>(tag, out ThemePreference theme))
         {
             // Applied straight away; ThemeService writes the Theme key.
-            ThemeService.SetPreference(theme);
+            ShowSaveResult(ThemeService.SetPreference(theme));
         }
     }
 
@@ -85,8 +86,25 @@ public sealed partial class SettingsView : UserControl
     {
         if (!_syncing && sender is RadioButton { Tag: string tag } && Enum.TryParse<ReducedMotionPreference>(tag, out ReducedMotionPreference motion))
         {
-            SettingsService.Current.ReducedMotion = motion;
-            GaugeMotion.Preference = motion;
+            string? problem = SettingsService.Current.SetReducedMotion(motion);
+            if (problem is null)
+            {
+                GaugeMotion.Preference = motion;
+            }
+
+            ShowSaveResult(problem);
+        }
+    }
+
+    /// <summary>After a failed save, goes back to the saved choices and says why. Clears the message after a good one.</summary>
+    private void ShowSaveResult(string? problem)
+    {
+        SaveProblem.Text = problem ?? string.Empty;
+        SaveProblem.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
+        if (problem is not null)
+        {
+            Sync();
+            LiveRegion.Announce(SaveProblem);
         }
     }
 

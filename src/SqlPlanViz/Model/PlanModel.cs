@@ -341,10 +341,18 @@ public sealed class PlanStatement
 
     public IReadOnlyList<PlanNode> AllNodes => _allNodes ??= Root.DescendantsAndSelf().ToList();
 
-    private IReadOnlyList<Diagnostics.PlanFinding>? _findings;
+    /// <summary>Runs the checks. Test/override seam.</summary>
+    public Diagnostics.RuleEngine RuleEngine { get; init; } = Diagnostics.RuleEngine.BuiltIn;
+
+    private Diagnostics.RuleAnalysis? _analysis;
+
+    private Diagnostics.RuleAnalysis Analysis => _analysis ??= RuleEngine.Analyse(this);
 
     /// <summary>Lazily-computed diagnostics for this statement, so the UI can bind without orchestrating the engine.</summary>
-    public IReadOnlyList<Diagnostics.PlanFinding> Findings => _findings ??= new Diagnostics.RuleEngine().Analyse(this);
+    public IReadOnlyList<Diagnostics.PlanFinding> Findings => Analysis.Findings;
+
+    /// <summary>The checks that failed on this statement. With any, no findings doesn't mean no problems.</summary>
+    public IReadOnlyList<Diagnostics.UnfinishedCheck> UnfinishedChecks => Analysis.Unfinished;
 
     private string? _fingerprint;
 
