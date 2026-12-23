@@ -7,13 +7,12 @@
 
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!--  The IDE rules in .editorconfig run in the build too, at the severity set there.  -->
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!--  Every package version lives once, in Directory.Packages.props.  -->
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <!--  New findings from the enabled Sagaro rules fail the build.  -->
-    <WarningsAsErrors>$(WarningsAsErrors);SR5000;SR5010;SR5011;SR5020;SR5030</WarningsAsErrors>
   </PropertyGroup>
 
   <!--  Sagaro Rules and the Essentials rule pack. README, "Code rules".  -->

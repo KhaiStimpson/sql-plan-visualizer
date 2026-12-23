@@ -211,7 +211,7 @@ public sealed partial class SqlEditorControl : UserControl
     /// <summary>Compile-error squiggles (Phase 4).</summary>
     public IReadOnlyList<EditorSquiggle> Squiggles { get; set; } = [];
 
-    public double FontSize { get; private set; } = 12;
+    public new double FontSize { get; private set; } = 12;
 
     /// <summary>Repaints without recomputing anything. Cheap enough for the caret blink.</summary>
     public void Redraw() => _canvas.Invalidate();

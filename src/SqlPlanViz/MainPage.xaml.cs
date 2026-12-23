@@ -1174,7 +1174,7 @@ public sealed partial class MainPage : Page
         // IsChecked="True" in XAML raises Checked while the page is still being built.
         if (!_syncingRail && Canvas is not null && FlameModeRadio is not null)
         {
-            SetFlameMode(sender == FlameModeRadio);
+            SetFlameMode(ReferenceEquals(sender, FlameModeRadio));
         }
     }
 

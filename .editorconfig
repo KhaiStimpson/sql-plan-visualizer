@@ -1,7 +1,8 @@
 # The shared Sagaro code style, from Lumen.
 #
-# Severity: see "Severity" below. `error` fails the build (EnforceCodeStyleInBuild). A rule the code does not follow
-# stays at `suggestion`, and is raised to `error` in the pull request that brings the code into line.
+# Severity: see "Severity" below. `error` fails the build (EnforceCodeStyleInBuild), and so does `warning`
+# (TreatWarningsAsErrors), except for the rules only the editor reports. A rule the code does not follow stays at
+# `suggestion`, and is raised to `error` in the pull request that brings the code into line.
 
 root = true
 
@@ -262,7 +263,7 @@ dotnet_diagnostic.CA1852.severity = none
 
 #### Severity ####
 
-# One line per rule. The SR rules are raised to errors in Directory.Build.props.
+# One line per rule. The SR rules are warnings, which TreatWarningsAsErrors in Directory.Build.props makes errors.
 
 # Enforced: the code follows these.
 # explicit types, not var
