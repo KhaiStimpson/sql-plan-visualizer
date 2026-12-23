@@ -11,6 +11,9 @@ public sealed record DatabaseObjectContext
     public long RowCount { get; init; }
     public double ReservedMb { get; init; }
     public double UsedMb { get; init; }
+
+    /// <summary>True for a table without a clustered index. Its rows aren't in <see cref="Indexes"/>: a heap isn't one.</summary>
+    public bool IsHeap { get; init; }
     public IReadOnlyList<DatabaseIndexInfo> Indexes { get; init; } = [];
     public IReadOnlyList<DatabaseStatisticInfo> Statistics { get; init; } = [];
 
@@ -64,14 +67,16 @@ public sealed record QueryStorePlanEntry
 /// <summary>Read-only catalog and DMV lookups used to judge plan suggestions against the live database.</summary>
 public sealed class DatabaseContextService
 {
+    /// <summary>The index_id sys.indexes gives the rows of a table without a clustered index.</summary>
+    private const int HeapIndexId = 0;
+
     public async Task<IReadOnlyList<QueryStorePlanEntry>> GetQueryStoreHistoryAsync(
         ConnectionSettings settings,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
             await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = QueryStoreSql;
@@ -112,91 +117,108 @@ public sealed class DatabaseContextService
 
     public async Task<DatabaseObjectContext?> GetObjectContextAsync(
         ConnectionSettings settings,
-        string objectName,
+        string? schema,
+        string table,
         CancellationToken cancellationToken = default)
     {
         try
         {
-            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
 
             await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = ContextSql;
-            command.Parameters.AddWithValue("@objectName", NormalizeObjectName(objectName));
+            command.Parameters.AddWithValue("@objectName", QualifiedName(schema, table));
 
             await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                return null;
-            }
-
-            string schema = reader.GetString(0);
-            string table = reader.GetString(1);
-            long rowCount = reader.GetInt64(2);
-            double reservedMb = reader.GetDouble(3);
-            double usedMb = reader.GetDouble(4);
-
-            Dictionary<int, MutableIndex> indexRows = new();
-            await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                int indexId = reader.GetInt32(0);
-                if (!indexRows.TryGetValue(indexId, out MutableIndex? index))
-                {
-                    index = new MutableIndex(reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3));
-                    indexRows[indexId] = index;
-                }
-
-                if (!await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false))
-                {
-                    string column = reader.GetString(4);
-                    if (reader.GetBoolean(5))
-                    {
-                        index.Included.Add(column);
-                    }
-                    else
-                    {
-                        index.Keys.Add(column);
-                    }
-                }
-            }
-
-            List<DatabaseStatisticInfo> statistics = new();
-            await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                statistics.Add(new DatabaseStatisticInfo
-                {
-                    Name = reader.GetString(0),
-                    LastUpdated = await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false) ? null : reader.GetDateTime(1),
-                    Rows = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt64(2),
-                    ModificationCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt64(3),
-                });
-            }
-
-            return new DatabaseObjectContext
-            {
-                Schema = schema,
-                Table = table,
-                RowCount = rowCount,
-                ReservedMb = reservedMb,
-                UsedMb = usedMb,
-                Indexes = indexRows.Values.Select(index => index.ToInfo()).ToList(),
-                Statistics = statistics,
-            };
+            return await ReadObjectContextAsync(reader, cancellationToken).ConfigureAwait(false);
         }
-        catch (SqlException ex)
+        catch (Exception ex) when (ex is not (OperationCanceledException or PlanCaptureException))
         {
+            // Not only SQL Server's own errors: nothing above handles one from the connection or a row.
             throw new PlanCaptureException($"Could not read database context: {ex.Message}", ex);
         }
     }
 
-    private static string NormalizeObjectName(string value) => value
-        .Split('.')
-        .TakeLast(2)
-        .Select(part => part.Trim('[', ']'))
-        .Aggregate((left, right) => $"[{left}].[{right}]");
+    /// <summary>Reads the three results of <see cref="ContextSql"/>, or null when there is no such table. Public for the tests.</summary>
+    public static async Task<DatabaseObjectContext?> ReadObjectContextAsync(
+        DbDataReader reader,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        string schema = reader.GetString(0);
+        string table = reader.GetString(1);
+        long rowCount = reader.GetInt64(2);
+        double reservedMb = reader.GetDouble(3);
+        double usedMb = reader.GetDouble(4);
+
+        bool isHeap = false;
+        Dictionary<int, MutableIndex> indexRows = new();
+        await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            int indexId = reader.GetInt32(0);
+            if (indexId == HeapIndexId)
+            {
+                // The table's own rows, not an index: the row has no name and no columns.
+                isHeap = true;
+                continue;
+            }
+
+            if (!indexRows.TryGetValue(indexId, out MutableIndex? index))
+            {
+                index = new MutableIndex(reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3));
+                indexRows[indexId] = index;
+            }
+
+            if (!await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false))
+            {
+                string column = reader.GetString(4);
+                if (reader.GetBoolean(5))
+                {
+                    index.Included.Add(column);
+                }
+                else
+                {
+                    index.Keys.Add(column);
+                }
+            }
+        }
+
+        List<DatabaseStatisticInfo> statistics = new();
+        await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            statistics.Add(new DatabaseStatisticInfo
+            {
+                Name = reader.GetString(0),
+                LastUpdated = await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false) ? null : reader.GetDateTime(1),
+                Rows = await reader.IsDBNullAsync(2, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt64(2),
+                ModificationCount = await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetInt64(3),
+            });
+        }
+
+        return new DatabaseObjectContext
+        {
+            Schema = schema,
+            Table = table,
+            RowCount = rowCount,
+            ReservedMb = reservedMb,
+            UsedMb = usedMb,
+            IsHeap = isHeap,
+            Indexes = indexRows.Values.Select(index => index.ToInfo()).ToList(),
+            Statistics = statistics,
+        };
+    }
+
+    private static string QualifiedName(string? schema, string table) =>
+        string.IsNullOrEmpty(schema) ? Bracket(table) : $"{Bracket(schema)}.{Bracket(table)}";
+
+    private static string Bracket(string name) => $"[{name.Trim('[', ']')}]";
 
     private sealed class MutableIndex(string name, bool unique, bool primaryKey)
     {

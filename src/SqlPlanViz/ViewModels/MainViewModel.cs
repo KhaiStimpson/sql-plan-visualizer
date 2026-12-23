@@ -172,12 +172,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool HasPlan => Plan is not null;
 
-    /// <summary>Command-strip readout of the live connection; raised by <see cref="NotifyConnectionChanged"/>.</summary>
-    public string ConnectionDescription => Connection.Describe();
+    /// <summary>The chosen server in full, for the command bar's tooltip; raised by <see cref="NotifyConnectionChanged"/>.</summary>
+    public string ConnectionDescription => HasServer
+        ? $"{Connection.Describe()}\nPlanLens connects to it each time it needs it"
+        : Connection.Describe();
 
-    public bool IsConnected => Connection.HasTarget;
+    /// <summary>
+    /// True once a server is chosen. PlanLens keeps no connection open, so this says nothing about
+    /// whether the server can be reached: only an attempt can.
+    /// </summary>
+    public bool HasServer => Connection.HasTarget;
 
-    public bool IsNotConnected => !Connection.HasTarget;
+    public bool HasNoServer => !Connection.HasTarget;
+
+    /// <summary>The word before the server in the command bar. Never "Connected": see <see cref="HasServer"/>.</summary>
+    public string ConnectionLabel => HasServer ? "Server" : "Not connected";
 
     /// <summary>"server · database" for the command bar's connection cluster.</summary>
     public string ConnectionTarget => Connection.DescribeTarget();
@@ -371,8 +380,9 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanRerun));
         OnPropertyChanged(nameof(CanBrowseQueryStore));
         OnPropertyChanged(nameof(ConnectionDescription));
-        OnPropertyChanged(nameof(IsConnected));
-        OnPropertyChanged(nameof(IsNotConnected));
+        OnPropertyChanged(nameof(HasServer));
+        OnPropertyChanged(nameof(HasNoServer));
+        OnPropertyChanged(nameof(ConnectionLabel));
         OnPropertyChanged(nameof(ConnectionTarget));
         OnPropertyChanged(nameof(ConnectionAuthLabel));
         OnPropertyChanged(nameof(CanRefreshCatalog));
@@ -416,8 +426,9 @@ public sealed partial class MainViewModel : ObservableObject
             SetPlan(plan, sourcePath: null);
             OnPropertyChanged(nameof(CanRerun));
             OnPropertyChanged(nameof(ConnectionDescription));
-            OnPropertyChanged(nameof(IsConnected));
-            OnPropertyChanged(nameof(IsNotConnected));
+            OnPropertyChanged(nameof(HasServer));
+            OnPropertyChanged(nameof(HasNoServer));
+            OnPropertyChanged(nameof(ConnectionLabel));
             OnPropertyChanged(nameof(ConnectionTarget));
             OnPropertyChanged(nameof(ConnectionAuthLabel));
         }
@@ -889,12 +900,12 @@ public sealed partial class MainViewModel : ObservableObject
         CancellationToken token = _objectContextCancellation.Token;
 
         SelectedObjectContext = null;
-        ObjectContextMessage = node?.ObjectName is null
+        ObjectContextMessage = string.IsNullOrEmpty(node?.ObjectTable)
             ? "This operator is not tied to a database object."
             : !Connection.HasTarget
                 ? "Capture a plan from a live connection to load object context."
                 : null;
-        if (node?.ObjectName is null || !Connection.HasTarget)
+        if (node is null || string.IsNullOrEmpty(node.ObjectTable) || !Connection.HasTarget)
         {
             IsLoadingObjectContext = false;
             return;
@@ -904,10 +915,10 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             SelectedObjectContext = await _databaseContext
-                .GetObjectContextAsync(Connection, node.ObjectName, token)
+                .GetObjectContextAsync(Connection, node.ObjectSchema, node.ObjectTable, token)
                 .ConfigureAwait(true);
             ObjectContextMessage = SelectedObjectContext is null
-                ? $"{node.ObjectName} was not found in the connected database."
+                ? $"{(string.IsNullOrEmpty(node.ObjectSchema) ? string.Empty : node.ObjectSchema + ".")}{node.ObjectTable} was not found in the connected database."
                 : null;
         }
         catch (OperationCanceledException)
@@ -960,7 +971,7 @@ public sealed partial class MainViewModel : ObservableObject
                 if (!contexts.TryGetValue(item.DisplayTarget, out DatabaseObjectContext? context))
                 {
                     context = await _databaseContext
-                        .GetObjectContextAsync(Connection, item.DisplayTarget)
+                        .GetObjectContextAsync(Connection, item.Suggestion.Schema, item.Suggestion.Table)
                         .ConfigureAwait(true);
                     contexts[item.DisplayTarget] = context;
                 }

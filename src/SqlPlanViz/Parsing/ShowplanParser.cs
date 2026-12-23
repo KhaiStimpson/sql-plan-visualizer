@@ -175,6 +175,7 @@ public static class ShowplanParser
             ActualCpuMs = runtime.CpuMs,
             ActualExecutions = runtime.Executions,
             ObjectName = FormatObjectName(objectParts),
+            ObjectSchema = objectParts.Schema,
             ObjectTable = objectParts.Table,
             ObjectAlias = objectParts.Alias,
             Predicate = opElement is null ? null : ParsePredicate(opElement, "Predicate")

@@ -40,7 +40,7 @@ public sealed class QueryStoreHistoryTests
 
         await viewModel.LoadQueryStoreAsync();
 
-        Assert.StartsWith("Could not read Query Store history: ", viewModel.QueryStoreMessage, StringComparison.Ordinal);
+        Assert.StartsWith("That connection string has a setting PlanLens can't use. ", viewModel.QueryStoreMessage, StringComparison.Ordinal);
         Assert.False(viewModel.IsLoadingQueryStore);
     }
 

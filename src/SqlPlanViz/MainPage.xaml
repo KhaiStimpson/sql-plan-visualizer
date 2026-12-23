@@ -208,13 +208,13 @@
                         Orientation="Horizontal"
                         Spacing="8"
                         ToolTipService.ToolTip="{x:Bind ViewModel.ConnectionDescription, Mode=OneWay}"
-                        Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                        <!--  A neutral state is text only (Std §7): no ok green on "Connected".  -->
+                        Visibility="{x:Bind ViewModel.HasServer, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <!--  A neutral state is text only (Std §7).  -->
                         <TextBlock
                             VerticalAlignment="Center"
                             FontSize="12"
                             Foreground="{ThemeResource GaugeFg1Brush}"
-                            Text="Connected" />
+                            Text="{x:Bind ViewModel.ConnectionLabel, Mode=OneWay}" />
                         <TextBlock
                             x:Name="ConnectionReadout"
                             MaxWidth="260"
@@ -242,12 +242,12 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
                         Spacing="8"
-                        Visibility="{x:Bind ViewModel.IsNotConnected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        Visibility="{x:Bind ViewModel.HasNoServer, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock
                             VerticalAlignment="Center"
                             FontSize="12"
                             Foreground="{ThemeResource GaugeFg2Brush}"
-                            Text="Not connected" />
+                            Text="{x:Bind ViewModel.ConnectionLabel, Mode=OneWay}" />
                         <Button
                             AutomationProperties.Name="Connect"
                             Click="OnConnect"
@@ -2004,7 +2004,7 @@
                                         Content="Refresh schema"
                                         Style="{StaticResource GaugeGhostButton}"
                                         ToolTipService.ToolTip="Re-read tables, columns and indexes from the connected database"
-                                        Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                        Visibility="{x:Bind ViewModel.HasServer, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                     <ToggleButton
                                         x:Name="AnnotationsToggle"
                                         Click="OnToggleInlineAnnotations"
@@ -3239,6 +3239,10 @@
                                             Text="{x:Bind ViewModel.SelectedObjectContext.DisplayName, Mode=OneWay}" />
                                         <TextBlock Foreground="{ThemeResource GaugeFg1Brush}" Text="{x:Bind ViewModel.SelectedObjectContext.RowCountText, Mode=OneWay}" />
                                         <TextBlock Foreground="{ThemeResource GaugeFg1Brush}" Text="{x:Bind ViewModel.SelectedObjectContext.SizeText, Mode=OneWay}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource GaugeFg1Brush}"
+                                            Text="Heap · no clustered index"
+                                            Visibility="{x:Bind ViewModel.SelectedObjectContext.IsHeap, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                                         <TextBlock Margin="0,4,0,0" Style="{StaticResource GaugeSectionHeader}" Text="Indexes" />
                                         <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.SelectedObjectContext.Indexes, Mode=OneWay}">
                                             <ItemsControl.ItemTemplate>

@@ -1682,7 +1682,7 @@ public sealed partial class MainPage : Page
         AddFixPaletteCommands(commands);
 
         commands.Add(new("Connection", "Connect…", () => OnConnect(this, none)));
-        if (ViewModel.IsConnected)
+        if (ViewModel.HasServer)
         {
             commands.Add(new("Connection", "Disconnect", () => OnDisconnect(this, none), ViewModel.ConnectionTarget));
             commands.Add(new("Connection", "Refresh schema", () => OnRefreshCatalog(this, none)));
