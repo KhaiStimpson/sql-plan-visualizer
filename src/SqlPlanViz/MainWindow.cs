@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using SqlPlanViz.Common;
 using SqlPlanViz.Themes;
 
 namespace SqlPlanViz;

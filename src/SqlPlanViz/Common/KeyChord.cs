@@ -1,4 +1,4 @@
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>
 /// G-chords (Sagaro app standard §10): G, then a view's letter within 1200ms. Pure logic with an

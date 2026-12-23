@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>The product's names, version and links, in one place (Sagaro app standard §2, §5).</summary>
 public static class AppInfo

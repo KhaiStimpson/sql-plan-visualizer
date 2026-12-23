@@ -1,4 +1,4 @@
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>x:Bind helpers for automation names built from data.</summary>
 public static class AppText

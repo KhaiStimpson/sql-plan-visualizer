@@ -1,3 +1,4 @@
+using SqlPlanViz.Common;
 using Xunit;
 
 namespace SqlPlanViz.Tests;

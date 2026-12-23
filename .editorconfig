@@ -320,6 +320,8 @@ dotnet_diagnostic.IDE0075.severity = error
 dotnet_diagnostic.IDE0083.severity = error
 # target-typed new()
 dotnet_diagnostic.IDE0090.severity = error
+# namespace matches folder
+dotnet_diagnostic.IDE0130.severity = error
 # null check over type check
 dotnet_diagnostic.IDE0150.severity = error
 # file-scoped namespaces
@@ -357,8 +359,6 @@ dotnet_diagnostic.IDE0038.severity = warning
 # Not enforced yet: existing code breaks these.
 # explicit types, not var
 dotnet_diagnostic.IDE0008.severity = suggestion
-# namespace matches folder
-dotnet_diagnostic.IDE0130.severity = suggestion
 # catching general exceptions
 dotnet_diagnostic.CA1031.severity = suggestion
 # blocking calls in async code

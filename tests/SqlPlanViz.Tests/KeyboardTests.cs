@@ -1,3 +1,4 @@
+using SqlPlanViz.Common;
 using SqlPlanViz.ViewModels;
 using Xunit;
 

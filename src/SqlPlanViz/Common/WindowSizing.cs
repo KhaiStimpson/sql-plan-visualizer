@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>
 /// The window opens at 1480×920 and can't be made smaller than 960×600 (Sagaro app standard

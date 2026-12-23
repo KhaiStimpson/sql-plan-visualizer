@@ -1,4 +1,4 @@
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>
 /// When a loading indicator shows (Std §9, COMPONENTS.md "progress"): only once the work has

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SqlPlanViz.Capture;
+using SqlPlanViz.Common;
 using SqlPlanViz.Themes;
 using Xunit;
 
