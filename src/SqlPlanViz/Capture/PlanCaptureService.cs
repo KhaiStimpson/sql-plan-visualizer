@@ -57,8 +57,7 @@ public sealed class PlanCaptureService
 
         try
         {
-            await using SqlConnection connection = new(BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
 
             // SET SHOWPLAN_XML must be alone in its batch, and issuing the SET separately
             // also keeps a query that legitimately starts with ";WITH" from being mangled.
@@ -154,8 +153,7 @@ public sealed class PlanCaptureService
     {
         try
         {
-            await using SqlConnection connection = new(BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
 
             await using SqlCommand command = connection.CreateCommand();
             command.CommandText = "SELECT @@VERSION;";
@@ -190,8 +188,7 @@ public sealed class PlanCaptureService
 
         try
         {
-            await using SqlConnection connection = new(BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
             await ExecuteNonQueryAsync(connection, script, settings, cancellationToken).ConfigureAwait(false);
         }
         catch (SqlException ex)

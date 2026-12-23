@@ -76,8 +76,7 @@ public sealed class DatabaseContextService
     {
         try
         {
-            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
             await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = QueryStoreSql;
@@ -123,8 +122,7 @@ public sealed class DatabaseContextService
     {
         try
         {
-            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
-            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlConnection connection = await SqlConnections.OpenAsync(settings, cancellationToken).ConfigureAwait(false);
 
             await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
