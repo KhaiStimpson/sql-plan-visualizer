@@ -241,7 +241,7 @@ public class PlainLanguageTests
 
     private static PlanStatement SyntheticWideUpdate()
     {
-        PlanNode Index(string name) => new()
+        static PlanNode Index(string name) => new()
         {
             PhysicalOp = "Index Update",
             LogicalOp = "Update",

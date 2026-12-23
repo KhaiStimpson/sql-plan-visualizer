@@ -104,7 +104,7 @@ public class ExecutionStepsTests
     [Fact]
     public void Post_order_puts_outer_child_before_inner()
     {
-        PlanNode Leaf(string table) => new() { PhysicalOp = "Clustered Index Scan", ObjectTable = table, ObjectName = $"dbo.{table}.PK" };
+        static PlanNode Leaf(string table) => new() { PhysicalOp = "Clustered Index Scan", ObjectTable = table, ObjectName = $"dbo.{table}.PK" };
         var join = new PlanNode
         {
             PhysicalOp = "Hash Match",

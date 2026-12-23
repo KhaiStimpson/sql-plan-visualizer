@@ -175,6 +175,6 @@ static string Unbracket(string? value) => (value ?? string.Empty).Trim('[', ']')
 static double ParseDouble(string? value) => double.TryParse(value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
 static double? ParseNullableDouble(string? value) => value is null ? null : ParseDouble(value);
 
-sealed record Baseline(string Fingerprint, double? DurationMs, double DurationToleranceFraction, DateTime CreatedUtc);
-sealed record PlanData(string Fingerprint, double? DurationMs);
-sealed record CheckResult(bool Success, string Message);
+internal sealed record Baseline(string Fingerprint, double? DurationMs, double DurationToleranceFraction, DateTime CreatedUtc);
+internal sealed record PlanData(string Fingerprint, double? DurationMs);
+internal sealed record CheckResult(bool Success, string Message);

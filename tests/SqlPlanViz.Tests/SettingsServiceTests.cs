@@ -72,7 +72,7 @@ public sealed class SettingsServiceTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
         File.WriteAllText(NewFile, "{\"Theme\":\"Light\",\"Future\":{\"A\":1}}");
 
-        var settings = new SettingsService(NewFile, LegacyFile)
+        _ = new SettingsService(NewFile, LegacyFile)
         {
             ReducedMotion = ReducedMotionPreference.On,
             InspectorWidth = 412.4,

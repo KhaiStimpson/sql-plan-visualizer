@@ -637,7 +637,7 @@ public sealed partial class PlanCanvas : UserControl
 
     private void CreateTextFormats()
     {
-        CanvasTextFormat Format(string family, float size, bool semibold = false, CanvasHorizontalAlignment align = CanvasHorizontalAlignment.Left) => new()
+        static CanvasTextFormat Format(string family, float size, bool semibold = false, CanvasHorizontalAlignment align = CanvasHorizontalAlignment.Left) => new()
         {
             FontFamily = family,
             FontSize = size,
