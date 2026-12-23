@@ -27,14 +27,23 @@ public sealed partial class SettingsView : UserControl
     /// <summary>"About Sagaro PlanLens".</summary>
     public event EventHandler? AboutRequested;
 
-    /// <summary>Re-reads the settings and shows <paramref name="profiles"/>.</summary>
-    public void Refresh(IReadOnlyList<ConnectionProfile> profiles)
+    /// <summary>
+    /// Re-reads the settings and shows <paramref name="profiles"/>, with
+    /// <paramref name="problem"/> when they couldn't be read or changed.
+    /// </summary>
+    public void Refresh(IReadOnlyList<ConnectionProfile> profiles, string? problem)
     {
         Sync();
         ProfilesList.ItemsSource = profiles;
         bool any = profiles.Count > 0;
         ProfilesTable.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        NoProfilesText.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
+        NoProfilesText.Visibility = any || problem is not null ? Visibility.Collapsed : Visibility.Visible;
+        ProfilesProblemText.Text = problem ?? string.Empty;
+        ProfilesProblemText.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
+        if (problem is not null)
+        {
+            LiveRegion.Announce(ProfilesProblemText);
+        }
     }
 
     /// <summary>Puts keyboard focus on the selected theme segment.</summary>

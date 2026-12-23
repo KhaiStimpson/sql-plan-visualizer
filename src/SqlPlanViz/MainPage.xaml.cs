@@ -410,10 +410,13 @@ public sealed partial class MainPage : Page
     /// <summary>Saved connection profiles offered as one-click connect buttons in the empty state.</summary>
     public ObservableCollection<ConnectionProfile> ConnectionProfiles { get; } = new();
 
+    /// <summary>Why the saved profiles couldn't be read, or null.</summary>
+    private string? _profilesProblem;
+
     private void RefreshConnectionProfiles()
     {
         ConnectionProfiles.Clear();
-        foreach (ConnectionProfile profile in _profileStore.Load())
+        foreach (ConnectionProfile profile in _profileStore.Load(out _profilesProblem))
         {
             ConnectionProfiles.Add(profile);
         }
@@ -1007,7 +1010,8 @@ public sealed partial class MainPage : Page
         ApplyInspectorLayout();
         if (mode == ViewMode.Settings)
         {
-            SettingsPane.Refresh(ConnectionProfiles.ToList());
+            RefreshConnectionProfiles();
+            SettingsPane.Refresh(ConnectionProfiles.ToList(), _profilesProblem);
         }
 
         if (mode == ViewMode.History)
@@ -1138,9 +1142,18 @@ public sealed partial class MainPage : Page
             _profilePasswords.Remove(profile.Server, profile.UserId);
         }
 
-        _profileStore.Delete(profile.Name);
+        string? problem = null;
+        try
+        {
+            _profileStore.Delete(profile.Name);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            problem = $"Could not remove “{profile.Name}”: {ex.Message}";
+        }
+
         RefreshConnectionProfiles();
-        SettingsPane.Refresh(ConnectionProfiles.ToList());
+        SettingsPane.Refresh(ConnectionProfiles.ToList(), problem ?? _profilesProblem);
     }
 
     private void OnRailItemChecked(object sender, RoutedEventArgs e)

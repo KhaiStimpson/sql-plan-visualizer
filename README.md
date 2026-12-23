@@ -145,6 +145,8 @@ dotnet run --project src/SqlPlanViz
 PlanLens keeps its settings in `%LOCALAPPDATA%\Sagaro\PlanLens\settings.json` (theme, reduced
 motion and the inspector width), next to saved connection profiles, recent connections and the
 crash log. Saved passwords are in Windows Credential Manager under "Sagaro PlanLens".
+If the profiles or recent connections file is damaged, PlanLens keeps a copy beside it, such as
+`connection-profiles.damaged.json`, before it writes a new one.
 
 **Upgrading from an earlier version:** your theme carries over, but saved connections start
 fresh, so enter them again once. The old `%LOCALAPPDATA%\SqlPlanViz\` folder and any `SqlPlanViz`

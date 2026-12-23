@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SqlPlanViz.Capture;
+using SqlPlanViz.Common;
 using SqlPlanViz.Themes;
 
 namespace SqlPlanViz.Views;
@@ -36,11 +37,27 @@ public sealed partial class ConnectView : UserControl
         EntryModeIndex = settings.UseConnectionString ? 1 : 0;
         ApplyEntryMode();
         TryPrefillPassword(settings.Server, settings.UserId);
-        RefreshProfiles();
+        if (RefreshProfiles() is { } problem)
+        {
+            ShowProfileResult(problem, failed: true);
+        }
     }
 
-    private void RefreshProfiles() => ProfileBox.ItemsSource =
-        _profiles.Load().Select(p => p.Name).ToList();
+    /// <summary>Re-reads the profile names. Returns why they couldn't be read, or null.</summary>
+    private string? RefreshProfiles()
+    {
+        ProfileBox.ItemsSource = _profiles.Load(out string? problem).Select(p => p.Name).ToList();
+        return problem;
+    }
+
+    /// <summary>What a profile action did, in words; a failure is in crit too. Read out by a screen reader.</summary>
+    private void ShowProfileResult(string text, bool failed = false)
+    {
+        GaugeTokenSet tokens = GaugeTokens.For(ActualTheme);
+        ProfileResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(failed ? tokens.Crit : tokens.Fg2);
+        ProfileResult.Text = text;
+        LiveRegion.Announce(ProfileResult);
+    }
 
     /// <summary>
     /// If Windows Credential Manager holds a password for this server + login, fill
@@ -278,49 +295,89 @@ public sealed partial class ConnectView : UserControl
         string name = ProfileNameBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
-            ProfileResult.Text = "Enter a profile name.";
+            ShowProfileResult("Enter a profile name.");
             return;
         }
 
         Commit();
-        _profiles.Save(BuildProfile(name));
+        string? damagedCopy;
+        try
+        {
+            damagedCopy = _profiles.Save(BuildProfile(name));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowProfileResult($"Could not save “{name}”: {ex.Message}", failed: true);
+            return;
+        }
+
         RefreshProfiles();
-        ProfileResult.Text = $"Saved “{name}”.";
+        ShowProfileResult(damagedCopy is null
+            ? $"Saved “{name}”."
+            : $"Saved “{name}”. The old profiles file was damaged, so a copy was kept as {Path.GetFileName(damagedCopy)}.");
     }
 
     private void OnRenameProfile(object sender, RoutedEventArgs e)
     {
         if (ProfileBox.SelectedItem is not string current)
         {
-            ProfileResult.Text = "Select a profile to rename.";
+            ShowProfileResult("Select a profile to rename.");
             return;
         }
 
         string newName = ProfileNameBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(newName))
         {
-            ProfileResult.Text = "Type the new name in the profile-name box first.";
+            ShowProfileResult("Type the new name in the profile-name box first.");
             return;
         }
 
-        _profiles.Rename(current, newName);
+        ProfileRenameResult result;
+        try
+        {
+            result = _profiles.Rename(current, newName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowProfileResult($"Could not rename “{current}”: {ex.Message}", failed: true);
+            return;
+        }
+
         RefreshProfiles();
-        ProfileResult.Text = _profiles.Get(newName) is not null
-            ? $"Renamed “{current}” to “{newName}”."
-            : "Rename failed — that name is already in use.";
+        switch (result)
+        {
+            case ProfileRenameResult.Renamed:
+                ShowProfileResult($"Renamed “{current}” to “{newName}”.");
+                break;
+            case ProfileRenameResult.NameInUse:
+                ShowProfileResult("Rename failed — that name is already in use.", failed: true);
+                break;
+            default:
+                ShowProfileResult($"Rename failed — “{current}” is no longer saved.", failed: true);
+                break;
+        }
     }
 
     private void OnDeleteProfile(object sender, RoutedEventArgs e)
     {
         if (ProfileBox.SelectedItem is not string current)
         {
-            ProfileResult.Text = "Select a profile to delete.";
+            ShowProfileResult("Select a profile to delete.");
             return;
         }
 
-        _profiles.Delete(current);
+        try
+        {
+            _profiles.Delete(current);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowProfileResult($"Could not delete “{current}”: {ex.Message}", failed: true);
+            return;
+        }
+
         RefreshProfiles();
-        ProfileResult.Text = $"Deleted “{current}”.";
+        ShowProfileResult($"Deleted “{current}”.");
     }
 
     private void OnProfileSelected(object sender, SelectionChangedEventArgs e)
@@ -330,9 +387,11 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        ConnectionProfile? profile = _profiles.Get(name);
+        ConnectionProfile? profile = _profiles.Load(out string? problem)
+            .FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
         if (profile is null)
         {
+            ShowProfileResult(problem ?? $"“{name}” is no longer saved.", failed: true);
             return;
         }
 

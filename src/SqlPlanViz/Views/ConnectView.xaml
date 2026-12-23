@@ -266,6 +266,7 @@
             <TextBlock
                 x:Name="ProfileResult"
                 Margin="0,4,0,0"
+                AutomationProperties.LiveSetting="Polite"
                 FontSize="12"
                 Foreground="{ThemeResource GaugeFg2Brush}"
                 TextWrapping="Wrap" />
