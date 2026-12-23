@@ -1834,42 +1834,80 @@
                     </StackPanel>
                 </StackPanel>
 
-                <!--  Error: a crit callout carrying the problem, with a dismiss button.  -->
-                <Border
+                <StackPanel
                     Grid.Row="1"
                     MaxWidth="640"
                     Margin="14"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
-                    Padding="16,10,8,12"
-                    Style="{StaticResource GaugeCalloutCrit}"
-                    Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                    <Grid ColumnSpacing="12">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="4">
-                            <TextBlock Style="{StaticResource GaugeSevCrit}" Text="Could not load that plan" />
-                            <TextBlock
-                                IsTextSelectionEnabled="True"
-                                Style="{StaticResource GaugeCalloutText}"
-                                Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
-                        </StackPanel>
-                        <Button
-                            Grid.Column="1"
-                            VerticalAlignment="Top"
-                            AutomationProperties.Name="Dismiss"
-                            Click="OnDismissError"
-                            Style="{StaticResource GaugeIconButton}"
-                            ToolTipService.ToolTip="Dismiss">
-                            <FontIcon
-                                FontFamily="Segoe Fluent Icons"
-                                FontSize="12"
-                                Glyph="&#xE711;" />
-                        </Button>
-                    </Grid>
-                </Border>
+                    Spacing="8">
+                    <!--  Error: a crit callout carrying the problem, with a dismiss button.  -->
+                    <Border
+                        Padding="16,10,8,12"
+                        Style="{StaticResource GaugeCalloutCrit}"
+                        Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource GaugeSevCrit}" Text="Could not load that plan" />
+                                <TextBlock
+                                    IsTextSelectionEnabled="True"
+                                    Style="{StaticResource GaugeCalloutText}"
+                                    Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" />
+                            </StackPanel>
+                            <Button
+                                Grid.Column="1"
+                                VerticalAlignment="Top"
+                                AutomationProperties.Name="Dismiss"
+                                Click="OnDismissError"
+                                Style="{StaticResource GaugeIconButton}"
+                                ToolTipService.ToolTip="Dismiss">
+                                <FontIcon
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="12"
+                                    Glyph="&#xE711;" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!--  A saved password that couldn't be read, saved or deleted; the connection still goes ahead.  -->
+                    <Border
+                        Padding="16,10,8,12"
+                        Style="{StaticResource GaugeCallout}"
+                        Visibility="{x:Bind ViewModel.HasPasswordProblem, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock Style="{StaticResource GaugeSevWarn}" Text="Saved password" />
+                                <TextBlock
+                                    x:Name="PasswordProblemText"
+                                    AutomationProperties.AutomationId="PasswordProblem"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    IsTextSelectionEnabled="True"
+                                    Style="{StaticResource GaugeCalloutText}"
+                                    Text="{x:Bind ViewModel.PasswordProblem, Mode=OneWay}" />
+                            </StackPanel>
+                            <Button
+                                Grid.Column="1"
+                                VerticalAlignment="Top"
+                                AutomationProperties.Name="Dismiss"
+                                Click="OnDismissPasswordProblem"
+                                Style="{StaticResource GaugeIconButton}"
+                                ToolTipService.ToolTip="Dismiss">
+                                <FontIcon
+                                    FontFamily="Segoe Fluent Icons"
+                                    FontSize="12"
+                                    Glyph="&#xE711;" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </StackPanel>
 
                 <!--  Busy: shown with its loading bar, after loading-delay and for at least loading-min.  -->
                 <Grid

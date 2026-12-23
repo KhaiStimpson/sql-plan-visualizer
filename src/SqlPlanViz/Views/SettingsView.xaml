@@ -141,6 +141,15 @@
                     Foreground="{ThemeResource GaugeFg2Brush}"
                     Text="No saved profiles yet. Save one when you connect, and it appears here."
                     TextWrapping="Wrap" />
+                <!--  Why the profiles can't be shown, or why one couldn't be removed.  -->
+                <TextBlock
+                    x:Name="ProfilesProblemText"
+                    Margin="0,0,0,8"
+                    AutomationProperties.AutomationId="ProfilesProblem"
+                    AutomationProperties.LiveSetting="Polite"
+                    Foreground="{ThemeResource GaugeCritBrush}"
+                    TextWrapping="Wrap"
+                    Visibility="Collapsed" />
                 <Border
                     x:Name="ProfilesTable"
                     BorderBrush="{ThemeResource GaugeLineBrush}"
