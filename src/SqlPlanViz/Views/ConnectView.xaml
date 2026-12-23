@@ -192,6 +192,15 @@
                     Visibility="{x:Bind SqlAuthPanel.Visibility, Mode=OneWay}" />
             </Grid>
 
+            <!--  What went wrong with the saved password. It never stops the connection.  -->
+            <TextBlock
+                x:Name="PasswordProblem"
+                AutomationProperties.LiveSetting="Polite"
+                FontSize="12"
+                Foreground="{ThemeResource GaugeCritBrush}"
+                TextWrapping="Wrap"
+                Visibility="Collapsed" />
+
         </StackPanel>
 
         <StackPanel x:Name="ConnectionStringPanel" Visibility="Collapsed">

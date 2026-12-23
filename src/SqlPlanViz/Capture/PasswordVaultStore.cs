@@ -3,15 +3,64 @@ using Windows.Security.Credentials;
 namespace SqlPlanViz.Capture;
 
 /// <summary>
-/// Optional, opt-in storage for a SQL-auth password, backed by Windows Credential Manager
-/// via <see cref="PasswordVault"/> (Phase 5). Never plaintext to disk.
-///
-/// Mechanism decision (Phase 5 task 2 open question): <see cref="PasswordVault"/> is used —
-/// verified on this target that a write / read-back / delete round-trip succeeds for this
+/// The operations PlanLens needs from Windows Credential Manager, so tests can stand in for it.
+/// Every one of them can fail; an entry that isn't there fails with HRESULT 0x80070490.
+/// </summary>
+public interface IPasswordVault
+{
+    string Retrieve(string resource, string account);
+
+    /// <summary>Adds the entry, or replaces the password of the one already there.</summary>
+    void Add(string resource, string account, string password);
+
+    void Remove(string resource, string account);
+}
+
+/// <summary>
+/// Windows Credential Manager through <see cref="PasswordVault"/>, which works for this
 /// UNPACKAGED app (<c>WindowsPackageType=None</c>), so the DPAPI (<c>ProtectedData</c>)
-/// fallback was not needed. If a future host build fails here, fall back to DPAPI
-/// CurrentUser-scoped over a JSON file in the same <c>%LOCALAPPDATA%\Sagaro\PlanLens</c> folder
-/// the recent-connections store uses.
+/// fallback was not needed.
+/// </summary>
+public sealed class WindowsPasswordVault : IPasswordVault
+{
+    public string Retrieve(string resource, string account)
+    {
+        PasswordCredential credential = new PasswordVault().Retrieve(resource, account);
+        credential.RetrievePassword();
+        return credential.Password;
+    }
+
+    public void Add(string resource, string account, string password) =>
+        new PasswordVault().Add(new PasswordCredential(resource, account, password));
+
+    public void Remove(string resource, string account)
+    {
+        PasswordVault vault = new();
+        vault.Remove(vault.Retrieve(resource, account));
+    }
+}
+
+/// <summary>Windows Credential Manager failed. The message is written for the user.</summary>
+public sealed class PasswordVaultException : Exception
+{
+    public PasswordVaultException(string problem, Exception inner)
+        : base($"{problem}: {Reason(inner)}", inner)
+    {
+    }
+
+    /// <summary>The first line of a Windows error, which can repeat itself over several, as a sentence.</summary>
+    private static string Reason(Exception inner)
+    {
+        string line = inner.Message.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault()
+            ?? $"Windows error 0x{inner.HResult:X8}";
+        return line.EndsWith('.') ? line : line + ".";
+    }
+}
+
+/// <summary>
+/// Optional, opt-in storage for a SQL-auth password, backed by Windows Credential Manager.
+/// Never plaintext to disk. "Not saved" is a normal answer; any other failure is a
+/// <see cref="PasswordVaultException"/>.
 /// </summary>
 public sealed class PasswordVaultStore
 {
@@ -19,11 +68,21 @@ public sealed class PasswordVaultStore
     // Entries under the old resource name are neither read nor deleted (Sagaro app standard §6).
     private const string Resource = "Sagaro PlanLens";
 
+    /// <summary>HRESULT_FROM_WIN32(ERROR_NOT_FOUND): no entry for this server + login.</summary>
+    private const int NotFound = unchecked((int)0x80070490);
+
+    private readonly IPasswordVault _vault;
+
+    public PasswordVaultStore()
+        : this(new WindowsPasswordVault())
+    {
+    }
+
+    /// <summary>Test/override seam.</summary>
+    public PasswordVaultStore(IPasswordVault vault) => _vault = vault;
+
     private static string AccountFor(string server, string userId) =>
         $"{server?.Trim() ?? string.Empty}|{userId?.Trim() ?? string.Empty}";
-
-    /// <summary>True when a stored password exists for this server + login.</summary>
-    public bool Has(string server, string userId) => Retrieve(server, userId) is not null;
 
     /// <summary>The stored password for this server + login, or null when none is saved.</summary>
     public string? Retrieve(string server, string userId)
@@ -35,18 +94,22 @@ public sealed class PasswordVaultStore
 
         try
         {
-            PasswordCredential credential = new PasswordVault().Retrieve(Resource, AccountFor(server, userId));
-            credential.RetrievePassword();
-            return credential.Password;
+            return _vault.Retrieve(Resource, AccountFor(server, userId));
         }
-        catch (Exception)
+        catch (Exception ex) when (ex.HResult == NotFound)
         {
-            // Not found (COMException 0x80070490) or vault unavailable — treat as "no password".
             return null;
+        }
+        catch (Exception ex)
+        {
+            throw new PasswordVaultException("Could not read the saved password", ex);
         }
     }
 
-    /// <summary>Stores (or overwrites) the password for this server + login. No-ops on blanks.</summary>
+    /// <summary>
+    /// Stores (or overwrites) the password for this server + login. No-ops on blanks. A failure
+    /// leaves the password that was there before.
+    /// </summary>
     public void Save(string server, string userId, string password)
     {
         if (string.IsNullOrWhiteSpace(server) || string.IsNullOrWhiteSpace(userId)
@@ -57,13 +120,11 @@ public sealed class PasswordVaultStore
 
         try
         {
-            PasswordVault vault = new();
-            RemoveFrom(vault, server, userId);
-            vault.Add(new PasswordCredential(Resource, AccountFor(server, userId), password));
+            _vault.Add(Resource, AccountFor(server, userId), password);
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // A vault failure must never break connecting.
+            throw new PasswordVaultException("Could not save the password", ex);
         }
     }
 
@@ -77,23 +138,15 @@ public sealed class PasswordVaultStore
 
         try
         {
-            RemoveFrom(new PasswordVault(), server, userId);
+            _vault.Remove(Resource, AccountFor(server, userId));
         }
-        catch (Exception)
-        {
-        }
-    }
-
-    private static void RemoveFrom(PasswordVault vault, string server, string userId)
-    {
-        try
-        {
-            PasswordCredential existing = vault.Retrieve(Resource, AccountFor(server, userId));
-            vault.Remove(existing);
-        }
-        catch (Exception)
+        catch (Exception ex) when (ex.HResult == NotFound)
         {
             // Nothing stored for this key — fine.
+        }
+        catch (Exception ex)
+        {
+            throw new PasswordVaultException("Could not delete the saved password", ex);
         }
     }
 }

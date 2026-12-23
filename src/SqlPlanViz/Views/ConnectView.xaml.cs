@@ -16,7 +16,7 @@ public sealed partial class ConnectView : UserControl
     private readonly ConnectionSettings _settings;
     private readonly PlanCaptureService _capture = new();
     private readonly RecentConnectionsStore _recent = new();
-    private readonly PasswordVaultStore _passwords = new();
+    private readonly RememberedPassword _password = new(new PasswordVaultStore());
     private readonly ConnectionProfileStore _profiles = new();
     private readonly IReadOnlyList<RecentConnection> _recentConnections;
 
@@ -36,7 +36,7 @@ public sealed partial class ConnectView : UserControl
         ConnectionStringBox.Text = settings.RawConnectionString;
         EntryModeIndex = settings.UseConnectionString ? 1 : 0;
         ApplyEntryMode();
-        TryPrefillPassword(settings.Server, settings.UserId);
+        PrefillPassword(settings.Server, settings.UserId);
         if (RefreshProfiles() is { } problem)
         {
             ShowProfileResult(problem, failed: true);
@@ -60,23 +60,34 @@ public sealed partial class ConnectView : UserControl
     }
 
     /// <summary>
-    /// If Windows Credential Manager holds a password for this server + login, fill
-    /// <c>PasswordBox</c> and tick "Remember password" so a re-commit keeps it stored.
+    /// Fills <c>PasswordBox</c> and ticks "Remember password" when Windows Credential Manager
+    /// holds a password for this server + login, so a re-commit keeps it stored. Otherwise clears
+    /// both: a password already in the form belongs to another server or login.
     /// </summary>
-    private void TryPrefillPassword(string server, string userId)
+    private void PrefillPassword(string server, string userId)
     {
-        string? stored = _passwords.Retrieve(server, userId);
-        if (stored is null)
-        {
-            return;
-        }
-
-        PasswordBox.Password = stored;
-        RememberPasswordBox.IsChecked = true;
-        UpdateForgetPasswordState();
+        string? stored = _password.Read(server, userId, out string? problem);
+        PasswordBox.Password = stored ?? string.Empty;
+        RememberPasswordBox.IsChecked = stored is not null;
+        ShowPasswordProblem(problem is null ? null : $"{problem} Any saved password is kept; type it to connect.");
+        ForgetPasswordButton.IsEnabled = _password.IsStored;
     }
 
-    /// <summary>Enables "Forget saved password" only when a vault entry exists for the current key.</summary>
+    /// <summary>Says what went wrong with the saved password, or clears the message. Read out by a screen reader.</summary>
+    private void ShowPasswordProblem(string? problem)
+    {
+        PasswordProblem.Text = problem ?? string.Empty;
+        PasswordProblem.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
+        if (problem is not null)
+        {
+            LiveRegion.Announce(PasswordProblem);
+        }
+    }
+
+    /// <summary>
+    /// Enables "Forget saved password" only when a vault entry exists for the current key, or may
+    /// exist because it can't be read.
+    /// </summary>
     private void UpdateForgetPasswordState()
     {
         if (ForgetPasswordButton is null)
@@ -84,17 +95,23 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        ForgetPasswordButton.IsEnabled = _passwords.Has(ServerBox.Text, UserBox.Text);
+        _ = _password.Read(ServerBox.Text, UserBox.Text, out _);
+        ForgetPasswordButton.IsEnabled = _password.IsStored;
     }
 
     private void OnUserTextChanged(object sender, TextChangedEventArgs e) => UpdateForgetPasswordState();
 
     private void OnForgetPassword(object sender, RoutedEventArgs e)
     {
-        _passwords.Remove(ServerBox.Text, UserBox.Text);
-        PasswordBox.Password = string.Empty;
-        RememberPasswordBox.IsChecked = false;
-        UpdateForgetPasswordState();
+        string? problem = _password.Forget(ServerBox.Text, UserBox.Text);
+        ShowPasswordProblem(problem);
+        if (problem is null)
+        {
+            PasswordBox.Password = string.Empty;
+            RememberPasswordBox.IsChecked = false;
+        }
+
+        ForgetPasswordButton.IsEnabled = _password.IsStored;
     }
 
     /// <summary>
@@ -182,7 +199,7 @@ public sealed partial class ConnectView : UserControl
         DatabaseBox.Text = match.Database;
         UserBox.Text = match.UserId;
         AuthIndex = AuthToIndex(match.Auth);
-        TryPrefillPassword(match.Server, match.UserId);
+        PrefillPassword(match.Server, match.UserId);
     }
 
     private List<string> DistinctServers(string? term)
@@ -246,8 +263,11 @@ public sealed partial class ConnectView : UserControl
         _ => AuthMode.Windows,
     };
 
-    /// <summary>Pushes the form back into the shared settings object.</summary>
-    public void Commit()
+    /// <summary>
+    /// Pushes the form back into the shared settings object. Returns what went wrong with the
+    /// saved password, or null; the settings are good either way.
+    /// </summary>
+    public string? Commit()
     {
         if (EntryModeIndex == 1)
         {
@@ -258,7 +278,7 @@ public sealed partial class ConnectView : UserControl
             _settings.RawConnectionString = ConnectionStringBox.Text.Trim();
             // Connection-string mode: skip the recent list — the pasted string may embed a
             // password, and it is not a form target worth suggesting back.
-            return;
+            return null;
         }
 
         _settings.Server = ServerBox.Text.Trim();
@@ -278,14 +298,14 @@ public sealed partial class ConnectView : UserControl
 
         // Opt-in password storage (Phase 5): only for SQL login, only when the box is checked.
         // Unchecked (or any other auth) removes any previously stored entry for this key.
-        if (_settings.Auth == AuthMode.SqlLogin && RememberPasswordBox.IsChecked == true)
-        {
-            _passwords.Save(_settings.Server, _settings.UserId, _settings.Password);
-        }
-        else
-        {
-            _passwords.Remove(_settings.Server, _settings.UserId);
-        }
+        string? problem = _password.Apply(
+            _settings.Server,
+            _settings.UserId,
+            _settings.Password,
+            remember: _settings.Auth == AuthMode.SqlLogin && RememberPasswordBox.IsChecked == true);
+        ShowPasswordProblem(problem);
+        ForgetPasswordButton.IsEnabled = _password.IsStored;
+        return problem;
     }
 
     // --- Named connection profiles (Phase 6) ------------------------------------------
@@ -412,12 +432,7 @@ public sealed partial class ConnectView : UserControl
         AuthIndex = AuthToIndex(profile.Auth);
         ApplyEntryMode();
 
-        if (profile.PasswordIsVaulted)
-        {
-            TryPrefillPassword(profile.Server, profile.UserId);
-        }
-
-        UpdateForgetPasswordState();
+        PrefillPassword(profile.Server, profile.UserId);
     }
 
     /// <summary>Snapshots the just-committed <see cref="_settings"/> as a named profile (no password).</summary>
@@ -429,7 +444,7 @@ public sealed partial class ConnectView : UserControl
         _settings.UserId,
         _settings.Encrypt,
         _settings.TrustServerCertificate,
-        _settings.Auth == AuthMode.SqlLogin && RememberPasswordBox.IsChecked == true,
+        _settings.Auth == AuthMode.SqlLogin && _password.IsStored,
         _settings.UseConnectionString,
         _settings.RawConnectionString);
 
