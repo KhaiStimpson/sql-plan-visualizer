@@ -32,8 +32,18 @@ public sealed record DatabaseIndexInfo
     public IReadOnlyList<string> KeyColumns { get; init; } = [];
     public IReadOnlyList<string> IncludedColumns { get; init; } = [];
 
-    public string ColumnSummary => $"({string.Join(", ", KeyColumns)})"
-        + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})");
+    /// <summary>The columns in <see cref="KeyColumns"/> that are sorted descending.</summary>
+    public IReadOnlyList<string> DescendingColumns { get; init; } = [];
+
+    /// <summary>
+    /// The partition column when it is neither a key nor included. SQL Server adds it to an index on
+    /// the table's partitions, so the index has its values but can't seek on it.
+    /// </summary>
+    public string? PartitionColumn { get; init; }
+
+    public string ColumnSummary => $"({string.Join(", ", KeyColumns.Select(c => DescendingColumns.Contains(c) ? c + " DESC" : c))})"
+        + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})")
+        + (PartitionColumn is null ? string.Empty : $" · partitioned by {PartitionColumn}");
 
     public string Kind => IsPrimaryKey ? "Primary key" : IsUnique ? "Unique" : "Index";
 }
@@ -178,13 +188,22 @@ public sealed class DatabaseContextService
             if (!await reader.IsDBNullAsync(4, cancellationToken).ConfigureAwait(false))
             {
                 string column = reader.GetString(4);
+                bool isKey = reader.GetByte(6) > 0;
                 if (reader.GetBoolean(5))
                 {
                     index.Included.Add(column);
                 }
+                else if (!isKey && reader.GetByte(7) > 0)
+                {
+                    index.PartitionColumn = column;
+                }
                 else
                 {
                     index.Keys.Add(column);
+                    if (reader.GetBoolean(8))
+                    {
+                        index.Descending.Add(column);
+                    }
                 }
             }
         }
@@ -224,6 +243,8 @@ public sealed class DatabaseContextService
     {
         public List<string> Keys { get; } = [];
         public List<string> Included { get; } = [];
+        public List<string> Descending { get; } = [];
+        public string? PartitionColumn { get; set; }
 
         public DatabaseIndexInfo ToInfo() => new()
         {
@@ -232,6 +253,8 @@ public sealed class DatabaseContextService
             IsPrimaryKey = primaryKey,
             KeyColumns = Keys,
             IncludedColumns = Included,
+            DescendingColumns = Descending,
+            PartitionColumn = PartitionColumn,
         };
     }
 
@@ -248,7 +271,8 @@ public sealed class DatabaseContextService
         WHERE t.object_id = @objectId
         GROUP BY s.name, t.name;
 
-        SELECT i.index_id, i.name, i.is_unique, i.is_primary_key, c.name, ic.is_included_column
+        SELECT i.index_id, i.name, i.is_unique, i.is_primary_key, c.name, ic.is_included_column,
+               ic.key_ordinal, ic.partition_ordinal, ic.is_descending_key
         FROM sys.indexes i
         LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
         LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id

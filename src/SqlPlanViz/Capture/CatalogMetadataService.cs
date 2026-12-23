@@ -194,6 +194,8 @@ public sealed class CatalogMetadataService
                INNER JOIN sys.columns AS c
                    ON c.object_id = ic.object_id AND c.column_id = ic.column_id
         WHERE  o.type = 'U' AND o.is_ms_shipped = 0 AND i.name IS NOT NULL
+               -- Not a partition column SQL Server added: it is neither a key nor included.
+               AND (ic.is_included_column = 1 OR ic.key_ordinal > 0 OR ic.partition_ordinal = 0)
         ORDER BY s.name, o.name, i.name, ic.is_included_column, ic.key_ordinal;
 
         SELECT s.name AS SchemaName, tt.name AS TypeName, c.name AS ColumnName,
