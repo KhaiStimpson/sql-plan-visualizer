@@ -8,6 +8,15 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ### Fixed
 
+- PlanLens no longer closes when a second window is asked for while one is open, such as by pressing **Paste
+  Showplan XML** twice quickly.
+- An index that is disabled, or filtered to some of the rows, no longer hides a missing-index suggestion as if it
+  covered it. The check says why such an index doesn't count, and the table details show both.
+- The table details of the selected operator are read again when you change the server or database, and cleared
+  when you disconnect. Before, they stayed those of the earlier server until you selected another operator.
+- The missing-index check recognises an existing index that has the columns compared with `=` in another order.
+  Before, PlanLens could suggest what was in effect the same index again.
+- Columnstore indexes are named as such in the table details, not shown as an index with no keys.
 - **Test connection** and **Save as profile** no longer change the server PlanLens uses. Before, closing the
   window with **Cancel** afterwards left the new server in use while the command bar showed the old one. Test
   also no longer deletes a saved password when **Remember password** isn't ticked, or adds to the recent list.
