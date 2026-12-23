@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Text;
@@ -928,9 +929,10 @@ public sealed partial class MainPage : Page
             FontSize = 14,
             Glyph = Canvas.IsPlaybackRunning ? "\uE769" : "\uE768",
         };
-        ToolTipService.SetToolTip(
-            PlaybackButton,
-            Canvas.IsPlaybackRunning ? "Stop playback" : "Play operators in execution order");
+
+        var action = Canvas.IsPlaybackRunning ? "Stop playback" : "Play operators in execution order";
+        ToolTipService.SetToolTip(PlaybackButton, action);
+        AutomationProperties.SetName(PlaybackButton, action);
     }
 
     private void OnFocusChanged(object? sender, EventArgs e)
