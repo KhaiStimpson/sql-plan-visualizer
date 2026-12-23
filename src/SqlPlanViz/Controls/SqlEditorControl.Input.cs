@@ -910,7 +910,9 @@ public sealed partial class SqlEditorControl
             TypeText(text.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", "\r\n"));
             _document.EndUndoGroup();
         }
+#pragma warning disable CA1031 // The clipboard belongs to Windows and other apps, so a read can fail with any error, and nothing awaits this paste.
         catch (Exception)
+#pragma warning restore CA1031
         {
             // Another app can hold the clipboard open; a failed paste is not worth an error bar.
         }
@@ -935,7 +937,9 @@ public sealed partial class SqlEditorControl
             _editContext.LayoutRequested += OnLayoutRequested;
             _editContext.FocusRemoved += (_, _) => _hasFocus = false;
         }
+#pragma warning disable CA1031 // Windows can fail this with any error where the text service is missing, and typing works without it.
         catch (Exception)
+#pragma warning restore CA1031
         {
             // No edit context available in this host: fall back to CharacterReceived. Typing
             // still works; composition-based input does not.

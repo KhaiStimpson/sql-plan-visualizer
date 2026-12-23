@@ -50,7 +50,9 @@ public static partial class GaugeMotion
             _uiSettings ??= new Windows.UI.ViewManagement.UISettings();
             systemReduced = !_uiSettings.AnimationsEnabled;
         }
+#pragma warning disable CA1031 // Windows can fail this read with any error, and it runs each time the window is activated.
         catch (Exception)
+#pragma warning restore CA1031
         {
             systemReduced = false;
         }

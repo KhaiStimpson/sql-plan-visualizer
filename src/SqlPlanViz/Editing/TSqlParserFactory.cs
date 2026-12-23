@@ -107,7 +107,9 @@ public static class TSqlParserFactory
             TSqlFragment fragment = Create(version).Parse(reader, out errors);
             return errors is { Count: > 0 } ? null : fragment;
         }
+#pragma warning disable CA1031 // The SQL parser gives no list of what it throws, and callers treat null as SQL that does not parse.
         catch (Exception)
+#pragma warning restore CA1031
         {
             // ScriptDom is robust, but a parse failure must never take the editor down with it.
             errors = [];

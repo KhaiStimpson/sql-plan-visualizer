@@ -415,7 +415,9 @@ public sealed partial class MainPage : Page
             double scale = XamlRoot?.RasterizationScale ?? 1.0;
             return new Windows.Foundation.Rect(topLeft.X * scale, topLeft.Y * scale, rect.Width * scale, rect.Height * scale);
         }
+#pragma warning disable CA1031 // Windows calls this for the IME, and mapping can fail with any error while the page is loading or closing.
         catch (Exception)
+#pragma warning restore CA1031
         {
             return rect;
         }
@@ -508,7 +510,9 @@ public sealed partial class MainPage : Page
             StorageFile file = await StorageFile.GetFileFromPathAsync(path);
             await LoadFileAsync(file);
         }
+#pragma warning disable CA1031 // Opening a file can fail with any Windows error. This is the last stop, and it shows the message.
         catch (Exception ex)
+#pragma warning restore CA1031
         {
             ViewModel.ErrorMessage = $"Could not open {path}: {ex.Message}";
         }
@@ -750,7 +754,9 @@ public sealed partial class MainPage : Page
             string xml = await FileIO.ReadTextAsync(file);
             ViewModel.LoadFromXml(xml, file.Name, file.Path);
         }
+#pragma warning disable CA1031 // Reading a file can fail with any Windows error. This is the last stop, and it shows the message.
         catch (Exception ex)
+#pragma warning restore CA1031
         {
             ViewModel.ErrorMessage = $"Could not read {file.Name}: {ex.Message}";
         }
@@ -906,7 +912,9 @@ public sealed partial class MainPage : Page
             ViewModel.Editor.ParserVersion = version;
             SqlEditor.ParserVersion = version;
         }
+#pragma warning disable CA1031 // Connecting can fail in the SQL client, the network or the sign-in, and nothing above this handles it.
         catch (Exception)
+#pragma warning restore CA1031
         {
             // Highlighting and completion degrade to the newest dialect rather than breaking.
         }

@@ -26,7 +26,9 @@ try
     (result.Success ? Console.Out : Console.Error).WriteLine(result.Message);
     return result.Success ? 0 : 1;
 }
+#pragma warning disable CA1031 // The tool's last stop: every failure becomes a message and exit code 2.
 catch (Exception ex)
+#pragma warning restore CA1031
 {
     Console.Error.WriteLine(ex.Message);
     return 2;

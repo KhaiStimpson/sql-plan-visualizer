@@ -59,7 +59,9 @@ public sealed class RuleEngine
             {
                 findings.AddRange(rule.Analyse(statement));
             }
+#pragma warning disable CA1031 // A rule can fail in any way on an odd plan. The others still run, and the page names the one that failed.
             catch (Exception ex)
+#pragma warning restore CA1031
             {
                 unfinished.Add(new UnfinishedCheck(rule.RuleId, ex));
             }

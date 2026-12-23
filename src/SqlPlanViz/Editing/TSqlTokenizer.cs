@@ -221,7 +221,9 @@ public sealed class TSqlTokenizer
             using StringReader reader = new(text);
             tokens = TSqlParserFactory.Create(Version).GetTokenStream(reader, out lexErrors);
         }
+#pragma warning disable CA1031 // The SQL parser gives no list of what it throws, and half-typed SQL must not break typing.
         catch (Exception)
+#pragma warning restore CA1031
         {
             // Highlighting is cosmetic; never let it break typing.
             errors = [];

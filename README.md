@@ -230,7 +230,7 @@ dotnet sagaro-rules list                       # the rules, and where each one r
 dotnet sagaro-rules check                      # the findings, without a build
 ```
 
-Code style is in [`.editorconfig`](.editorconfig). Every warning fails the build (`TreatWarningsAsErrors`), and so do the rules marked `error` there, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. [`global.json`](global.json) pins the SDK to .NET 10, here and in CI, so a new major version can't add rules and break the build. The SDK analyzers run at `latest-recommended`. The few of their rules that stay suggestions are listed there with the reason, such as CA1031 (catching general exceptions), where a fix can change behaviour.
+Code style is in [`.editorconfig`](.editorconfig). Every warning fails the build (`TreatWarningsAsErrors`), and so do the rules marked `error` there, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. [`global.json`](global.json) pins the SDK to .NET 10, here and in CI, so a new major version can't add rules and break the build. The SDK analyzers run at `latest-recommended`. The few of their rules that stay suggestions are listed there with the reason, such as CA1001 (types that own a disposable field).
 
 Text files are LF in every checkout, on Windows too ([`.gitattributes`](.gitattributes)). A checkout from before that rule still has CRLF files, and the build reports IDE0055 on them. Commit your changes, then refresh it once:
 

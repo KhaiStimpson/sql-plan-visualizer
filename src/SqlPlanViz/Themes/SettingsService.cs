@@ -58,7 +58,7 @@ public sealed class SettingsService
                 double value = _root["InspectorWidth"]?.GetValue<double>() ?? DefaultInspectorWidth;
                 return double.IsFinite(value) && value > 0 ? value : DefaultInspectorWidth;
             }
-            catch (Exception)
+            catch (Exception ex) when (IsWrongValue(ex))
             {
                 return DefaultInspectorWidth;
             }
@@ -83,11 +83,18 @@ public sealed class SettingsService
                 ? parsed
                 : fallback;
         }
-        catch (Exception)
+        catch (Exception ex) when (IsWrongValue(ex))
         {
             return fallback;
         }
     }
+
+    /// <summary>
+    /// What reading a value throws when a hand-edited file has the wrong kind of value, broken text
+    /// or the same key twice. The parser lets all three through, and they fail on first use.
+    /// </summary>
+    private static bool IsWrongValue(Exception ex) =>
+        ex is InvalidOperationException or FormatException or ArgumentException;
 
     private string? Write(string key, JsonNode? value)
     {
@@ -128,7 +135,7 @@ public sealed class SettingsService
                 _unread = true;
                 _root = Defaults();
             }
-            catch (Exception)
+            catch (JsonException)
             {
                 // A corrupt file falls back to the defaults; the next change rewrites it.
                 _root = Defaults();
@@ -149,7 +156,7 @@ public sealed class SettingsService
                     _root["Theme"] = parsed.ToString();
                 }
             }
-            catch (Exception)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException || IsWrongValue(ex))
             {
                 // An unreadable old file just means the defaults.
             }
