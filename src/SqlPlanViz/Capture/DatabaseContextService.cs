@@ -47,12 +47,25 @@ public sealed record DatabaseIndexInfo
     /// <summary>True for an index that is switched off: SQL Server keeps its definition and never uses it.</summary>
     public bool IsDisabled { get; init; }
 
-    public string ColumnSummary => $"({string.Join(", ", KeyColumns.Select(c => DescendingColumns.Contains(c) ? c + " DESC" : c))})"
-        + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})")
+    /// <summary>
+    /// True for a columnstore index. It has no keys to search by, so it never covers a suggested index;
+    /// SQL Server lists its columns as included ones.
+    /// </summary>
+    public bool IsColumnstore { get; init; }
+
+    public bool IsClustered { get; init; }
+
+    public string ColumnSummary => Columns
         + (Filter is null ? string.Empty : $" WHERE {Filter}")
         + (PartitionColumn is null ? string.Empty : $" · partitioned by {PartitionColumn}");
 
-    public string Kind => (IsPrimaryKey ? "Primary key" : IsUnique ? "Unique" : "Index")
+    private string Columns => IsColumnstore
+        ? IsClustered ? "All columns" : $"({string.Join(", ", IncludedColumns)})"
+        : $"({string.Join(", ", KeyColumns.Select(c => DescendingColumns.Contains(c) ? c + " DESC" : c))})"
+            + (IncludedColumns.Count == 0 ? string.Empty : $" INCLUDE ({string.Join(", ", IncludedColumns)})");
+
+    public string Kind => (IsColumnstore ? IsClustered ? "Clustered columnstore" : "Nonclustered columnstore"
+            : IsPrimaryKey ? "Primary key" : IsUnique ? "Unique" : "Index")
         + (IsDisabled ? " · disabled" : string.Empty);
 }
 
@@ -87,6 +100,11 @@ public sealed class DatabaseContextService
 {
     /// <summary>The index_id sys.indexes gives the rows of a table without a clustered index.</summary>
     private const int HeapIndexId = 0;
+
+    // The sys.indexes types this file tells apart.
+    private const byte ClusteredIndexType = 1;
+    private const byte ClusteredColumnstoreType = 5;
+    private const byte NonclusteredColumnstoreType = 6;
 
     public async Task<IReadOnlyList<QueryStorePlanEntry>> GetQueryStoreHistoryAsync(
         ConnectionSettings settings,
@@ -202,6 +220,7 @@ public sealed class DatabaseContextService
                 index = new MutableIndex(reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3))
                 {
                     IsDisabled = reader.GetBoolean(9),
+                    Type = reader.GetByte(11),
                     Filter = await reader.IsDBNullAsync(10, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(10),
                 };
                 indexRows[indexId] = index;
@@ -267,6 +286,7 @@ public sealed class DatabaseContextService
         public List<string> Included { get; } = [];
         public List<string> Descending { get; } = [];
         public string? PartitionColumn { get; set; }
+        public byte Type { get; init; }
         public string? Filter { get; init; }
         public bool IsDisabled { get; init; }
 
@@ -281,6 +301,8 @@ public sealed class DatabaseContextService
             PartitionColumn = PartitionColumn,
             Filter = Filter,
             IsDisabled = IsDisabled,
+            IsClustered = Type is ClusteredIndexType or ClusteredColumnstoreType,
+            IsColumnstore = Type is ClusteredColumnstoreType or NonclusteredColumnstoreType,
         };
     }
 
@@ -299,7 +321,7 @@ public sealed class DatabaseContextService
 
         SELECT i.index_id, i.name, i.is_unique, i.is_primary_key, c.name, ic.is_included_column,
                ic.key_ordinal, ic.partition_ordinal, ic.is_descending_key,
-               i.is_disabled, i.filter_definition
+               i.is_disabled, i.filter_definition, i.type
         FROM sys.indexes i
         LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
         LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id

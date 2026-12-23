@@ -16,6 +16,7 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
   when you disconnect. Before, they stayed those of the earlier server until you selected another operator.
 - The missing-index check recognises an existing index that has the columns compared with `=` in another order.
   Before, PlanLens could suggest what was in effect the same index again.
+- Columnstore indexes are named as such in the table details, not shown as an index with no keys.
 - **Test connection** and **Save as profile** no longer change the server PlanLens uses. Before, closing the
   window with **Cancel** afterwards left the new server in use while the command bar showed the old one. Test
   also no longer deletes a saved password when **Remember password** isn't ticked, or adds to the recent list.

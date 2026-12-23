@@ -12,7 +12,7 @@ public sealed class ObjectContextTests
 {
     private static readonly object?[] HeapRow = [0, null, false, false, null, null, null, null, null];
 
-    private static readonly object?[] OrdinaryIndex = [false, null];
+    private static readonly object?[] OrdinaryIndex = [false, null, 2];
 
     private static readonly MissingIndexSuggestion ByCustomer = new() { Table = "[Orders]", EqualityColumns = ["[CustomerId]"] };
 
@@ -147,6 +147,23 @@ public sealed class ObjectContextTests
         Assert.Equal(covers, !Check(suggestion, await ReadAsync(index)).CanShowScript);
     }
 
+    [Theory]
+    [InlineData(5, null, "Clustered columnstore", "All columns")]
+    [InlineData(6, null, "Nonclustered columnstore", "(CustomerId, Total)")]
+    [InlineData(6, "([Total]>(5))", "Nonclustered columnstore", "(CustomerId, Total) WHERE ([Total]>(5))")]
+    public async Task AColumnstoreIndexIsNamedAndDoesNotCover(int type, string? filter, string kind, string columns)
+    {
+        DatabaseObjectContext context = await ReadAsync(
+            [2, "CS_Orders", false, false, "CustomerId", true, 0, 0, false, false, filter, type],
+            [2, "CS_Orders", false, false, "Total", true, 0, 0, false, false, filter, type]);
+
+        DatabaseIndexInfo index = Assert.Single(context.Indexes);
+        Assert.Equal((kind, columns), (index.Kind, index.ColumnSummary));
+        IndexSuggestionItem item = Check(ByCustomer, context);
+        Assert.True(item.CanShowScript);
+        Assert.EndsWith("No covering equivalent was found.", item.VerificationText, StringComparison.Ordinal);
+    }
+
     private static IndexSuggestionItem Check(MissingIndexSuggestion suggestion, DatabaseObjectContext context)
     {
         IndexSuggestionItem item = new(suggestion);
@@ -154,12 +171,12 @@ public sealed class ObjectContextTests
         return item;
     }
 
-    /// <summary>An index row can leave out the last columns: not disabled, no filter.</summary>
+    /// <summary>An index row can leave out the last columns: not disabled, no filter, nonclustered.</summary>
     private static async Task<DatabaseObjectContext> ReadAsync(params object?[][] indexes)
     {
         using DataSet results = new();
         Add(results, [typeof(string), typeof(string), typeof(long), typeof(double), typeof(double)], ["dbo", "Orders", 5000L, 2.0, 1.0]);
-        Add(results, [typeof(int), typeof(string), typeof(bool), typeof(bool), typeof(string), typeof(bool), typeof(byte), typeof(byte), typeof(bool), typeof(bool), typeof(string)],
+        Add(results, [typeof(int), typeof(string), typeof(bool), typeof(bool), typeof(string), typeof(bool), typeof(byte), typeof(byte), typeof(bool), typeof(bool), typeof(string), typeof(byte)],
             [.. indexes.Select(row => (object?[])[.. row, .. OrdinaryIndex[(row.Length - 9)..]])]);
         Add(results, [typeof(string), typeof(DateTime), typeof(long), typeof(long)], ["_WA_Sys_1", null, null, null]);
         using DataTableReader reader = results.CreateDataReader();
