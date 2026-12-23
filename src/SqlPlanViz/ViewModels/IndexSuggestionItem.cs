@@ -25,6 +25,14 @@ public sealed partial class IndexSuggestionItem : ObservableObject
     [ObservableProperty]
     private bool _isChecking;
 
+    /// <summary>Drops the last answer: it may be about another server.</summary>
+    public void MarkChecking()
+    {
+        IsChecking = true;
+        CanShowScript = false;
+        VerificationText = "Checking table size and existing indexes…";
+    }
+
     public void MarkUnavailable(string message)
     {
         IsChecking = false;
