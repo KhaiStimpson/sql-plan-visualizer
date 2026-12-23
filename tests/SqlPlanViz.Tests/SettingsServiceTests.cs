@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using SqlPlanViz.Capture;
+using SqlPlanViz.Common;
 using SqlPlanViz.Themes;
 using Xunit;
 
@@ -25,12 +26,12 @@ public sealed class SettingsServiceTests : IDisposable
     [Fact]
     public void FreshInstallWritesDefaults()
     {
-        var settings = new SettingsService(NewFile, LegacyFile);
+        SettingsService settings = new(NewFile, LegacyFile);
 
         Assert.Equal(ThemePreference.System, settings.Theme);
         Assert.Equal(ReducedMotionPreference.System, settings.ReducedMotion);
         Assert.Equal(360, settings.InspectorWidth);
-        var json = JsonNode.Parse(File.ReadAllText(NewFile))!.AsObject();
+        JsonObject json = JsonNode.Parse(File.ReadAllText(NewFile))!.AsObject();
         Assert.Equal("System", (string?)json["Theme"]);
         Assert.Equal("System", (string?)json["ReducedMotion"]);
         Assert.Equal(360, (double)json["InspectorWidth"]!);
@@ -43,7 +44,7 @@ public sealed class SettingsServiceTests : IDisposable
         const string old = "{\"Theme\":\"Dark\"}";
         File.WriteAllText(LegacyFile, old);
 
-        var settings = new SettingsService(NewFile, LegacyFile);
+        SettingsService settings = new(NewFile, LegacyFile);
 
         Assert.Equal(ThemePreference.Dark, settings.Theme);
         Assert.True(File.Exists(NewFile));
@@ -60,7 +61,7 @@ public sealed class SettingsServiceTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
         File.WriteAllText(NewFile, "{ not json");
 
-        var settings = new SettingsService(NewFile, LegacyFile);
+        SettingsService settings = new(NewFile, LegacyFile);
 
         Assert.Equal(ThemePreference.System, settings.Theme);
         Assert.Equal(360, settings.InspectorWidth);
@@ -72,13 +73,13 @@ public sealed class SettingsServiceTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(NewFile)!);
         File.WriteAllText(NewFile, "{\"Theme\":\"Light\",\"Future\":{\"A\":1}}");
 
-        var settings = new SettingsService(NewFile, LegacyFile)
+        _ = new SettingsService(NewFile, LegacyFile)
         {
             ReducedMotion = ReducedMotionPreference.On,
             InspectorWidth = 412.4,
         };
 
-        var reread = new SettingsService(NewFile, LegacyFile);
+        SettingsService reread = new(NewFile, LegacyFile);
         Assert.Equal(ThemePreference.Light, reread.Theme);
         Assert.Equal(ReducedMotionPreference.On, reread.ReducedMotion);
         Assert.Equal(412, reread.InspectorWidth);
@@ -88,7 +89,7 @@ public sealed class SettingsServiceTests : IDisposable
     [Fact]
     public void AppDataLivesUnderSagaroPlanLensAndStartsFresh()
     {
-        var expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sagaro", "PlanLens");
+        string expected = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sagaro", "PlanLens");
         Assert.Equal(expected, AppPaths.DataFolder);
         Assert.Equal(Path.Combine(expected, "connection-profiles.json"), ConnectionProfileStore.DefaultFilePath());
         Assert.Equal(Path.Combine(expected, "recent-connections.json"), RecentConnectionsStore.DefaultFilePath());
@@ -98,12 +99,12 @@ public sealed class SettingsServiceTests : IDisposable
     public void OldConnectionProfilesAreNotCarriedOver()
     {
         // An old profiles file beside the new store's folder is never read.
-        var oldProfiles = Path.Combine(_root, "Old", "connection-profiles.json");
+        string oldProfiles = Path.Combine(_root, "Old", "connection-profiles.json");
         Directory.CreateDirectory(Path.GetDirectoryName(oldProfiles)!);
         const string old = "[{\"Name\":\"prod\",\"Server\":\"sql01\"}]";
         File.WriteAllText(oldProfiles, old);
 
-        var store = new ConnectionProfileStore(Path.Combine(_root, "Sagaro", "PlanLens", "connection-profiles.json"));
+        ConnectionProfileStore store = new(Path.Combine(_root, "Sagaro", "PlanLens", "connection-profiles.json"));
 
         Assert.Empty(store.Load());
         Assert.Equal(old, File.ReadAllText(oldProfiles));

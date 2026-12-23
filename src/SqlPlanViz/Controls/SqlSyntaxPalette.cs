@@ -42,7 +42,7 @@ public sealed class SqlSyntaxPalette
     /// <summary>The same Gauge roles as <see cref="Editing.SqlSyntaxTheme"/>, from <see cref="GaugeTokens"/>.</summary>
     public static SqlSyntaxPalette For(bool isDark)
     {
-        var t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
+        GaugeTokenSet t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
         return new SqlSyntaxPalette
         {
             Keyword = t.SynKeyword,

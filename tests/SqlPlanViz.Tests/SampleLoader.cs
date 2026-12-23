@@ -13,20 +13,16 @@ public static class SampleLoader
 
     public static string Load(string sampleFileName)
     {
-        var assembly = Assembly.GetExecutingAssembly();
-        var resourceName = assembly.GetManifestResourceNames()
-            .SingleOrDefault(name => name.EndsWith("." + sampleFileName, StringComparison.Ordinal));
-
-        if (resourceName is null)
-        {
-            throw new FileNotFoundException(
+        Assembly assembly = Assembly.GetExecutingAssembly();
+        string resourceName = assembly.GetManifestResourceNames()
+            .SingleOrDefault(name => name.EndsWith("." + sampleFileName, StringComparison.Ordinal))
+            ?? throw new FileNotFoundException(
                 $"No embedded resource found for sample '{sampleFileName}'. " +
                 $"Available: {string.Join(", ", assembly.GetManifestResourceNames())}");
-        }
 
-        using var stream = assembly.GetManifestResourceStream(resourceName)
+        using Stream stream = assembly.GetManifestResourceStream(resourceName)
             ?? throw new FileNotFoundException($"Embedded resource '{resourceName}' could not be opened.");
-        using var reader = new StreamReader(stream);
+        using StreamReader reader = new(stream);
         return reader.ReadToEnd();
     }
 }

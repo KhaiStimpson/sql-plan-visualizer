@@ -47,9 +47,9 @@ public sealed partial class IndexSuggestionItem : ObservableObject
             return;
         }
 
-        var proposedKeys = Suggestion.EqualityColumns.Concat(Suggestion.InequalityColumns).Select(Normalize).ToList();
-        var proposedIncludes = Suggestion.IncludedColumns.Select(Normalize).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var similar = context.Indexes.FirstOrDefault(index =>
+        List<string> proposedKeys = Suggestion.EqualityColumns.Concat(Suggestion.InequalityColumns).Select(Normalize).ToList();
+        HashSet<string> proposedIncludes = Suggestion.IncludedColumns.Select(Normalize).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        DatabaseIndexInfo? similar = context.Indexes.FirstOrDefault(index =>
             proposedKeys.Count > 0
             && index.KeyColumns.Select(Normalize).Take(proposedKeys.Count).SequenceEqual(proposedKeys, StringComparer.OrdinalIgnoreCase)
             && proposedIncludes.IsSubsetOf(index.KeyColumns.Concat(index.IncludedColumns).Select(Normalize)));

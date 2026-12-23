@@ -44,13 +44,13 @@ public sealed class SqlAstIndex
     /// <summary>Returns null when the batch does not parse, which is the caller's cue to fall back.</summary>
     public static SqlAstIndex? Build(string sql, SqlParserVersion? parserVersion = null)
     {
-        var fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
+        TSqlFragment? fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
         if (fragment is null)
         {
             return null;
         }
 
-        var index = new SqlAstIndex();
+        SqlAstIndex index = new();
         fragment.Accept(new IndexVisitor(index));
         return index;
     }
@@ -61,8 +61,8 @@ public sealed class SqlAstIndex
         {
             if (node.SelectElements.Count > 0)
             {
-                var first = node.SelectElements[0];
-                var last = node.SelectElements[^1];
+                SelectElement first = node.SelectElements[0];
+                SelectElement last = node.SelectElements[^1];
                 Add("SELECT", first.StartOffset, last.StartOffset + last.FragmentLength - first.StartOffset);
             }
 
@@ -100,7 +100,7 @@ public sealed class SqlAstIndex
 
         public override void Visit(NamedTableReference node)
         {
-            var name = node.SchemaObject?.BaseIdentifier?.Value;
+            string? name = node.SchemaObject?.BaseIdentifier?.Value;
             if (string.IsNullOrEmpty(name))
             {
                 return;
@@ -116,7 +116,7 @@ public sealed class SqlAstIndex
 
         public override void Visit(ColumnReferenceExpression node)
         {
-            var identifiers = node.MultiPartIdentifier?.Identifiers;
+            IList<Identifier>? identifiers = node.MultiPartIdentifier?.Identifiers;
             if (identifiers is not { Count: > 0 })
             {
                 return;
@@ -235,9 +235,9 @@ public static partial class SqlNodeMapper
 
         // 2. Its predicate names a column. One occurrence is a near-certainty; several mean
         //    the operator could belong to any of them, and the score has to say so.
-        foreach (var identifier in PredicateIdentifiers(node))
+        foreach (string identifier in PredicateIdentifiers(node))
         {
-            var matches = index.Columns
+            List<SqlAstIndex.ColumnRegion> matches = index.Columns
                 .Where(c => string.Equals(c.Name, identifier, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
@@ -248,8 +248,8 @@ public static partial class SqlNodeMapper
 
             // Prefer an occurrence inside the clause this operator belongs to — a Sort's
             // column is far more likely to be the one in ORDER BY than the one in SELECT.
-            var region = index.Clauses.FirstOrDefault(r => r.Clause == clause);
-            var preferred = region is null
+            SqlAstIndex.Region? region = index.Clauses.FirstOrDefault(r => r.Clause == clause);
+            SqlAstIndex.ColumnRegion preferred = region is null
                 ? matches[0]
                 : matches.FirstOrDefault(c => c.Start >= region.Start && c.Start < region.Start + region.Length)
                   ?? matches[0];
@@ -279,20 +279,20 @@ public static partial class SqlNodeMapper
 
         // Showplan writes "schema.table AS alias.index"; the alias is the strongest key,
         // because a query can reference the same table twice under different aliases.
-        var text = objectName;
-        var alias = string.Empty;
-        var asIndex = text.IndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
+        string text = objectName;
+        string alias = string.Empty;
+        int asIndex = text.IndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
         if (asIndex >= 0)
         {
-            var tail = text[(asIndex + 4)..];
+            string tail = text[(asIndex + 4)..];
             text = text[..asIndex];
-            var dot = tail.IndexOf('.');
+            int dot = tail.IndexOf('.');
             alias = (dot >= 0 ? tail[..dot] : tail).Trim('[', ']');
         }
 
         if (alias.Length > 0)
         {
-            var byAlias = index.Tables.FirstOrDefault(t =>
+            SqlAstIndex.TableRegion? byAlias = index.Tables.FirstOrDefault(t =>
                 string.Equals(t.Alias, alias, StringComparison.OrdinalIgnoreCase));
             if (byAlias is not null)
             {
@@ -300,7 +300,7 @@ public static partial class SqlNodeMapper
             }
         }
 
-        var parts = text.Split('.', StringSplitOptions.RemoveEmptyEntries)
+        List<string> parts = text.Split('.', StringSplitOptions.RemoveEmptyEntries)
             .Select(p => p.Trim('[', ']'))
             .ToList();
         if (parts.Count == 0)
@@ -309,9 +309,9 @@ public static partial class SqlNodeMapper
         }
 
         // Without an alias the last part may be an index name rather than the table.
-        foreach (var candidate in parts.AsEnumerable().Reverse())
+        foreach (string candidate in parts.AsEnumerable().Reverse())
         {
-            var match = index.Tables.FirstOrDefault(t =>
+            SqlAstIndex.TableRegion? match = index.Tables.FirstOrDefault(t =>
                 string.Equals(t.Name, candidate, StringComparison.OrdinalIgnoreCase));
             if (match is not null)
             {
@@ -324,7 +324,7 @@ public static partial class SqlNodeMapper
 
     private static IEnumerable<string> PredicateIdentifiers(PlanNode node)
     {
-        var expression = node.SeekPredicate ?? node.Predicate;
+        string? expression = node.SeekPredicate ?? node.Predicate;
         if (string.IsNullOrWhiteSpace(expression))
         {
             yield break;
@@ -333,7 +333,7 @@ public static partial class SqlNodeMapper
         // Showplan writes columns bracketed and fully qualified; the last part is the column.
         foreach (Match match in BracketedIdentifier().Matches(expression).Cast<Match>())
         {
-            var value = match.Groups[1].Value;
+            string value = match.Groups[1].Value;
             if (value.Length > 0 && !value.StartsWith("@", StringComparison.Ordinal))
             {
                 yield return value;
@@ -347,8 +347,8 @@ public static partial class SqlNodeMapper
     /// </summary>
     private static string? PreferredClause(PlanNode node)
     {
-        var physical = node.PhysicalOp;
-        var logical = node.LogicalOp;
+        string physical = node.PhysicalOp;
+        string logical = node.LogicalOp;
 
         if (logical.Contains("Aggregate", StringComparison.OrdinalIgnoreCase))
         {
@@ -420,26 +420,26 @@ public static partial class SqlNodeMapper
     /// </summary>
     private static SqlTextSpan? MapByClauseScoring(string sql, PlanNode node)
     {
-        var regions = SqlClauseSplitter.Split(sql);
+        IReadOnlyList<SqlClauseRegion> regions = SqlClauseSplitter.Split(sql);
         if (regions.Count == 0)
         {
             return null;
         }
 
-        var preferred = PreferredClause(node);
+        string? preferred = PreferredClause(node);
 
         // Every operator outputs the columns flowing through it, so an output list mostly echoes
         // the select list — evidence only where producing those columns is the operator's whole
         // job (a lookup, a compute scalar). Elsewhere it would outvote the real signals.
-        var clues = CollectClues(node, includeOutputList: preferred == "SELECT");
+        List<Clue> clues = CollectClues(node, includeOutputList: preferred == "SELECT");
 
         SqlClauseRegion? best = null;
-        var bestScore = 0;
+        int bestScore = 0;
 
-        foreach (var region in regions)
+        foreach (SqlClauseRegion region in regions)
         {
-            var score = 0;
-            foreach (var clue in clues)
+            int score = 0;
+            foreach (Clue clue in clues)
             {
                 if (ContainsWord(region.SearchText, clue.Text))
                 {
@@ -447,13 +447,13 @@ public static partial class SqlNodeMapper
                 }
             }
 
-            var isPreferred = preferred is not null && region.Kind == preferred;
+            bool isPreferred = preferred is not null && region.Kind == preferred;
             if (score == 0 && !isPreferred)
             {
                 continue;
             }
 
-            var total = score + (isPreferred ? PreferredClauseBonus : 0);
+            int total = score + (isPreferred ? PreferredClauseBonus : 0);
             if (total > bestScore)
             {
                 bestScore = total;
@@ -468,7 +468,7 @@ public static partial class SqlNodeMapper
 
     private static List<Clue> CollectClues(PlanNode node, bool includeOutputList)
     {
-        var clues = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, int> clues = new(StringComparer.OrdinalIgnoreCase);
 
         void Add(string? text, int weight)
         {
@@ -477,8 +477,8 @@ public static partial class SqlNodeMapper
                 return;
             }
 
-            var key = text.Trim();
-            if (!clues.TryGetValue(key, out var existing) || weight > existing)
+            string key = text.Trim();
+            if (!clues.TryGetValue(key, out int existing) || weight > existing)
             {
                 clues[key] = weight;
             }
@@ -492,7 +492,7 @@ public static partial class SqlNodeMapper
 
         // "Left Outer Join" tells us which of several JOIN clauses this is, when the operator
         // carries no predicate of its own to match on.
-        foreach (var direction in JoinDirections)
+        foreach (string direction in JoinDirections)
         {
             if (node.LogicalOp.StartsWith(direction, StringComparison.OrdinalIgnoreCase))
             {
@@ -500,7 +500,7 @@ public static partial class SqlNodeMapper
             }
         }
 
-        foreach (var predicate in new[] { node.SeekPredicate, node.Predicate })
+        foreach (string? predicate in new[] { node.SeekPredicate, node.Predicate })
         {
             if (string.IsNullOrWhiteSpace(predicate))
             {
@@ -517,8 +517,8 @@ public static partial class SqlNodeMapper
 
             foreach (Match match in QualifiedName().Matches(predicate))
             {
-                var parts = match.Value.Split('.');
-                var column = parts[^1].Trim('[', ']');
+                string[] parts = match.Value.Split('.');
+                string column = parts[^1].Trim('[', ']');
                 Add(column, ColumnWeight);
                 if (parts.Length >= 2)
                 {
@@ -544,10 +544,10 @@ public static partial class SqlNodeMapper
 
         if (includeOutputList)
         {
-            foreach (var column in node.OutputList.Take(MaxOutputClues))
+            foreach (string column in node.OutputList.Take(MaxOutputClues))
             {
                 Add(column, OutputColumnWeight);
-                var dot = column.LastIndexOf('.');
+                int dot = column.LastIndexOf('.');
                 if (dot >= 0)
                 {
                     Add(column[(dot + 1)..], OutputColumnWeight);
@@ -577,12 +577,12 @@ public static partial class SqlNodeMapper
             return false;
         }
 
-        var index = haystack.IndexOf(needle, StringComparison.Ordinal);
+        int index = haystack.IndexOf(needle, StringComparison.Ordinal);
         while (index >= 0)
         {
-            var before = index == 0 ? ' ' : haystack[index - 1];
-            var afterIndex = index + needle.Length;
-            var after = afterIndex >= haystack.Length ? ' ' : haystack[afterIndex];
+            char before = index == 0 ? ' ' : haystack[index - 1];
+            int afterIndex = index + needle.Length;
+            char after = afterIndex >= haystack.Length ? ' ' : haystack[afterIndex];
 
             if (!IsWordChar(before) && !IsWordChar(after))
             {

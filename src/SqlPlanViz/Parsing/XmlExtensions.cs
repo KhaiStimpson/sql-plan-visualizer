@@ -21,25 +21,25 @@ internal static class XmlExtensions
 
     public static double Dbl(this XElement e, string localName, double fallback = 0) =>
         e.Attr(localName) is { } v
-        && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+        && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double d)
             ? d
             : fallback;
 
     public static double? DblOrNull(this XElement e, string localName) =>
         e.Attr(localName) is { } v
-        && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
+        && double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out double d)
             ? d
             : null;
 
     public static int Int(this XElement e, string localName, int fallback = 0) =>
         e.Attr(localName) is { } v
-        && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i)
+        && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int i)
             ? i
             : fallback;
 
     public static bool Bool(this XElement e, string localName, bool fallback = false)
     {
-        var v = e.Attr(localName);
+        string? v = e.Attr(localName);
         return v switch
         {
             null => fallback,
@@ -55,7 +55,7 @@ internal static class XmlExtensions
     /// </summary>
     public static IEnumerable<XElement> DescendantsWithinOperator(this XElement e)
     {
-        foreach (var child in e.Elements())
+        foreach (XElement child in e.Elements())
         {
             if (child.Name.LocalName == "RelOp")
             {
@@ -64,7 +64,7 @@ internal static class XmlExtensions
 
             yield return child;
 
-            foreach (var d in child.DescendantsWithinOperator())
+            foreach (XElement d in child.DescendantsWithinOperator())
             {
                 yield return d;
             }

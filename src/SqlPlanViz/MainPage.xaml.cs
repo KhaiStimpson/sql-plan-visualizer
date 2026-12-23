@@ -1,9 +1,12 @@
+using System.Collections.ObjectModel;
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using SqlPlanViz.Capture;
 using SqlPlanViz.Controls;
 using SqlPlanViz.Diagnostics;
@@ -14,11 +17,12 @@ using SqlPlanViz.Sql;
 using SqlPlanViz.Themes;
 using SqlPlanViz.ViewModels;
 using SqlPlanViz.Views;
-using System.Collections.ObjectModel;
 using Windows.ApplicationModel.DataTransfer;
-using Windows.System;
+using Windows.Foundation;
+using Windows.Graphics;
 using Windows.Storage;
 using Windows.Storage.Pickers;
+using Windows.System;
 
 namespace SqlPlanViz;
 
@@ -50,12 +54,12 @@ public sealed partial class MainPage : Page
         {
             RenderNarrative();
             ViewModel.Fix.RefreshTheme();
-            foreach (var finding in ViewModel.Findings)
+            foreach (FindingItem finding in ViewModel.Findings)
             {
                 finding.RefreshTheme();
             }
 
-            foreach (var ranked in ViewModel.RankedOperators)
+            foreach (OperatorRankItem ranked in ViewModel.RankedOperators)
             {
                 ranked.RefreshTheme();
             }
@@ -127,7 +131,7 @@ public sealed partial class MainPage : Page
             height < 8 ? Visibility.Collapsed : Visibility.Visible;
 
         // Ctrl+Enter re-plans from anywhere in the page, matching the toolbar button.
-        var replan = new KeyboardAccelerator { Key = VirtualKey.Enter, Modifiers = VirtualKeyModifiers.Control };
+        KeyboardAccelerator replan = new() { Key = VirtualKey.Enter, Modifiers = VirtualKeyModifiers.Control };
         replan.Invoked += (sender, args) =>
         {
             args.Handled = true;
@@ -136,7 +140,7 @@ public sealed partial class MainPage : Page
         KeyboardAccelerators.Add(replan);
 
         // Ctrl+K toggles the command palette from anywhere in the page.
-        var palette = new KeyboardAccelerator { Key = VirtualKey.K, Modifiers = VirtualKeyModifiers.Control };
+        KeyboardAccelerator palette = new() { Key = VirtualKey.K, Modifiers = VirtualKeyModifiers.Control };
         palette.Invoked += (_, args) =>
         {
             args.Handled = true;
@@ -145,7 +149,7 @@ public sealed partial class MainPage : Page
         KeyboardAccelerators.Add(palette);
 
         // Ctrl+, opens Settings from anywhere, including the SQL editor (Std §10).
-        var settings = new KeyboardAccelerator { Key = (VirtualKey)188, Modifiers = VirtualKeyModifiers.Control };
+        KeyboardAccelerator settings = new() { Key = (VirtualKey)188, Modifiers = VirtualKeyModifiers.Control };
         settings.Invoked += (_, args) =>
         {
             args.Handled = true;
@@ -154,7 +158,7 @@ public sealed partial class MainPage : Page
         KeyboardAccelerators.Add(settings);
 
         // Shift+Alt+F formats from anywhere in the page, matching the toolbar button.
-        var format = new KeyboardAccelerator { Key = VirtualKey.F, Modifiers = VirtualKeyModifiers.Shift | VirtualKeyModifiers.Menu };
+        KeyboardAccelerator format = new() { Key = VirtualKey.F, Modifiers = VirtualKeyModifiers.Shift | VirtualKeyModifiers.Menu };
         format.Invoked += (_, args) =>
         {
             args.Handled = true;
@@ -246,10 +250,10 @@ public sealed partial class MainPage : Page
         _parameterRefresh.Stop();
         ViewModel.Editor.RefreshParameters();
 
-        var report = ViewModel.AnalyseBatchSafety();
-        var view = new ConfirmRunDialog(ViewModel.Connection, report);
+        BatchSafetyReport report = ViewModel.AnalyseBatchSafety();
+        ConfirmRunDialog view = new(ViewModel.Connection, report);
 
-        var dialog = CreateDialog("Run for an actual plan?", view.Subtitle, view);
+        ContentDialog dialog = CreateDialog("Run for an actual plan?", view.Subtitle, view);
         dialog.PrimaryButtonText = view.RunButtonText;
         dialog.CloseButtonText = "Cancel";
 
@@ -308,15 +312,15 @@ public sealed partial class MainPage : Page
     /// </summary>
     private void UpdateTuningSurfaces()
     {
-        var session = ViewModel.TuningSession;
+        TuningSession session = ViewModel.TuningSession;
         session.IsStale = ViewModel.Editor.IsStale;
 
         // The verdict is a word (Better / Worse) first, so it reads without the colour. Only
         // Worse is coloured (crit): "better" is never decorated green (Std §7).
-        var parts = session.Headline.Split("  ·  ", 2);
+        string[] parts = session.Headline.Split("  ·  ", 2);
         CostBarHeadline.Inlines.Clear();
-        var verdict = new Microsoft.UI.Xaml.Documents.Run { Text = parts[0] };
-        var verdictBrush = session.IsStale
+        Run verdict = new() { Text = parts[0] };
+        string? verdictBrush = session.IsStale
             ? null
             : session.Direction switch
             {
@@ -340,7 +344,7 @@ public sealed partial class MainPage : Page
 
         // Gutter marks and annotations are inference and go silent when the text has moved on
         // — a mark pointing at a line that has since been edited is worse than no mark.
-        var impacts = ViewModel.EditorLineImpacts();
+        IReadOnlyList<LineImpact> impacts = ViewModel.EditorLineImpacts();
         SqlEditor.SetDecorations(
             marks: SqlDeltaMapper.ToGutterMarks(impacts),
             annotations: SqlDeltaMapper.ToAnnotations(impacts),
@@ -349,13 +353,13 @@ public sealed partial class MainPage : Page
 
     private void UpdateEditorStatus()
     {
-        var editor = ViewModel.Editor;
+        SqlEditorViewModel editor = ViewModel.Editor;
         SqlEditor.IsReadOnly = editor.IsBusy;
         ReplanButton.IsEnabled = editor.CanReplan;
         RunActualButton.IsEnabled = editor.CanReplan && ViewModel.Connection.HasTarget;
 
-        var (line, column) = SqlEditor.Document.PositionOf(SqlEditor.CaretOffset);
-        var parts = new List<string> { $"Ln {line + 1}, Col {column + 1}" };
+        (int line, int column) = SqlEditor.Document.PositionOf(SqlEditor.CaretOffset);
+        List<string> parts = new() { $"Ln {line + 1}, Col {column + 1}" };
 
         if (editor.HasError)
         {
@@ -387,9 +391,9 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            var transform = SqlEditor.TransformToVisual(null);
-            var topLeft = transform.TransformPoint(new Windows.Foundation.Point(rect.X, rect.Y));
-            var scale = XamlRoot?.RasterizationScale ?? 1.0;
+            GeneralTransform transform = SqlEditor.TransformToVisual(null);
+            Point topLeft = transform.TransformPoint(new Windows.Foundation.Point(rect.X, rect.Y));
+            double scale = XamlRoot?.RasterizationScale ?? 1.0;
             return new Windows.Foundation.Rect(topLeft.X * scale, topLeft.Y * scale, rect.Width * scale, rect.Height * scale);
         }
         catch (Exception)
@@ -409,7 +413,7 @@ public sealed partial class MainPage : Page
     private void RefreshConnectionProfiles()
     {
         ConnectionProfiles.Clear();
-        foreach (var profile in _profileStore.Load())
+        foreach (ConnectionProfile profile in _profileStore.Load())
         {
             ConnectionProfiles.Add(profile);
         }
@@ -429,7 +433,7 @@ public sealed partial class MainPage : Page
 
     private void ConnectProfile(ConnectionProfile profile)
     {
-        var password = profile.PasswordIsVaulted
+        string? password = profile.PasswordIsVaulted
             ? _profilePasswords.Retrieve(profile.Server, profile.UserId)
             : null;
 
@@ -463,7 +467,7 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            var file = await StorageFile.GetFileFromPathAsync(path);
+            StorageFile file = await StorageFile.GetFileFromPathAsync(path);
             await LoadFileAsync(file);
         }
         catch (Exception ex)
@@ -545,7 +549,7 @@ public sealed partial class MainPage : Page
 
         // The mapper reads what is in the editor, so its offsets line up with what is on
         // screen even after the batch has been edited.
-        var sql = SqlEditor.Text;
+        string sql = SqlEditor.Text;
         if (ViewModel.SelectedNode is not { } node)
         {
             SqlEditor.ClearClauseHighlight();
@@ -630,7 +634,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var package = new DataPackage();
+        DataPackage package = new();
         package.SetText(SqlEditor.Text);
         Clipboard.SetContent(package);
     }
@@ -638,7 +642,7 @@ public sealed partial class MainPage : Page
     /// <summary>An estimated plan has no actual rows or timings, so those metrics are off.</summary>
     private void UpdateMetricAvailability()
     {
-        var available = ViewModel.RuntimeMetricsAvailable;
+        bool available = ViewModel.RuntimeMetricsAvailable;
         RowsMetricItem.IsEnabled = available;
         TimeMetricItem.IsEnabled = available;
         SelfTimeMetricItem.IsEnabled = available;
@@ -659,7 +663,7 @@ public sealed partial class MainPage : Page
 
     private void SyncMetricSelector()
     {
-        var index = ViewModel.Metric switch
+        int index = ViewModel.Metric switch
         {
             SizeMetric.SubtreeCost => 0,
             SizeMetric.OperatorCost => 1,
@@ -681,7 +685,7 @@ public sealed partial class MainPage : Page
 
     private async void OnOpenFile(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker
+        FileOpenPicker picker = new()
         {
             SuggestedStartLocation = PickerLocationId.DocumentsLibrary,
             ViewMode = PickerViewMode.List,
@@ -692,7 +696,7 @@ public sealed partial class MainPage : Page
         // Unpackaged apps have no implicit window for the picker to parent to.
         WinRT.Interop.InitializeWithWindow.Initialize(picker, App.WindowHandle);
 
-        var file = await picker.PickSingleFileAsync();
+        StorageFile? file = await picker.PickSingleFileAsync();
         if (file is null)
         {
             return;
@@ -705,7 +709,7 @@ public sealed partial class MainPage : Page
     {
         try
         {
-            var xml = await FileIO.ReadTextAsync(file);
+            string xml = await FileIO.ReadTextAsync(file);
             ViewModel.LoadFromXml(xml, file.Name, file.Path);
         }
         catch (Exception ex)
@@ -716,7 +720,7 @@ public sealed partial class MainPage : Page
 
     private async void OnPasteXml(object sender, RoutedEventArgs e)
     {
-        var input = new TextBox
+        TextBox input = new()
         {
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
@@ -730,17 +734,17 @@ public sealed partial class MainPage : Page
         ScrollViewer.SetVerticalScrollBarVisibility(input, ScrollBarVisibility.Auto);
 
         // Pre-fill from the clipboard when it already holds something plausible.
-        var clipboard = Clipboard.GetContent();
+        DataPackageView clipboard = Clipboard.GetContent();
         if (clipboard.Contains(StandardDataFormats.Text))
         {
-            var text = await clipboard.GetTextAsync();
+            string text = await clipboard.GetTextAsync();
             if (text.TrimStart().StartsWith('<'))
             {
                 input.Text = text;
             }
         }
 
-        var dialog = CreateDialog("Paste Showplan XML", "Paste the XML from SSMS (Show Execution Plan XML) or a .sqlplan file.", input);
+        ContentDialog dialog = CreateDialog("Paste Showplan XML", "Paste the XML from SSMS (Show Execution Plan XML) or a .sqlplan file.", input);
         dialog.PrimaryButtonText = "Visualize";
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Primary;
@@ -753,9 +757,9 @@ public sealed partial class MainPage : Page
 
     private async void OnConnect(object sender, RoutedEventArgs e)
     {
-        var view = new ConnectView(ViewModel.Connection) { ConnectOnly = true };
+        ConnectView view = new(ViewModel.Connection) { ConnectOnly = true };
 
-        var dialog = CreateDialog("Connect to SQL Server", "Connect once, then re-plan edits and capture plans against this server.", view);
+        ContentDialog dialog = CreateDialog("Connect to SQL Server", "Connect once, then re-plan edits and capture plans against this server.", view);
         dialog.PrimaryButtonText = "Connect";
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Primary;
@@ -765,7 +769,7 @@ public sealed partial class MainPage : Page
         dialog.SecondaryButtonClick += async (_, args) =>
         {
             args.Cancel = true;
-            var deferral = args.GetDeferral();
+            ContentDialogButtonClickDeferral deferral = args.GetDeferral();
             try
             {
                 await view.TestConnectionAsync();
@@ -807,9 +811,9 @@ public sealed partial class MainPage : Page
 
     private async void OnCapture(object sender, RoutedEventArgs e)
     {
-        var view = new ConnectView(ViewModel.Connection);
+        ConnectView view = new(ViewModel.Connection);
 
-        var dialog = CreateDialog("Capture a plan from SQL Server", "Compile a query for an estimated plan, or run it for an actual one.", view);
+        ContentDialog dialog = CreateDialog("Capture a plan from SQL Server", "Compile a query for an estimated plan, or run it for an actual one.", view);
         dialog.PrimaryButtonText = "Capture";
         dialog.CloseButtonText = "Cancel";
         dialog.DefaultButton = ContentDialogButton.Primary;
@@ -819,7 +823,7 @@ public sealed partial class MainPage : Page
         dialog.SecondaryButtonClick += async (_, args) =>
         {
             args.Cancel = true;
-            var deferral = args.GetDeferral();
+            ContentDialogButtonClickDeferral deferral = args.GetDeferral();
             try
             {
                 await view.TestConnectionAsync();
@@ -854,8 +858,8 @@ public sealed partial class MainPage : Page
 
         try
         {
-            var banner = await ViewModel.TestConnectionAsync();
-            var version = TSqlParserFactory.FromServerVersion(banner);
+            string banner = await ViewModel.TestConnectionAsync();
+            SqlParserVersion version = TSqlParserFactory.FromServerVersion(banner);
             TSqlParserFactory.Default = version;
             ViewModel.Editor.ParserVersion = version;
             SqlEditor.ParserVersion = version;
@@ -874,9 +878,9 @@ public sealed partial class MainPage : Page
     /// </summary>
     private void ApplyTableTypeShapes()
     {
-        foreach (var parameter in ViewModel.Editor.Parameters.Where(p => p.IsTableValued))
+        foreach (ParameterBindingItem parameter in ViewModel.Editor.Parameters.Where(p => p.IsTableValued))
         {
-            var columns = ViewModel.TableTypeColumns(parameter.TableTypeName);
+            IReadOnlyList<TvpColumn> columns = ViewModel.TableTypeColumns(parameter.TableTypeName);
             if (columns.Count > 0)
             {
                 Parameters.SetTableTypeColumns(parameter.Name, parameter.TableTypeName, columns);
@@ -930,7 +934,7 @@ public sealed partial class MainPage : Page
             Glyph = Canvas.IsPlaybackRunning ? "\uE769" : "\uE768",
         };
 
-        var action = Canvas.IsPlaybackRunning ? "Stop playback" : "Play operators in execution order";
+        string action = Canvas.IsPlaybackRunning ? "Stop playback" : "Play operators in execution order";
         ToolTipService.SetToolTip(PlaybackButton, action);
         AutomationProperties.SetName(PlaybackButton, action);
     }
@@ -982,7 +986,7 @@ public sealed partial class MainPage : Page
             _syncingRail = false;
         }
 
-        var tree = mode == ViewMode.Tree;
+        bool tree = mode == ViewMode.Tree;
         Canvas.Visibility = tree && !_flameMode ? Visibility.Visible : Visibility.Collapsed;
         Flame.Visibility = tree && _flameMode ? Visibility.Visible : Visibility.Collapsed;
         OperatorListPane.Visibility = mode == ViewMode.Ranked ? Visibility.Visible : Visibility.Collapsed;
@@ -995,7 +999,7 @@ public sealed partial class MainPage : Page
         CanvasControls.Visibility = tree ? Visibility.Visible : Visibility.Collapsed;
 
         // Settings and About replace the working area and the inspector; the rail stays.
-        var full = mode is ViewMode.Settings or ViewMode.About;
+        bool full = mode is ViewMode.Settings or ViewMode.About;
         FullViewHost.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
         SettingsPane.Visibility = mode == ViewMode.Settings ? Visibility.Visible : Visibility.Collapsed;
         AboutPane.Visibility = mode == ViewMode.About ? Visibility.Visible : Visibility.Collapsed;
@@ -1041,7 +1045,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var animation = new Microsoft.UI.Xaml.Media.Animation.DoubleAnimationUsingKeyFrames();
+        DoubleAnimationUsingKeyFrames animation = new();
         animation.KeyFrames.Add(new Microsoft.UI.Xaml.Media.Animation.DiscreteDoubleKeyFrame { KeyTime = Microsoft.UI.Xaml.Media.Animation.KeyTime.FromTimeSpan(TimeSpan.Zero), Value = 0 });
         animation.KeyFrames.Add(new Microsoft.UI.Xaml.Media.Animation.SplineDoubleKeyFrame
         {
@@ -1051,7 +1055,7 @@ public sealed partial class MainPage : Page
         });
         Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTarget(animation, element);
         Microsoft.UI.Xaml.Media.Animation.Storyboard.SetTargetProperty(animation, "Opacity");
-        var storyboard = new Microsoft.UI.Xaml.Media.Animation.Storyboard();
+        Storyboard storyboard = new();
         storyboard.Children.Add(animation);
         storyboard.Begin();
     }
@@ -1116,7 +1120,7 @@ public sealed partial class MainPage : Page
     /// <summary>Removing a saved profile is destructive, so it is confirmed; Cancel is the default.</summary>
     private async Task RemoveProfileAsync(ConnectionProfile profile)
     {
-        var dialog = CreateDialog(
+        ContentDialog dialog = CreateDialog(
             $"Remove \u201c{profile.Name}\u201d?",
             "The profile and any password saved with it are deleted. This doesn't change the server.",
             null);
@@ -1141,7 +1145,7 @@ public sealed partial class MainPage : Page
 
     private void OnRailItemChecked(object sender, RoutedEventArgs e)
     {
-        if (!_syncingRail && sender is RadioButton { Tag: string tag } && Enum.TryParse<ViewMode>(tag, out var mode))
+        if (!_syncingRail && sender is RadioButton { Tag: string tag } && Enum.TryParse<ViewMode>(tag, out ViewMode mode))
         {
             if (mode == ViewMode.Settings)
             {
@@ -1218,13 +1222,13 @@ public sealed partial class MainPage : Page
 
     private async void OnCheckRegressionBaseline(object sender, RoutedEventArgs e)
     {
-        var result = ViewModel.CheckRegressionBaseline();
+        RegressionCheckResult result = ViewModel.CheckRegressionBaseline();
         await ShowBaselineResultAsync(result.Success ? "Baseline passed" : "Baseline failed", result.Message);
     }
 
     private async Task ShowBaselineResultAsync(string title, string message)
     {
-        var dialog = CreateDialog(title, null, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
+        ContentDialog dialog = CreateDialog(title, null, new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap });
         dialog.CloseButtonText = "Close";
         await dialog.ShowAsync();
     }
@@ -1264,7 +1268,7 @@ public sealed partial class MainPage : Page
     {
         if (sender is Microsoft.UI.Xaml.Controls.Primitives.ToggleButton { Parent: StackPanel { Children: [_, UIElement body, ..] } } toggle)
         {
-            var expanded = toggle.IsChecked == true;
+            bool expanded = toggle.IsChecked == true;
             body.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
             if (toggle.Content is StackPanel { Children: [FontIcon chevron, ..] })
             {
@@ -1358,7 +1362,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var index = int.Parse(tag, System.Globalization.CultureInfo.InvariantCulture);
+        int index = int.Parse(tag, System.Globalization.CultureInfo.InvariantCulture);
         FadeIn(index switch { 0 => FindingsPane, 1 => OperatorPane, 2 => IndexesPane, 3 => WarningsPane, _ => StepsPane }, GaugeMotion.Fast);
         FindingsPane.Visibility = index == 0 ? Visibility.Visible : Visibility.Collapsed;
         OperatorPane.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -1374,7 +1378,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var package = new DataPackage();
+        DataPackage package = new();
         package.SetText(script);
         Clipboard.SetContent(package);
     }
@@ -1398,7 +1402,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var package = new DataPackage();
+        DataPackage package = new();
         package.SetText(PlanNarrative.GenerateMarkdown(statement, ViewModel.ExplanationVerbosity));
         Clipboard.SetContent(package);
     }
@@ -1430,7 +1434,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var expanded = toggle.IsChecked == true;
+        bool expanded = toggle.IsChecked == true;
         body.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         if (toggle.Content is StackPanel { Children: [FontIcon chevron, ..] })
         {
@@ -1444,21 +1448,21 @@ public sealed partial class MainPage : Page
     private void RenderNarrative()
     {
         NarrativeText.Blocks.Clear();
-        var tokens = GaugeTokens.For(ActualTheme);
-        var paragraphs = NarrativeBuilder.Build(ViewModel.SelectedStatement, ViewModel.ExplanationVerbosity);
-        for (var i = 0; i < paragraphs.Count; i++)
+        GaugeTokenSet tokens = GaugeTokens.For(ActualTheme);
+        IReadOnlyList<NarrativeParagraph> paragraphs = NarrativeBuilder.Build(ViewModel.SelectedStatement, ViewModel.ExplanationVerbosity);
+        for (int i = 0; i < paragraphs.Count; i++)
         {
-            var paragraph = new Microsoft.UI.Xaml.Documents.Paragraph
+            Paragraph paragraph = new()
             {
                 Margin = new Thickness(0, 0, 0, i == paragraphs.Count - 1 ? 0 : 6),
             };
 
-            foreach (var run in paragraphs[i].Runs)
+            foreach (NarrativeRun run in paragraphs[i].Runs)
             {
                 switch (run.Kind)
                 {
                     case NarrativeRunKind.Entity when run.Node is { } node:
-                        var link = new Microsoft.UI.Xaml.Documents.Hyperlink
+                        Hyperlink link = new()
                         {
                             Foreground = new SolidColorBrush(tokens.Fg0),
                             UnderlineStyle = Microsoft.UI.Xaml.Documents.UnderlineStyle.Single,
@@ -1510,7 +1514,7 @@ public sealed partial class MainPage : Page
     /// </summary>
     private ContentDialog CreateDialog(string title, object? subtitle, object? content)
     {
-        var header = new StackPanel();
+        StackPanel header = new();
         header.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
         if (subtitle is string text)
         {
@@ -1521,7 +1525,7 @@ public sealed partial class MainPage : Page
             header.Children.Add(element);
         }
 
-        var dialog = new ContentDialog
+        ContentDialog dialog = new()
         {
             XamlRoot = Content.XamlRoot,
             Title = header,
@@ -1542,7 +1546,7 @@ public sealed partial class MainPage : Page
     /// <summary>A Gauge brush resolved against this page's current theme (code-built UI).</summary>
     private Brush? ThemeBrush(string key)
     {
-        var tokens = GaugeTokens.For(ActualTheme);
+        GaugeTokenSet tokens = GaugeTokens.For(ActualTheme);
         return key switch
         {
             "GaugeCritBrush" => new SolidColorBrush(tokens.Crit),
@@ -1573,8 +1577,8 @@ public sealed partial class MainPage : Page
     /// </summary>
     private List<PaletteCommand> BuildPaletteCommands()
     {
-        var none = new RoutedEventArgs();
-        var commands = new List<PaletteCommand>
+        RoutedEventArgs none = new();
+        List<PaletteCommand> commands = new()
         {
             new("Plan", "Open plan…", () => OnOpenFile(this, none)),
             new("Plan", "Paste Showplan XML", () => OnPasteXml(this, none)),
@@ -1623,9 +1627,9 @@ public sealed partial class MainPage : Page
             commands.Add(new("Connection", "Refresh schema", () => OnRefreshCatalog(this, none)));
         }
 
-        foreach (var profile in ConnectionProfiles)
+        foreach (ConnectionProfile profile in ConnectionProfiles)
         {
-            var captured = profile;
+            ConnectionProfile captured = profile;
             commands.Add(new("Connection", $"Connect to \u201c{profile.Name}\u201d", () => ConnectProfile(captured), ProfileTarget(profile.Server, profile.Database)));
         }
 
@@ -1656,10 +1660,10 @@ public sealed partial class MainPage : Page
         // Every operator in the current statement; choosing one selects it on the canvas.
         if (ViewModel.SelectedStatement is { } statement)
         {
-            foreach (var node in statement.AllNodes.OrderBy(n => n.NodeId))
+            foreach (PlanNode node in statement.AllNodes.OrderBy(n => n.NodeId))
             {
-                var captured = node;
-                var label = string.IsNullOrEmpty(node.ObjectName)
+                PlanNode captured = node;
+                string label = string.IsNullOrEmpty(node.ObjectName)
                     ? $"{node.PhysicalOp} \u00b7 node {node.NodeId}"
                     : $"{node.PhysicalOp} \u00b7 node {node.NodeId} \u00b7 {Diagnostics.NodeLabeller.TruncateObjectName(node.ObjectName)}";
                 commands.Add(new("Operators", label, () => ShowNodeInPlan(captured)));
@@ -1685,12 +1689,12 @@ public sealed partial class MainPage : Page
 
         // With the palette open its scrim covers the title bar too, so the whole bar (bar the
         // caption buttons) passes clicks through to it instead of starting a window drag.
-        var scale = XamlRoot.RasterizationScale;
-        var target = Palette.IsOpen ? (FrameworkElement)AppTitleBar : PaletteButton;
-        var width = Palette.IsOpen ? Math.Max(0, AppTitleBar.ActualWidth - CaptionReserve) : PaletteButton.ActualWidth;
-        var transform = target.TransformToVisual(null);
-        var bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, width, target.ActualHeight));
-        var rect = new Windows.Graphics.RectInt32(
+        double scale = XamlRoot.RasterizationScale;
+        FrameworkElement target = Palette.IsOpen ? (FrameworkElement)AppTitleBar : PaletteButton;
+        double width = Palette.IsOpen ? Math.Max(0, AppTitleBar.ActualWidth - CaptionReserve) : PaletteButton.ActualWidth;
+        GeneralTransform transform = target.TransformToVisual(null);
+        Rect bounds = transform.TransformBounds(new Windows.Foundation.Rect(0, 0, width, target.ActualHeight));
+        RectInt32 rect = new(
             (int)Math.Round(bounds.X * scale),
             (int)Math.Round(bounds.Y * scale),
             (int)Math.Round(bounds.Width * scale),
@@ -1719,7 +1723,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        var items = await e.DataView.GetStorageItemsAsync();
+        IReadOnlyList<IStorageItem> items = await e.DataView.GetStorageItemsAsync();
         if (items.FirstOrDefault() is StorageFile file)
         {
             await LoadFileAsync(file);

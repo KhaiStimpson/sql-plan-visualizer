@@ -16,7 +16,7 @@ public sealed class MissingIndexMergeRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var groups = statement.MissingIndexes
+        List<IGrouping<(string Database, string Schema, string Table, string Equality, string Inequality), MissingIndexSuggestion>> groups = statement.MissingIndexes
             .GroupBy(m => (m.Database, m.Schema, m.Table,
                 Equality: string.Join(",", m.EqualityColumns),
                 Inequality: string.Join(",", m.InequalityColumns)))
@@ -28,23 +28,23 @@ public sealed class MissingIndexMergeRule : IPlanRule
             return [];
         }
 
-        var totalCost = statement.Summary.TotalSubtreeCost;
-        var findings = new List<PlanFinding>();
+        double totalCost = statement.Summary.TotalSubtreeCost;
+        List<PlanFinding> findings = new();
 
-        foreach (var group in groups)
+        foreach (IGrouping<(string Database, string Schema, string Table, string Equality, string Inequality), MissingIndexSuggestion> group in groups)
         {
-            var suggestions = group.ToList();
-            var equality = suggestions[0].EqualityColumns;
-            var inequality = suggestions[0].InequalityColumns;
-            var included = suggestions
+            List<MissingIndexSuggestion> suggestions = group.ToList();
+            IReadOnlyList<string> equality = suggestions[0].EqualityColumns;
+            IReadOnlyList<string> inequality = suggestions[0].InequalityColumns;
+            List<string> included = suggestions
                 .SelectMany(s => s.IncludedColumns)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var combinedImpact = suggestions.Sum(s => s.ImpactPercent);
-            var target = suggestions[0].DisplayTarget;
-            var width = equality.Count + inequality.Count + included.Count;
+            double combinedImpact = suggestions.Sum(s => s.ImpactPercent);
+            string target = suggestions[0].DisplayTarget;
+            int width = equality.Count + inequality.Count + included.Count;
 
-            var impact = totalCost > 0 ? Math.Clamp(combinedImpact / 100.0, 0, 1) : 0;
+            double impact = totalCost > 0 ? Math.Clamp(combinedImpact / 100.0, 0, 1) : 0;
 
             findings.Add(new PlanFinding
             {
@@ -78,15 +78,15 @@ public sealed class MissingIndexMergeRule : IPlanRule
         string schema, string table,
         IReadOnlyList<string> equality, IReadOnlyList<string> inequality, IReadOnlyList<string> included)
     {
-        var keys = equality.Concat(inequality).ToList();
-        var nameParts = keys.Concat(included.Take(2)).Take(4);
-        var indexName = $"IX_{Trim(table)}_{string.Join("_", nameParts.Select(Trim))}";
+        List<string> keys = equality.Concat(inequality).ToList();
+        IEnumerable<string> nameParts = keys.Concat(included.Take(2)).Take(4);
+        string indexName = $"IX_{Trim(table)}_{string.Join("_", nameParts.Select(Trim))}";
         if (indexName.Length > 120)
         {
             indexName = indexName[..120];
         }
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.AppendLine($"CREATE NONCLUSTERED INDEX [{indexName}]");
         sb.Append($"ON [{Trim(schema)}].[{Trim(table)}] (");
         sb.Append(string.Join(", ", keys.Select(k => $"[{Trim(k)}]")));

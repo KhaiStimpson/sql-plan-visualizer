@@ -95,8 +95,8 @@ public static class ThemeService
             return;
         }
 
-        var t = GaugeTokens.For(ActualTheme);
-        var bar = _window.AppWindow.TitleBar;
+        GaugeTokenSet t = GaugeTokens.For(ActualTheme);
+        AppWindowTitleBar bar = _window.AppWindow.TitleBar;
         bar.BackgroundColor = t.Bg2;
         bar.InactiveBackgroundColor = t.Bg2;
         bar.ButtonBackgroundColor = Colors.Transparent;

@@ -54,7 +54,7 @@ public static class FixDiff
     public static IReadOnlyList<DiffLine> ForEdits(string sourceSql, IReadOnlyList<SqlEdit> edits, int context = 1)
     {
         sourceSql ??= string.Empty;
-        var valid = edits
+        List<SqlEdit> valid = edits
             .Where(e => e.Start >= 0 && e.Length >= 0 && e.Start + e.Length <= sourceSql.Length)
             .OrderBy(e => e.Start)
             .ToList();
@@ -63,19 +63,19 @@ public static class FixDiff
             return [];
         }
 
-        var lineStarts = LineStarts(sourceSql);
-        var oldLines = SplitLines(sourceSql);
+        List<int> lineStarts = LineStarts(sourceSql);
+        List<string> oldLines = SplitLines(sourceSql);
 
         // Edits on the same or adjacent lines form one hunk, so two edits in one predicate read
         // as one before/after rather than as two overlapping ones.
-        var hunks = new List<(int FirstLine, int LastLine, List<SqlEdit> Edits)>();
-        foreach (var edit in valid)
+        List<(int FirstLine, int LastLine, List<SqlEdit> Edits)> hunks = new();
+        foreach (SqlEdit edit in valid)
         {
-            var first = LineOf(lineStarts, edit.Start);
-            var last = LineOf(lineStarts, Math.Max(edit.Start, edit.Start + edit.Length - (edit.Length > 0 ? 1 : 0)));
+            int first = LineOf(lineStarts, edit.Start);
+            int last = LineOf(lineStarts, Math.Max(edit.Start, edit.Start + edit.Length - (edit.Length > 0 ? 1 : 0)));
             if (hunks.Count > 0 && first <= hunks[^1].LastLine + 1)
             {
-                var previous = hunks[^1];
+                (int FirstLine, int LastLine, List<SqlEdit> Edits) previous = hunks[^1];
                 previous.Edits.Add(edit);
                 hunks[^1] = (previous.FirstLine, Math.Max(previous.LastLine, last), previous.Edits);
             }
@@ -85,57 +85,57 @@ public static class FixDiff
             }
         }
 
-        var lines = new List<DiffLine>();
-        var lineShift = 0;
-        var lastShown = -1;
-        for (var h = 0; h < hunks.Count; h++)
+        List<DiffLine> lines = new();
+        int lineShift = 0;
+        int lastShown = -1;
+        for (int h = 0; h < hunks.Count; h++)
         {
-            var (firstLine, lastLine, hunkEdits) = hunks[h];
+            (int firstLine, int lastLine, List<SqlEdit> hunkEdits) = hunks[h];
             // The hunk's own region, edited in isolation: from the start of its first line to
             // the end of its last, so the replacement lines come out whole.
-            var regionStart = lineStarts[firstLine];
-            var regionEnd = lastLine + 1 < lineStarts.Count ? lineStarts[lastLine + 1] : sourceSql.Length;
-            var region = sourceSql[regionStart..regionEnd];
-            var edited = new StringBuilder(region);
-            foreach (var edit in hunkEdits.OrderByDescending(e => e.Start))
+            int regionStart = lineStarts[firstLine];
+            int regionEnd = lastLine + 1 < lineStarts.Count ? lineStarts[lastLine + 1] : sourceSql.Length;
+            string region = sourceSql[regionStart..regionEnd];
+            StringBuilder edited = new(region);
+            foreach (SqlEdit edit in hunkEdits.OrderByDescending(e => e.Start))
             {
                 edited.Remove(edit.Start - regionStart, edit.Length);
                 edited.Insert(edit.Start - regionStart, edit.Replacement);
             }
 
-            var removed = SplitLines(TrimFinalNewline(region));
-            var added = SplitLines(TrimFinalNewline(edited.ToString()));
+            List<string> removed = SplitLines(TrimFinalNewline(region));
+            List<string> added = SplitLines(TrimFinalNewline(edited.ToString()));
 
             // Context already shown after the previous hunk is not repeated; lines skipped
             // between two hunks become one "…" row.
-            var contextStart = Math.Max(Math.Max(0, firstLine - context), lastShown + 1);
+            int contextStart = Math.Max(Math.Max(0, firstLine - context), lastShown + 1);
             if (lines.Count > 0 && contextStart > lastShown + 1)
             {
                 lines.Add(new DiffLine(DiffLineKind.Gap, null, "…"));
             }
 
-            for (var i = contextStart; i < firstLine; i++)
+            for (int i = contextStart; i < firstLine; i++)
             {
                 lines.Add(new DiffLine(DiffLineKind.Context, i + 1, oldLines[i]));
             }
 
-            for (var i = 0; i < removed.Count; i++)
+            for (int i = 0; i < removed.Count; i++)
             {
                 lines.Add(new DiffLine(DiffLineKind.Removed, firstLine + i + 1, removed[i]));
             }
 
-            for (var i = 0; i < added.Count; i++)
+            for (int i = 0; i < added.Count; i++)
             {
                 lines.Add(new DiffLine(DiffLineKind.Added, firstLine + lineShift + i + 1, added[i]));
             }
 
-            var contextEnd = Math.Min(oldLines.Count - 1, lastLine + context);
+            int contextEnd = Math.Min(oldLines.Count - 1, lastLine + context);
             if (h + 1 < hunks.Count)
             {
                 contextEnd = Math.Min(contextEnd, hunks[h + 1].FirstLine - 1);
             }
 
-            for (var i = lastLine + 1; i <= contextEnd; i++)
+            for (int i = lastLine + 1; i <= contextEnd; i++)
             {
                 lines.Add(new DiffLine(DiffLineKind.Context, i + 1, oldLines[i]));
             }
@@ -166,14 +166,14 @@ public static class FixDiff
     /// </summary>
     public static string ComposeCopyText(string? rewrittenSql, IEnumerable<ProposedChange> scriptChanges)
     {
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         if (!string.IsNullOrWhiteSpace(rewrittenSql))
         {
             sb.Append(rewrittenSql.TrimEnd());
             sb.AppendLine();
         }
 
-        foreach (var change in scriptChanges.Where(c => !string.IsNullOrWhiteSpace(c.Script)))
+        foreach (ProposedChange change in scriptChanges.Where(c => !string.IsNullOrWhiteSpace(c.Script)))
         {
             if (sb.Length > 0)
             {
@@ -211,8 +211,8 @@ public static class FixDiff
 
     private static List<int> LineStarts(string text)
     {
-        var starts = new List<int> { 0 };
-        for (var i = 0; i < text.Length; i++)
+        List<int> starts = new() { 0 };
+        for (int i = 0; i < text.Length; i++)
         {
             if (text[i] == '\n')
             {
@@ -225,7 +225,7 @@ public static class FixDiff
 
     private static int LineOf(List<int> lineStarts, int offset)
     {
-        var index = lineStarts.BinarySearch(offset);
+        int index = lineStarts.BinarySearch(offset);
         return index >= 0 ? index : ~index - 1;
     }
 

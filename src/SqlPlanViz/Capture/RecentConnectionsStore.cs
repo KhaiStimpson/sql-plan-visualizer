@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SqlPlanViz.Common;
 
 namespace SqlPlanViz.Capture;
 
@@ -51,7 +52,7 @@ public sealed class RecentConnectionsStore
 
         try
         {
-            var loaded = JsonSerializer.Deserialize<List<RecentConnection>>(File.ReadAllText(_filePath), Options);
+            List<RecentConnection>? loaded = JsonSerializer.Deserialize<List<RecentConnection>>(File.ReadAllText(_filePath), Options);
             return loaded is null
                 ? Array.Empty<RecentConnection>()
                 : loaded.Take(MaxEntries).ToList();
@@ -73,7 +74,7 @@ public sealed class RecentConnectionsStore
             return;
         }
 
-        var updated = new List<RecentConnection> { entry };
+        List<RecentConnection> updated = new() { entry };
         updated.AddRange(Load().Where(existing => !SameTarget(existing, entry)));
 
         Save(updated.Take(MaxEntries).ToList());
@@ -81,7 +82,7 @@ public sealed class RecentConnectionsStore
 
     public void Save(IEnumerable<RecentConnection> entries)
     {
-        var list = entries.Take(MaxEntries).ToList();
+        List<RecentConnection> list = entries.Take(MaxEntries).ToList();
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);

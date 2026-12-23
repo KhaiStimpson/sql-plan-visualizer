@@ -18,7 +18,7 @@ public sealed partial class SqlEditorControl
     /// <summary>Recomputes <see cref="_bracketMatch"/> for the caret's current position.</summary>
     private void UpdateBracketMatch()
     {
-        var match = FindBracketMatch();
+        (int Open, int Close)? match = FindBracketMatch();
         if (match == _bracketMatch)
         {
             return;
@@ -37,7 +37,7 @@ public sealed partial class SqlEditorControl
 
         // A bracket immediately before the caret counts too, so the pair lights up the moment
         // you land just past the closing character, not only just before it.
-        if (TryMatchAt(_caret, out var match))
+        if (TryMatchAt(_caret, out (int Open, int Close) match))
         {
             return match;
         }
@@ -53,8 +53,8 @@ public sealed partial class SqlEditorControl
             return false;
         }
 
-        var ch = _document[offset];
-        if (OpenToClose.TryGetValue(ch, out var closer))
+        char ch = _document[offset];
+        if (OpenToClose.TryGetValue(ch, out char closer))
         {
             if (ScanForBracket(offset + 1, +1, ch, closer) is int end)
             {
@@ -62,7 +62,7 @@ public sealed partial class SqlEditorControl
                 return true;
             }
         }
-        else if (CloseToOpen.TryGetValue(ch, out var opener))
+        else if (CloseToOpen.TryGetValue(ch, out char opener))
         {
             if (ScanForBracket(offset - 1, -1, opener, ch) is int start)
             {
@@ -77,17 +77,17 @@ public sealed partial class SqlEditorControl
     /// <summary>Walks token-classified punctuation from <paramref name="from"/>, tracking nesting depth.</summary>
     private int? ScanForBracket(int from, int direction, char open, char close)
     {
-        var depth = 0;
-        for (var i = from; i >= 0 && i < _document.Length; i += direction)
+        int depth = 0;
+        for (int i = from; i >= 0 && i < _document.Length; i += direction)
         {
             if (_tokenizer.ClassAt(i) != SqlTokenClass.Punctuation)
             {
                 continue;
             }
 
-            var ch = _document[i];
-            var opens = direction > 0 ? ch == open : ch == close;
-            var closes = direction > 0 ? ch == close : ch == open;
+            char ch = _document[i];
+            bool opens = direction > 0 ? ch == open : ch == close;
+            bool closes = direction > 0 ? ch == close : ch == open;
 
             if (opens)
             {
@@ -120,15 +120,15 @@ public sealed partial class SqlEditorControl
 
     private void DrawBracketHighlight(CanvasDrawingSession ds, int offset, int firstVisibleLine, int lastVisibleLine)
     {
-        var line = _document.LineOf(offset);
+        int line = _document.LineOf(offset);
         if (line < firstVisibleLine || line > lastVisibleLine)
         {
             return;
         }
 
-        var column = offset - _document.GetLineStart(line);
-        var x0 = ColumnXExact(line, column);
-        var x1 = ColumnXExact(line, column + 1);
+        int column = offset - _document.GetLineStart(line);
+        float x0 = ColumnXExact(line, column);
+        float x1 = ColumnXExact(line, column + 1);
         // Outlined in line-ctl rather than filled, so the bracket's own colour still reads.
         ds.DrawRoundedRectangle(x0 + 0.5f, LineTop(line) + 1.5f, Math.Max(2f, x1 - x0) - 1f, _lineHeight - 3f, 2f, 2f, _theme.BracketMatchOutline, 1f);
     }

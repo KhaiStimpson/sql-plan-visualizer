@@ -1,4 +1,4 @@
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>
 /// Where PlanLens keeps its data: %LOCALAPPDATA%\Sagaro\PlanLens (Sagaro app standard §6).

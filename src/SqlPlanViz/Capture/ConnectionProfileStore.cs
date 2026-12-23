@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SqlPlanViz.Common;
 
 namespace SqlPlanViz.Capture;
 
@@ -108,7 +109,7 @@ public sealed class ConnectionProfileStore
 
         try
         {
-            var loaded = JsonSerializer.Deserialize<List<ConnectionProfile>>(File.ReadAllText(_filePath), Options);
+            List<ConnectionProfile>? loaded = JsonSerializer.Deserialize<List<ConnectionProfile>>(File.ReadAllText(_filePath), Options);
             return loaded is null
                 ? Array.Empty<ConnectionProfile>()
                 : loaded.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
@@ -136,7 +137,7 @@ public sealed class ConnectionProfileStore
             return;
         }
 
-        var updated = Load().Where(p => !SameName(p.Name, profile.Name)).ToList();
+        List<ConnectionProfile> updated = Load().Where(p => !SameName(p.Name, profile.Name)).ToList();
         updated.Add(profile);
         Write(updated);
     }
@@ -153,8 +154,8 @@ public sealed class ConnectionProfileStore
             return;
         }
 
-        var all = Load().ToList();
-        var source = all.FirstOrDefault(p => SameName(p.Name, oldName));
+        List<ConnectionProfile> all = Load().ToList();
+        ConnectionProfile? source = all.FirstOrDefault(p => SameName(p.Name, oldName));
         if (source is null)
         {
             return;
@@ -165,7 +166,7 @@ public sealed class ConnectionProfileStore
             return;
         }
 
-        var updated = all.Where(p => !SameName(p.Name, oldName))
+        List<ConnectionProfile> updated = all.Where(p => !SameName(p.Name, oldName))
             .Append(source.WithName(newName))
             .ToList();
         Write(updated);
@@ -179,13 +180,13 @@ public sealed class ConnectionProfileStore
             return;
         }
 
-        var updated = Load().Where(p => !SameName(p.Name, name)).ToList();
+        List<ConnectionProfile> updated = Load().Where(p => !SameName(p.Name, name)).ToList();
         Write(updated);
     }
 
     private void Write(IEnumerable<ConnectionProfile> profiles)
     {
-        var list = profiles.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        List<ConnectionProfile> list = profiles.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);

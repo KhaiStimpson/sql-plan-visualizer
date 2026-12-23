@@ -53,12 +53,35 @@ public static class TSqlParserFactory
             return SqlParserVersion.Sql2022;
         }
 
-        if (versionBanner.Contains(" 2022", StringComparison.Ordinal)) return SqlParserVersion.Sql2022;
-        if (versionBanner.Contains(" 2019", StringComparison.Ordinal)) return SqlParserVersion.Sql2019;
-        if (versionBanner.Contains(" 2017", StringComparison.Ordinal)) return SqlParserVersion.Sql2017;
-        if (versionBanner.Contains(" 2016", StringComparison.Ordinal)) return SqlParserVersion.Sql2016;
-        if (versionBanner.Contains(" 2014", StringComparison.Ordinal)) return SqlParserVersion.Sql2014;
-        if (versionBanner.Contains(" 2012", StringComparison.Ordinal)) return SqlParserVersion.Sql2012;
+        if (versionBanner.Contains(" 2022", StringComparison.Ordinal))
+        {
+            return SqlParserVersion.Sql2022;
+        }
+
+        if (versionBanner.Contains(" 2019", StringComparison.Ordinal))
+        {
+            return SqlParserVersion.Sql2019;
+        }
+
+        if (versionBanner.Contains(" 2017", StringComparison.Ordinal))
+        {
+            return SqlParserVersion.Sql2017;
+        }
+
+        if (versionBanner.Contains(" 2016", StringComparison.Ordinal))
+        {
+            return SqlParserVersion.Sql2016;
+        }
+
+        if (versionBanner.Contains(" 2014", StringComparison.Ordinal))
+        {
+            return SqlParserVersion.Sql2014;
+        }
+
+        if (versionBanner.Contains(" 2012", StringComparison.Ordinal))
+        {
+            return SqlParserVersion.Sql2012;
+        }
 
         return Default;
     }
@@ -80,8 +103,8 @@ public static class TSqlParserFactory
 
         try
         {
-            using var reader = new StringReader(sql);
-            var fragment = Create(version).Parse(reader, out errors);
+            using StringReader reader = new(sql);
+            TSqlFragment fragment = Create(version).Parse(reader, out errors);
             return errors is { Count: > 0 } ? null : fragment;
         }
         catch (Exception)

@@ -3,7 +3,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using SqlPlanViz.Themes;
 using Windows.System;
+using Windows.UI;
 
 namespace SqlPlanViz.Controls;
 
@@ -36,7 +38,7 @@ public sealed partial class SqlEditorControl
 
     private static Button FindIconButton(string glyph, string name)
     {
-        var button = new Button
+        Button button = new()
         {
             Content = new FontIcon { Glyph = glyph, FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 11 },
             Style = (Style)Application.Current.Resources["GaugeIconButton"],
@@ -72,7 +74,7 @@ public sealed partial class SqlEditorControl
 
     private Border BuildFindOverlay()
     {
-        var findRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        StackPanel findRow = new() { Orientation = Orientation.Horizontal, Spacing = 4 };
         findRow.Children.Add(_findBox);
         findRow.Children.Add(_findStatus);
         findRow.Children.Add(_findPreviousButton);
@@ -86,7 +88,7 @@ public sealed partial class SqlEditorControl
         _replaceRow.Children.Add(_replaceOneButton);
         _replaceRow.Children.Add(_replaceAllButton);
 
-        var stack = new StackPanel { Orientation = Orientation.Vertical, Spacing = 4 };
+        StackPanel stack = new() { Orientation = Orientation.Vertical, Spacing = 4 };
         stack.Children.Add(findRow);
         stack.Children.Add(_replaceRow);
 
@@ -130,7 +132,7 @@ public sealed partial class SqlEditorControl
     /// <summary>The overlay is a Gauge menu surface: bg-2 with a line-2 border.</summary>
     private void ApplyFindOverlayTheme()
     {
-        var tokens = Themes.GaugeTokens.For(ActualTheme);
+        GaugeTokenSet tokens = Themes.GaugeTokens.For(ActualTheme);
         _findOverlay.Background = new SolidColorBrush(tokens.Bg2);
         _findOverlay.BorderBrush = new SolidColorBrush(tokens.Line2);
         _findStatus.Foreground = new SolidColorBrush(tokens.Fg2);
@@ -205,7 +207,7 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var query = _findBox.Text;
+        string query = _findBox.Text;
         if (query.Length == 0)
         {
             return;
@@ -223,9 +225,9 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var query = _findBox.Text;
-        var replacement = _replaceBox.Text;
-        for (var i = _findMatches.Count - 1; i >= 0; i--)
+        string query = _findBox.Text;
+        string replacement = _replaceBox.Text;
+        for (int i = _findMatches.Count - 1; i >= 0; i--)
         {
             ReplaceRange(_findMatches[i], query.Length, replacement);
         }
@@ -235,7 +237,7 @@ public sealed partial class SqlEditorControl
 
     private void RunFindSearch()
     {
-        var query = _findBox.Text;
+        string query = _findBox.Text;
         _findMatches = _document.FindAll(query);
 
         if (_findMatches.Count == 0)
@@ -249,7 +251,7 @@ public sealed partial class SqlEditorControl
         // Land on the match at or after the caret, so search continues from where you're looking
         // rather than always jumping back to the top of the document.
         _findMatchIndex = 0;
-        for (var i = 0; i < _findMatches.Count; i++)
+        for (int i = 0; i < _findMatches.Count; i++)
         {
             if (_findMatches[i] >= _caret)
             {
@@ -291,28 +293,28 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var queryLength = _findBox.Text.Length;
+        int queryLength = _findBox.Text.Length;
         if (queryLength == 0)
         {
             return;
         }
 
-        for (var i = 0; i < _findMatches.Count; i++)
+        for (int i = 0; i < _findMatches.Count; i++)
         {
-            var matchStart = _findMatches[i];
-            var matchEnd = matchStart + queryLength;
+            int matchStart = _findMatches[i];
+            int matchEnd = matchStart + queryLength;
             if (matchEnd <= lineStart || matchStart >= lineEnd)
             {
                 continue;
             }
 
-            var from = Math.Max(matchStart, lineStart) - lineStart;
-            var to = Math.Min(matchEnd, lineEnd) - lineStart;
-            var current = i == _findMatchIndex;
-            var brush = current ? _theme.FindMatchActiveFill : _theme.FindMatchFill;
-            var x0 = ColumnXExact(line, from);
-            var x1 = ColumnXExact(line, to);
-            var width = Math.Max(2f, x1 - x0);
+            int from = Math.Max(matchStart, lineStart) - lineStart;
+            int to = Math.Min(matchEnd, lineEnd) - lineStart;
+            bool current = i == _findMatchIndex;
+            Color brush = current ? _theme.FindMatchActiveFill : _theme.FindMatchFill;
+            float x0 = ColumnXExact(line, from);
+            float x1 = ColumnXExact(line, to);
+            float width = Math.Max(2f, x1 - x0);
             ds.FillRectangle(x0, y, width, _lineHeight, brush);
             if (current)
             {

@@ -15,20 +15,20 @@ public sealed class WaitDominatedRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var waits = statement.Summary.Waits;
+        IReadOnlyList<WaitStat> waits = statement.Summary.Waits;
         if (waits.Count == 0 || statement.Summary.QueryElapsedMs is not double elapsedMs || elapsedMs <= 0)
         {
             return [];
         }
 
-        var totalWaitMs = waits.Sum(w => w.WaitTimeMs);
-        var fraction = totalWaitMs / elapsedMs;
+        double totalWaitMs = waits.Sum(w => w.WaitTimeMs);
+        double fraction = totalWaitMs / elapsedMs;
         if (fraction < MinWaitFraction)
         {
             return [];
         }
 
-        var worst = waits.OrderByDescending(w => w.WaitTimeMs).First();
+        WaitStat worst = waits.OrderByDescending(w => w.WaitTimeMs).First();
 
         return
         [

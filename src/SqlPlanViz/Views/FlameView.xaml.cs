@@ -85,8 +85,8 @@ public sealed partial class FlameView : UserControl
         FlameCanvas.Children.Clear();
         _frameElements.Clear();
 
-        var statement = Statement;
-        var available = statement?.HasRuntimeStats == true;
+        PlanStatement? statement = Statement;
+        bool available = statement?.HasRuntimeStats == true;
         DisabledPanel.Visibility = available ? Visibility.Collapsed : Visibility.Visible;
         FlameScroller.Visibility = available ? Visibility.Visible : Visibility.Collapsed;
         BasisSelector.IsHitTestVisible = available;
@@ -99,7 +99,7 @@ public sealed partial class FlameView : UserControl
             return;
         }
 
-        var result = TimeAttribution.Build(statement, _basis);
+        TimeAttributionResult result = TimeAttribution.Build(statement, _basis);
         ApproximateWarning.Visibility = result.Frames.Any(f => f.IsApproximate) ? Visibility.Visible : Visibility.Collapsed;
         NegativeSelfWarning.Visibility = result.ClampedNegativeSelfCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (result.ClampedNegativeSelfCount > 0)
@@ -115,41 +115,41 @@ public sealed partial class FlameView : UserControl
             return;
         }
 
-        var root = result.Frames[0];
+        TimeAttributionFrame root = result.Frames[0];
         // A basis that doesn't nest cleanly (ClampedNegativeSelfCount > 0) can produce a child
         // frame that extends past the root's own width — scale to the true max extent so
         // nothing renders off-canvas.
-        var totalWidth = Math.Max(1, Math.Max(root.Width, result.Frames.Max(f => f.Offset + f.Width)));
-        var canvasWidthPx = Math.Max(200, FlameScroller.ActualWidth - 32);
-        var pxPerUnit = canvasWidthPx / totalWidth;
+        double totalWidth = Math.Max(1, Math.Max(root.Width, result.Frames.Max(f => f.Offset + f.Width)));
+        double canvasWidthPx = Math.Max(200, FlameScroller.ActualWidth - 32);
+        double pxPerUnit = canvasWidthPx / totalWidth;
 
-        var nodesById = statement.AllNodes.ToDictionary(n => n.NodeId);
-        var maxDepth = result.Frames.Max(f => f.Depth);
+        Dictionary<int, PlanNode> nodesById = statement.AllNodes.ToDictionary(n => n.NodeId);
+        int maxDepth = result.Frames.Max(f => f.Depth);
         _hotNodeId = statement.AllNodes.MaxBy(n => n.SelfTimeMs ?? 0)?.NodeId;
 
-        foreach (var frame in result.Frames)
+        foreach (TimeAttributionFrame frame in result.Frames)
         {
-            if (!nodesById.TryGetValue(frame.NodeId, out var node))
+            if (!nodesById.TryGetValue(frame.NodeId, out PlanNode? node))
             {
                 continue;
             }
 
-            var widthPx = Math.Max(2, frame.Width * pxPerUnit);
-            var xPx = frame.Offset * pxPerUnit;
-            var yPx = frame.Depth * (RowHeight + RowGap);
+            double widthPx = Math.Max(2, frame.Width * pxPerUnit);
+            double xPx = frame.Offset * pxPerUnit;
+            double yPx = frame.Depth * (RowHeight + RowGap);
 
             // The sequential tm-1 … tm-9 ramp: the widest frames take the strongest step, and
             // tm-fg reads on every step. Selected is a selected record like every list (sel
             // fill, sel-fg 600 text, a 2px sel-edge leading edge); the hottest frame (largest
             // self share) gets an accent outline. Frames aren't focus stops, so it can't be
             // mistaken for the focus ring, which goes round the whole view.
-            var fraction = totalWidth <= 0 ? 0 : frame.Width / totalWidth;
-            var isSelected = ReferenceEquals(SelectedNode, node);
-            var isHot = frame.NodeId == _hotNodeId;
-            var fill = isSelected ? _palette.Sel : _palette.RampStep(fraction);
-            var outline = isSelected ? _palette.SelEdge : isHot ? _palette.Selection : _palette.Surface;
+            double fraction = totalWidth <= 0 ? 0 : frame.Width / totalWidth;
+            bool isSelected = ReferenceEquals(SelectedNode, node);
+            bool isHot = frame.NodeId == _hotNodeId;
+            Color fill = isSelected ? _palette.Sel : _palette.RampStep(fraction);
+            Color outline = isSelected ? _palette.SelEdge : isHot ? _palette.Selection : _palette.Surface;
 
-            var border = new Border
+            Border border = new()
             {
                 Width = widthPx,
                 Height = RowHeight,
@@ -161,8 +161,8 @@ public sealed partial class FlameView : UserControl
                 Tag = node,
             };
 
-            var label = BuildLabel(node, _basis);
-            var text = new TextBlock
+            string label = BuildLabel(node, _basis);
+            TextBlock text = new()
             {
                 Text = label,
                 Margin = new Thickness(5, 0, 5, 0),
@@ -194,7 +194,7 @@ public sealed partial class FlameView : UserControl
 
     private static string BuildLabel(PlanNode node, TimeAttributionBasis basis)
     {
-        var parts = new List<string> { node.PhysicalOp };
+        List<string> parts = new() { node.PhysicalOp };
         if (!string.IsNullOrEmpty(node.ObjectName))
         {
             parts.Add(NodeLabeller.TruncateObjectName(node.ObjectName));

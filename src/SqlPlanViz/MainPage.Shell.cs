@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using SqlPlanViz.Themes;
 using SqlPlanViz.ViewModels;
+using Windows.Foundation;
 
 namespace SqlPlanViz;
 
@@ -75,7 +76,7 @@ public sealed partial class MainPage
     /// <summary>Docked at ≥1200px, a sheet below; re-clamps the docked width on every resize.</summary>
     private void OnContentSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        var narrow = ActualWidth > 0 && ActualWidth < SheetBreakpoint;
+        bool narrow = ActualWidth > 0 && ActualWidth < SheetBreakpoint;
         if (narrow != _narrow)
         {
             _narrow = narrow;
@@ -93,14 +94,14 @@ public sealed partial class MainPage
     /// <summary>Clamped to [300, half the window].</summary>
     private void SetInspectorWidth(double width)
     {
-        var maximum = Math.Max(InspectorMinimum, Math.Floor(ActualWidth / 2));
+        double maximum = Math.Max(InspectorMinimum, Math.Floor(ActualWidth / 2));
         InspectorColumn.Width = new GridLength(Math.Clamp(Math.Round(width), InspectorMinimum, maximum));
     }
 
     /// <summary>The single place that decides where the inspector is and whether it shows.</summary>
     private void ApplyInspectorLayout()
     {
-        var full = ViewModel.ViewMode is ViewMode.Settings or ViewMode.About;
+        bool full = ViewModel.ViewMode is ViewMode.Settings or ViewMode.About;
         ShowInspectorButton.Visibility = _narrow ? Visibility.Visible : Visibility.Collapsed;
         CloseInspectorButton.Visibility = _narrow ? Visibility.Visible : Visibility.Collapsed;
         InspectorSplitter.Visibility = _narrow || full ? Visibility.Collapsed : Visibility.Visible;
@@ -185,10 +186,10 @@ public sealed partial class MainPage
     private void AnimateSheet(bool opening, Action? then = null)
     {
         _sheetStoryboard?.Stop();
-        var reduced = GaugeMotion.Reduced;
-        var duration = opening && !reduced ? GaugeMotion.Base : GaugeMotion.Fast;
-        var ease = opening ? GaugeMotion.EaseEnter : GaugeMotion.EaseExit;
-        var storyboard = new Storyboard();
+        bool reduced = GaugeMotion.Reduced;
+        TimeSpan duration = opening && !reduced ? GaugeMotion.Base : GaugeMotion.Fast;
+        (Point P1, Point P2) ease = opening ? GaugeMotion.EaseEnter : GaugeMotion.EaseExit;
+        Storyboard storyboard = new();
 
         storyboard.Children.Add(Animate(InspectorPane, "Opacity", opening ? 0 : 1, opening ? 1 : 0, duration, ease));
         if (!reduced)
@@ -212,7 +213,7 @@ public sealed partial class MainPage
 
     private static DoubleAnimationUsingKeyFrames Animate(DependencyObject target, string property, double from, double to, TimeSpan duration, (Windows.Foundation.Point, Windows.Foundation.Point) ease)
     {
-        var animation = new DoubleAnimationUsingKeyFrames();
+        DoubleAnimationUsingKeyFrames animation = new();
         animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = from });
         animation.KeyFrames.Add(new SplineDoubleKeyFrame
         {
@@ -228,7 +229,7 @@ public sealed partial class MainPage
     /// <summary>A rail count reads fg-3 at rest and fg-2 on a hovered or current item (COMPONENTS.md).</summary>
     private static void AttachRailCount(RadioButton item, TextBlock count)
     {
-        var hovered = false;
+        bool hovered = false;
         void Update() => count.Style = (Style)Application.Current.Resources[
             hovered || item.IsChecked == true ? "GaugeCountOnHover" : "GaugeCount"];
         item.PointerEntered += (_, _) => { hovered = true; Update(); };

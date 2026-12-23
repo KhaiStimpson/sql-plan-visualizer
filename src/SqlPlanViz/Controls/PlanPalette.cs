@@ -1,6 +1,7 @@
 using SqlPlanViz.Diagnostics;
 using SqlPlanViz.Themes;
 using Windows.UI;
+using Windows.UI.ViewManagement;
 
 namespace SqlPlanViz.Controls;
 
@@ -132,7 +133,7 @@ public sealed class PlanPalette
 
     public static PlanPalette For(bool isDark)
     {
-        var t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
+        GaugeTokenSet t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
         return new PlanPalette
         {
             IsDark = isDark,
@@ -174,15 +175,15 @@ public sealed class PlanPalette
     /// </summary>
     public static PlanPalette HighContrast()
     {
-        var ui = new Windows.UI.ViewManagement.UISettings();
+        UISettings ui = new();
         Color C(Windows.UI.ViewManagement.UIElementType type) => ui.UIElementColor(type);
-        var window = C(Windows.UI.ViewManagement.UIElementType.Window);
-        var text = C(Windows.UI.ViewManagement.UIElementType.WindowText);
-        var highlight = C(Windows.UI.ViewManagement.UIElementType.Highlight);
-        var highlightText = C(Windows.UI.ViewManagement.UIElementType.HighlightText);
-        var gray = C(Windows.UI.ViewManagement.UIElementType.GrayText);
-        var link = C(Windows.UI.ViewManagement.UIElementType.Hotlight);
-        var tokens = GaugeTokens.Dark;
+        Color window = C(Windows.UI.ViewManagement.UIElementType.Window);
+        Color text = C(Windows.UI.ViewManagement.UIElementType.WindowText);
+        Color highlight = C(Windows.UI.ViewManagement.UIElementType.Highlight);
+        Color highlightText = C(Windows.UI.ViewManagement.UIElementType.HighlightText);
+        Color gray = C(Windows.UI.ViewManagement.UIElementType.GrayText);
+        Color link = C(Windows.UI.ViewManagement.UIElementType.Hotlight);
+        GaugeTokenSet tokens = GaugeTokens.Dark;
         return new PlanPalette
         {
             IsDark = true,
@@ -227,15 +228,15 @@ public sealed class PlanPalette
     /// <summary>The tm-1 … tm-9 step for a 0..1 share: the largest share gets tm-1.</summary>
     public Color RampStep(double fraction)
     {
-        var t = Math.Clamp(double.IsNaN(fraction) ? 0 : fraction, 0, 1);
-        var index = (int)Math.Round((1 - Math.Pow(t, 0.55)) * (Ramp.Count - 1));
+        double t = Math.Clamp(double.IsNaN(fraction) ? 0 : fraction, 0, 1);
+        int index = (int)Math.Round((1 - Math.Pow(t, 0.55)) * (Ramp.Count - 1));
         return Ramp[Math.Clamp(index, 0, Ramp.Count - 1)];
     }
 
     /// <summary>Saturated heat colour for the left accent strip and edge emphasis.</summary>
     public Color Heat(double fraction)
     {
-        var t = Math.Clamp(double.IsNaN(fraction) ? 0 : fraction, 0, 1);
+        double t = Math.Clamp(double.IsNaN(fraction) ? 0 : fraction, 0, 1);
 
         // Perceptually the interesting range is the top third of the scale, so bias the
         // ramp: most operators in a plan are cheap and should stay visually quiet.
@@ -252,8 +253,8 @@ public sealed class PlanPalette
     /// </summary>
     public Color NodeFill(double fraction, bool dimmed)
     {
-        var t = Math.Clamp(double.IsNaN(fraction) ? 0 : fraction, 0, 1);
-        var fill = Lerp(NodeBase, Heat(t), 0.06 + (0.22 * Math.Pow(t, 0.7)));
+        double t = Math.Clamp(double.IsNaN(fraction) ? 0 : fraction, 0, 1);
+        Color fill = Lerp(NodeBase, Heat(t), 0.06 + (0.22 * Math.Pow(t, 0.7)));
         return dimmed ? Lerp(Surface, fill, 0.35) : fill;
     }
 
@@ -265,10 +266,10 @@ public sealed class PlanPalette
     /// </summary>
     public Color Diverging(double signedFraction)
     {
-        var t = Math.Clamp(double.IsNaN(signedFraction) ? 0 : signedFraction, -1, 1);
-        var magnitude = Math.Pow(Math.Abs(t), 0.6);
+        double t = Math.Clamp(double.IsNaN(signedFraction) ? 0 : signedFraction, -1, 1);
+        double magnitude = Math.Pow(Math.Abs(t), 0.6);
 
-        var neutral = Lerp(NodeBorder, TextTertiary, 0.4);
+        Color neutral = Lerp(NodeBorder, TextTertiary, 0.4);
         return t >= 0
             ? Lerp(neutral, Danger, magnitude)
             : Lerp(neutral, HeatCool, magnitude);

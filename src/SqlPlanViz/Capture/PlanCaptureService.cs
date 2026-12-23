@@ -53,19 +53,19 @@ public sealed class PlanCaptureService
             throw new PlanCaptureException("Enter a query to capture a plan for.");
         }
 
-        var documents = new List<string>();
+        List<string> documents = new();
 
         try
         {
-            await using var connection = new SqlConnection(BuildConnectionString(settings));
+            await using SqlConnection connection = new(BuildConnectionString(settings));
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
             // SET SHOWPLAN_XML must be alone in its batch, and issuing the SET separately
             // also keeps a query that legitimately starts with ";WITH" from being mangled.
-            var setOn = mode == CaptureMode.Actual
+            string setOn = mode == CaptureMode.Actual
                 ? "SET STATISTICS XML ON;"
                 : "SET SHOWPLAN_XML ON;";
-            var setOff = mode == CaptureMode.Actual
+            string setOff = mode == CaptureMode.Actual
                 ? "SET STATISTICS XML OFF;"
                 : "SET SHOWPLAN_XML OFF;";
 
@@ -73,11 +73,11 @@ public sealed class PlanCaptureService
 
             try
             {
-                await using var command = connection.CreateCommand();
+                await using SqlCommand command = connection.CreateCommand();
                 command.CommandText = query;
                 command.CommandTimeout = settings.CommandTimeoutSeconds;
 
-                await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
                 do
                 {
                     if (!IsShowplanResultSet(reader))
@@ -133,13 +133,13 @@ public sealed class PlanCaptureService
                     : "SQL Server returned no estimated plan for that query.");
         }
 
-        var statements = new List<PlanStatement>();
-        foreach (var doc in documents)
+        List<PlanStatement> statements = new();
+        foreach (string doc in documents)
         {
             statements.AddRange(ShowplanParser.Parse(doc).Statements);
         }
 
-        var label = mode == CaptureMode.Actual ? "Actual plan" : "Estimated plan";
+        string label = mode == CaptureMode.Actual ? "Actual plan" : "Estimated plan";
         return new ExecutionPlan
         {
             Statements = statements,
@@ -154,15 +154,15 @@ public sealed class PlanCaptureService
     {
         try
         {
-            await using var connection = new SqlConnection(BuildConnectionString(settings));
+            await using SqlConnection connection = new(BuildConnectionString(settings));
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-            await using var command = connection.CreateCommand();
+            await using SqlCommand command = connection.CreateCommand();
             command.CommandText = "SELECT @@VERSION;";
             command.CommandTimeout = 15;
-            var version = (string?)await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            string? version = (string?)await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
 
-            var firstLine = version?.Split('\n').FirstOrDefault()?.Trim() ?? "Connected";
+            string firstLine = version?.Split('\n').FirstOrDefault()?.Trim() ?? "Connected";
             return firstLine;
         }
         catch (SqlException ex)
@@ -190,7 +190,7 @@ public sealed class PlanCaptureService
 
         try
         {
-            await using var connection = new SqlConnection(BuildConnectionString(settings));
+            await using SqlConnection connection = new(BuildConnectionString(settings));
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
             await ExecuteNonQueryAsync(connection, script, settings, cancellationToken).ConfigureAwait(false);
         }
@@ -210,7 +210,7 @@ public sealed class PlanCaptureService
         ConnectionSettings settings,
         CancellationToken cancellationToken)
     {
-        await using var command = connection.CreateCommand();
+        await using SqlCommand command = connection.CreateCommand();
         command.CommandText = sql;
         command.CommandTimeout = settings.CommandTimeoutSeconds;
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -232,7 +232,7 @@ public sealed class PlanCaptureService
             throw new PlanCaptureException("Enter a server name.");
         }
 
-        var builder = new SqlConnectionStringBuilder
+        SqlConnectionStringBuilder builder = new()
         {
             DataSource = settings.Server.Trim(),
             ApplicationName = "Sagaro PlanLens",
@@ -304,7 +304,7 @@ public sealed class PlanCaptureService
     /// </summary>
     private static IReadOnlyList<SqlErrorDetail> Describe(SqlException ex)
     {
-        var errors = new List<SqlErrorDetail>(ex.Errors.Count);
+        List<SqlErrorDetail> errors = new(ex.Errors.Count);
         foreach (SqlError error in ex.Errors)
         {
             errors.Add(new SqlErrorDetail(
@@ -319,7 +319,7 @@ public sealed class PlanCaptureService
 
     private static string DescribeSqlError(SqlException ex)
     {
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.Append(ex.Message.Trim());
 
         // The first error is usually the useful one; the rest are transport noise.

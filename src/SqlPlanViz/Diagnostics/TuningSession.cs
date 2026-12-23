@@ -127,23 +127,23 @@ public sealed class TuningSession
                 return [];
             }
 
-            var added = diff.Nodes.Where(n => n.Kind == PlanDiffKind.Added && n.After is not null).ToList();
-            var removed = diff.Nodes.Where(n => n.Kind == PlanDiffKind.Removed && n.Before is not null).ToList();
-            var described = new List<string>();
-            var usedAdded = new HashSet<PlanNodeDelta>();
-            var usedRemoved = new HashSet<PlanNodeDelta>();
+            List<PlanNodeDelta> added = diff.Nodes.Where(n => n.Kind == PlanDiffKind.Added && n.After is not null).ToList();
+            List<PlanNodeDelta> removed = diff.Nodes.Where(n => n.Kind == PlanDiffKind.Removed && n.Before is not null).ToList();
+            List<string> described = new();
+            HashSet<PlanNodeDelta> usedAdded = new();
+            HashSet<PlanNodeDelta> usedRemoved = new();
 
             // A scan replacing a seek on the same table is one change, not two, and saying so
             // is the difference between a useful headline and a list of operator names.
-            foreach (var gone in removed)
+            foreach (PlanNodeDelta gone in removed)
             {
-                var target = Normalize(gone.Before!.ObjectName);
+                string target = Normalize(gone.Before!.ObjectName);
                 if (target.Length == 0)
                 {
                     continue;
                 }
 
-                var replacement = added.FirstOrDefault(a =>
+                PlanNodeDelta? replacement = added.FirstOrDefault(a =>
                     !usedAdded.Contains(a)
                     && Normalize(a.After!.ObjectName) == target
                     && a.After!.PhysicalOp != gone.Before!.PhysicalOp);
@@ -158,14 +158,14 @@ public sealed class TuningSession
                 described.Add($"{gone.Before!.PhysicalOp} → {replacement.After!.PhysicalOp} on {Short(gone.Before!.ObjectName)}");
             }
 
-            foreach (var group in added.Where(a => !usedAdded.Contains(a)).GroupBy(a => a.After!.PhysicalOp))
+            foreach (IGrouping<string, PlanNodeDelta> group in added.Where(a => !usedAdded.Contains(a)).GroupBy(a => a.After!.PhysicalOp))
             {
                 described.Add(group.Count() == 1
                     ? $"{group.Key} added"
                     : $"{group.Count()} × {group.Key} added");
             }
 
-            foreach (var group in removed.Where(r => !usedRemoved.Contains(r)).GroupBy(r => r.Before!.PhysicalOp))
+            foreach (IGrouping<string, PlanNodeDelta> group in removed.Where(r => !usedRemoved.Contains(r)).GroupBy(r => r.Before!.PhysicalOp))
             {
                 described.Add(group.Count() == 1
                     ? $"{group.Key} removed"
@@ -193,18 +193,18 @@ public sealed class TuningSession
                     : $"Baseline pinned  ·  estimated cost {Format.Cost(CurrentCost)}";
             }
 
-            var arrow = Direction switch
+            string arrow = Direction switch
             {
                 TuningDirection.Improved => "↓",
                 TuningDirection.Regressed => "↑",
                 _ => "→",
             };
 
-            var percent = BaselineMetric > 0
+            string percent = BaselineMetric > 0
                 ? $"  {arrow} {Math.Abs(CostFraction) * 100:0.#}%"
                 : string.Empty;
 
-            var verdict = Direction switch
+            string verdict = Direction switch
             {
                 TuningDirection.Improved => "Better",
                 TuningDirection.Regressed => "Worse",
@@ -224,14 +224,14 @@ public sealed class TuningSession
     {
         get
         {
-            var parts = new List<string>();
+            List<string> parts = new();
 
             if (IsStale)
             {
                 parts.Add("Edited since this plan was captured — press Ctrl+Enter to re-plan");
             }
 
-            var shapes = ShapeChanges;
+            IReadOnlyList<string> shapes = ShapeChanges;
             if (shapes.Count > 0)
             {
                 parts.Add(string.Join("  ·  ", shapes.Take(3)));
@@ -272,14 +272,14 @@ public sealed class TuningSession
     /// </summary>
     private static string Short(string? objectName)
     {
-        var text = objectName ?? string.Empty;
-        var asIndex = text.IndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
+        string text = objectName ?? string.Empty;
+        int asIndex = text.IndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
         if (asIndex >= 0)
         {
             text = text[..asIndex];
         }
 
-        var parts = text.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        string[] parts = text.Split('.', StringSplitOptions.RemoveEmptyEntries);
         return (parts.Length == 0 ? text : parts[^1]).Trim('[', ']');
     }
 }

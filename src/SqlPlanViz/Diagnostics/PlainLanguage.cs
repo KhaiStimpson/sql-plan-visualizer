@@ -23,7 +23,7 @@ public static partial class PlainLanguage
     /// <summary>Plain headline for a finding.</summary>
     public static string Title(PlanFinding finding)
     {
-        var node = finding.Nodes.Count > 0 ? finding.Nodes[0] : null;
+        PlanNode? node = finding.Nodes.Count > 0 ? finding.Nodes[0] : null;
 
         return finding.RuleId switch
         {
@@ -89,7 +89,7 @@ public static partial class PlainLanguage
     /// <summary>Plain explanation for a finding.</summary>
     public static string Why(PlanFinding finding, PlanStatement statement)
     {
-        var node = finding.Nodes.Count > 0 ? finding.Nodes[0] : null;
+        PlanNode? node = finding.Nodes.Count > 0 ? finding.Nodes[0] : null;
 
         return finding.RuleId switch
         {
@@ -135,7 +135,7 @@ public static partial class PlainLanguage
     /// <summary>Plain version of a fix summary.</summary>
     public static string FixSummary(Fix fix)
     {
-        var s = fix.Summary;
+        string s = fix.Summary;
         bool Has(string text) => s.Contains(text, StringComparison.OrdinalIgnoreCase);
 
         return fix.Kind switch
@@ -216,10 +216,10 @@ public static partial class PlainLanguage
             return [];
         }
 
-        var claimed = new bool[text.Length];
-        var found = new List<(int Position, GlossaryTerm Term)>();
+        bool[] claimed = new bool[text.Length];
+        List<(int Position, GlossaryTerm Term)> found = new();
 
-        foreach (var term in Terms.OrderByDescending(t => t.Term.Length))
+        foreach (GlossaryTerm term in Terms.OrderByDescending(t => t.Term.Length))
         {
             int? first = null;
             foreach (Match m in Regex.Matches(text, @"(?<![A-Za-z])" + Regex.Escape(term.Term), RegexOptions.IgnoreCase))
@@ -229,7 +229,7 @@ public static partial class PlainLanguage
                     continue;
                 }
 
-                for (var i = m.Index; i < m.Index + m.Length; i++)
+                for (int i = m.Index; i < m.Index + m.Length; i++)
                 {
                     claimed[i] = true;
                 }
@@ -264,7 +264,7 @@ public static partial class PlainLanguage
             return string.Empty;
         }
 
-        var lines = predicate
+        IEnumerable<string> lines = predicate
             .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(PrettifyOne)
             .Where(l => l.Length > 0)
@@ -279,15 +279,15 @@ public static partial class PlainLanguage
     /// </summary>
     public static string NodeSentence(PlanNode node, string? sql = null)
     {
-        var table = TableOf(node);
-        var op = node.PhysicalOp;
-        var logical = node.LogicalOp;
-        var filter = string.IsNullOrEmpty(node.Predicate) ? string.Empty : $", keeping only {Prettify(node.Predicate)}";
+        string table = TableOf(node);
+        string op = node.PhysicalOp;
+        string logical = node.LogicalOp;
+        string filter = string.IsNullOrEmpty(node.Predicate) ? string.Empty : $", keeping only {Prettify(node.Predicate)}";
 
         if (op.Contains("Lookup", StringComparison.OrdinalIgnoreCase))
         {
-            var columns = node.OutputList.Select(StripQualifier).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var what = columns.Count == 0 ? "the remaining columns" : JoinAnd(columns);
+            List<string> columns = node.OutputList.Select(StripQualifier).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            string what = columns.Count == 0 ? "the remaining columns" : JoinAnd(columns);
             return $"Go back to {table} for {what}, once per row{filter}";
         }
 
@@ -364,7 +364,7 @@ public static partial class PlainLanguage
     /// </summary>
     public static string NodeTechnical(PlanNode node)
     {
-        var name = node.PhysicalOp;
+        string name = node.PhysicalOp;
         if (!string.IsNullOrEmpty(node.LogicalOp) && node.LogicalOp != node.PhysicalOp
             && node.PhysicalOp is "Nested Loops" or "Hash Match" or "Merge Join" or "Parallelism" or "Sort" or "Adaptive Join")
         {
@@ -388,7 +388,7 @@ public static partial class PlainLanguage
             return null;
         }
 
-        var (granted, used) = SpillMemory(node, statement);
+        (double? granted, double? used) = SpillMemory(node, statement);
         return granted is double g && used is double u && u > g
             ? $"Needed {Memory(u)} of memory, was given {Memory(g)}, wrote the rest to disk"
             : "Ran out of memory and wrote the rest to disk";
@@ -438,7 +438,7 @@ public static partial class PlainLanguage
             return TableOf(node);
         }
 
-        var (table, index) = SplitObjectName(name, node);
+        (string table, string? index) = SplitObjectName(name, node);
         return index ?? table;
     }
 
@@ -454,7 +454,7 @@ public static partial class PlainLanguage
 
     private static string NonSargableTitle(PlanNode? node)
     {
-        var column = node is null ? null : FirstWrappedColumn(node.Predicate ?? node.SeekPredicate);
+        string? column = node is null ? null : FirstWrappedColumn(node.Predicate ?? node.SeekPredicate);
         return column is null
             ? "This filter can't use an index"
             : $"The filter on {column} can't use an index";
@@ -462,8 +462,8 @@ public static partial class PlainLanguage
 
     private static string CostDivergenceTitle(PlanFinding finding, PlanNode? node)
     {
-        var m = Regex.Match(finding.Title, @"est\s+([\d.]+%)\s+vs\s+actual\s+([\d.]+%)");
-        var step = node is null
+        Match m = Regex.Match(finding.Title, @"est\s+([\d.]+%)\s+vs\s+actual\s+([\d.]+%)");
+        string step = node is null
             ? "This step"
             : node.ObjectTable is { } table ? $"The {StepNoun(node)} on {table}" : $"The {StepNoun(node)}";
         return m.Success
@@ -473,14 +473,14 @@ public static partial class PlainLanguage
 
     private static string MissingIndexMergeTitle(string technical)
     {
-        var m = Regex.Match(technical, @"^(\d+) overlapping index suggestions on (.+?) can merge");
+        Match m = Regex.Match(technical, @"^(\d+) overlapping index suggestions on (.+?) can merge");
         if (!m.Success)
         {
             return "Several suggested indexes can be combined into one";
         }
 
-        var table = m.Groups[2].Value;
-        var dot = table.LastIndexOf('.');
+        string table = m.Groups[2].Value;
+        int dot = table.LastIndexOf('.');
         return $"{m.Groups[1].Value} suggested indexes on {(dot >= 0 ? table[(dot + 1)..] : table)} can be one";
     }
 
@@ -488,13 +488,13 @@ public static partial class PlainLanguage
 
     private static string SpillWhy(PlanNode node, PlanStatement statement)
     {
-        var (granted, used) = SpillMemory(node, statement);
-        var memory = granted is double g && used is double u && u > g
+        (double? granted, double? used) = SpillMemory(node, statement);
+        string memory = granted is double g && used is double u && u > g
             ? $"It was given {Memory(g)} but needed about {Memory(u)}"
             : "It wasn't given enough memory for the rows it received";
 
-        var underestimated = node.DescendantsAndSelf().Any(n => n.HasBadEstimate && n.ActualRows > n.EstimatedRowsTotal);
-        var cause = underestimated
+        bool underestimated = node.DescendantsAndSelf().Any(n => n.HasBadEstimate && n.ActualRows > n.EstimatedRowsTotal);
+        string cause = underestimated
             ? ", because SQL Server expected far fewer rows than arrived."
             : ". That usually happens when SQL Server expects fewer rows than actually arrive.";
 
@@ -503,12 +503,12 @@ public static partial class PlainLanguage
 
     private static string LookupWhy(PlanNode node, PlanStatement statement)
     {
-        var table = TableOf(node);
-        var executions = node.ActualExecutions ?? node.EstimatedExecutions;
-        var columns = node.OutputList.Select(StripQualifier).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var what = columns.Count == 0 ? "every column the query needs" : JoinAnd(columns);
+        string table = TableOf(node);
+        double executions = node.ActualExecutions ?? node.EstimatedExecutions;
+        List<string> columns = node.OutputList.Select(StripQualifier).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        string what = columns.Count == 0 ? "every column the query needs" : JoinAnd(columns);
 
-        var text = $"The index SQL Server used to find the rows doesn't hold {what}, so for each of the "
+        string text = $"The index SQL Server used to find the rows doesn't hold {what}, so for each of the "
                    + $"{Count(executions)} rows it went back to the {table} table to fetch them, one at a time.";
 
         if (node.SelfTimeMs is double self && Elapsed(statement) is double elapsed && elapsed > 0)
@@ -521,7 +521,7 @@ public static partial class PlainLanguage
 
     private static string EstimateWhy(PlanNode node, double actual)
     {
-        var table = node.ObjectTable is null ? $"the {StepNoun(node)}" : node.ObjectTable;
+        string table = node.ObjectTable is null ? $"the {StepNoun(node)}" : node.ObjectTable;
         if (actual > node.EstimatedRowsTotal)
         {
             return $"SQL Server planned for {RowsText(node.EstimatedRowsTotal)} from {table}, but {Count(actual)} arrived — "
@@ -535,7 +535,7 @@ public static partial class PlainLanguage
 
     private static string NonSargableWhy(PlanNode node)
     {
-        var predicate = Prettify(node.Predicate ?? node.SeekPredicate);
+        string predicate = Prettify(node.Predicate ?? node.SeekPredicate);
         return $"The filter {predicate} changes the column before comparing it, so SQL Server has to work it out "
                + "for every row instead of jumping straight to the matching ones in an index. "
                + "Comparing the bare column against a range of values gives the same result and can use an index.";
@@ -543,13 +543,13 @@ public static partial class PlainLanguage
 
     private static string ConversionWhy(PlanFinding finding)
     {
-        var expression = finding.Nodes.Count > 0
+        string? expression = finding.Nodes.Count > 0
             ? finding.Nodes[0].Warnings.FirstOrDefault(w => w.Type == "PlanAffectingConvert")?.Detail
             : null;
-        var colon = expression?.IndexOf(':') ?? -1;
-        var value = colon >= 0 ? Prettify(expression![(colon + 1)..]) : Prettify(expression);
+        int colon = expression?.IndexOf(':') ?? -1;
+        string value = colon >= 0 ? Prettify(expression![(colon + 1)..]) : Prettify(expression);
 
-        var subject = string.IsNullOrEmpty(value) ? "A value" : value;
+        string subject = string.IsNullOrEmpty(value) ? "A value" : value;
         return $"{subject} has a different type from the column it's compared with, so SQL Server converts it first. "
                + "A mismatch like this can stop an index being used and makes row counts harder to predict. "
                + "Declaring it with the column's own type removes the conversion.";
@@ -557,7 +557,7 @@ public static partial class PlainLanguage
 
     private static string StaleWhy(PlanFinding finding, PlanNode node, PlanStatement statement)
     {
-        var estimate = node.ActualRows is double actual
+        string estimate = node.ActualRows is double actual
             ? $" Here it expected {RowsText(node.EstimatedRowsTotal)} and got {Count(actual)}."
             : string.Empty;
 
@@ -566,9 +566,9 @@ public static partial class PlainLanguage
             return $"SQL Server has no summary of the values in some {TableOf(node)} columns, so it had to guess how many rows would match.{estimate}";
         }
 
-        var mods = Regex.Match(finding.Title, @"([\d,.]+) modifications");
-        var changed = mods.Success ? $"About {mods.Groups[1].Value} rows have changed" : "Many rows have changed";
-        var when = statement.Summary.StatisticsUsed
+        Match mods = Regex.Match(finding.Title, @"([\d,.]+) modifications");
+        string changed = mods.Success ? $"About {mods.Groups[1].Value} rows have changed" : "Many rows have changed";
+        string when = statement.Summary.StatisticsUsed
             .Where(s => s.ModificationCount is not null && finding.Title.Contains(s.StatisticsName, StringComparison.OrdinalIgnoreCase))
             .Select(s => s.LastUpdate)
             .FirstOrDefault() is DateTime d
@@ -580,34 +580,34 @@ public static partial class PlainLanguage
 
     private static string WaitWhy(PlanStatement statement)
     {
-        var waits = statement.Summary.Waits;
+        IReadOnlyList<WaitStat> waits = statement.Summary.Waits;
         if (waits.Count == 0 || Elapsed(statement) is not double elapsed)
         {
             return "Most of the time went on waiting rather than running the query, so changing the query won't help much.";
         }
 
-        var total = waits.Sum(w => w.WaitTimeMs);
-        var worst = waits.OrderByDescending(w => w.WaitTimeMs).First();
+        double total = waits.Sum(w => w.WaitTimeMs);
+        WaitStat worst = waits.OrderByDescending(w => w.WaitTimeMs).First();
         return $"{Format.Milliseconds(total)} of the {Format.Milliseconds(elapsed)} was spent waiting, mostly for "
                + $"{WaitMeaning(worst.WaitType)}. Changing the query won't remove that wait; the delay is somewhere else.";
     }
 
     private static string GaveUpWhy(PlanStatement statement)
     {
-        var reason = statement.Summary.Compile?.EarlyAbortReason == "MemoryLimitExceeded" ? "memory" : "time";
+        string reason = statement.Summary.Compile?.EarlyAbortReason == "MemoryLimitExceeded" ? "memory" : "time";
         return $"The query is complex enough that SQL Server ran out of {reason} searching for a plan and used the best one "
                + "it had found so far. A better plan may exist, so simplifying the query can help more than tuning this one.";
     }
 
     private static string SniffingWhy(PlanStatement statement)
     {
-        var sniffed = statement.Summary.Parameters.Where(p => p.Sniffed).ToList();
+        List<ParameterInfo> sniffed = statement.Summary.Parameters.Where(p => p.Sniffed).ToList();
         if (sniffed.Count == 0)
         {
             return "The plan was built for different parameter values than this run used, so it suits those values, not these.";
         }
 
-        var parts = sniffed.Select(p =>
+        IEnumerable<string> parts = sniffed.Select(p =>
             $"The plan was built when {p.Name} was {Unparen(p.CompiledValue) ?? "a different value"}, but this run used {Unparen(p.RuntimeValue) ?? "another"}.");
         return string.Join(" ", parts)
                + " Those values match very different numbers of rows, so a plan that suited the first is wrong for this one.";
@@ -615,7 +615,7 @@ public static partial class PlainLanguage
 
     private static string FatLoopWhy(PlanNode loop, PlanNode inner)
     {
-        var n = Count(LoopExecutions(loop));
+        string n = Count(LoopExecutions(loop));
         return $"For each of the {n} rows from the first step, SQL Server repeats the {TableOf(inner)} step. "
                + $"Each repeat is cheap, but {n} of them add up to most of the query's work.";
     }
@@ -634,10 +634,10 @@ public static partial class PlainLanguage
 
     private static string ResidualWhy(PlanNode node, PlanStatement statement)
     {
-        var parent = statement.AllNodes.FirstOrDefault(n => n.Children.Contains(node));
-        var read = node.ActualRows ?? node.EstimatedRowsTotal;
-        var kept = parent?.ActualRows ?? parent?.EstimatedRowsTotal;
-        var keptText = kept is double k ? $", but only {Count(k)} were kept" : string.Empty;
+        PlanNode? parent = statement.AllNodes.FirstOrDefault(n => n.Children.Contains(node));
+        double read = node.ActualRows ?? node.EstimatedRowsTotal;
+        double? kept = parent?.ActualRows ?? parent?.EstimatedRowsTotal;
+        string keptText = kept is double k ? $", but only {Count(k)} were kept" : string.Empty;
         return $"It read {Count(read)} rows from {TableOf(node)}{keptText}. The filter {Prettify(node.Predicate)} is checked "
                + "one row at a time after reading, instead of being used to find the rows directly.";
     }
@@ -646,7 +646,7 @@ public static partial class PlainLanguage
 
     private static string SeekClause(PlanNode node, string? sql)
     {
-        var seek = Prettify(node.SeekPredicate);
+        string seek = Prettify(node.SeekPredicate);
         if (string.IsNullOrEmpty(seek))
         {
             return "using an index";
@@ -656,10 +656,10 @@ public static partial class PlainLanguage
         // reader; describe the real parts and say where the range came from.
         if (Regex.IsMatch(seek, @"Expr\d+"))
         {
-            var real = Regex.Split(seek, @"\s+AND\s+", RegexOptions.IgnoreCase)
+            List<string> real = Regex.Split(seek, @"\s+AND\s+", RegexOptions.IgnoreCase)
                 .Where(part => !Regex.IsMatch(part, @"Expr\d+"))
                 .ToList();
-            var head = real.Count == 1 ? SeekText(real[0], node, sql) : null;
+            string? head = real.Count == 1 ? SeekText(real[0], node, sql) : null;
             return head is null
                 ? "within the range worked out in the step before"
                 : $"{head}, within the range worked out in the step before";
@@ -679,8 +679,8 @@ public static partial class PlainLanguage
         // predicate is just the value ("@CustomerId"). The query text says which column it is.
         if (!string.IsNullOrEmpty(sql) && Regex.IsMatch(seek, @"^[@\w.'\-]+$"))
         {
-            var escaped = Regex.Escape(seek);
-            var m = Regex.Match(sql, @"([\w.\[\]]+)\s*=\s*" + escaped + @"(?![\w])");
+            string escaped = Regex.Escape(seek);
+            Match m = Regex.Match(sql, @"([\w.\[\]]+)\s*=\s*" + escaped + @"(?![\w])");
             if (!m.Success)
             {
                 m = Regex.Match(sql, escaped + @"\s*=\s*([\w.\[\]]+)");
@@ -688,7 +688,7 @@ public static partial class PlainLanguage
 
             if (m.Success)
             {
-                var column = StripQualifier(m.Groups[1].Value.Replace("[", string.Empty).Replace("]", string.Empty));
+                string column = StripQualifier(m.Groups[1].Value.Replace("[", string.Empty).Replace("]", string.Empty));
                 return $"where {column} = {seek}";
             }
         }
@@ -703,9 +703,9 @@ public static partial class PlainLanguage
             return "Repeat the next step once per row";
         }
 
-        var outer = node.Children[0];
-        var inner = node.Children[1];
-        var logical = node.LogicalOp;
+        PlanNode outer = node.Children[0];
+        PlanNode inner = node.Children[1];
+        string logical = node.LogicalOp;
 
         if (logical.Contains("Anti Semi", StringComparison.OrdinalIgnoreCase))
         {
@@ -739,7 +739,7 @@ public static partial class PlainLanguage
 
     private static string HashMatchSentence(PlanNode node)
     {
-        var logical = node.LogicalOp;
+        string logical = node.LogicalOp;
         if (logical.Contains("Aggregate", StringComparison.OrdinalIgnoreCase))
         {
             return "Group the rows and add them up";
@@ -771,7 +771,7 @@ public static partial class PlainLanguage
             return "the rows";
         }
 
-        var table = node.Children[childIndex].DescendantsAndSelf().Select(n => n.ObjectTable).FirstOrDefault(t => t is not null);
+        string? table = node.Children[childIndex].DescendantsAndSelf().Select(n => n.ObjectTable).FirstOrDefault(t => t is not null);
         return table is null ? "the rows so far" : $"the {table} rows";
     }
 
@@ -823,26 +823,26 @@ public static partial class PlainLanguage
 
     private static string StripQualifier(string column)
     {
-        var idx = column.LastIndexOf('.');
+        int idx = column.LastIndexOf('.');
         return idx >= 0 ? column[(idx + 1)..] : column;
     }
 
     private static (string Table, string? Index) SplitObjectName(string name, PlanNode node)
     {
         // ShowplanParser formats objects as "schema.table[ AS alias][.index]".
-        var asAt = name.IndexOf(" AS ", StringComparison.Ordinal);
+        int asAt = name.IndexOf(" AS ", StringComparison.Ordinal);
         string? index = null;
         string tablePart;
         if (asAt >= 0)
         {
             tablePart = name[..asAt];
-            var afterAlias = name[(asAt + 4)..];
-            var dot = afterAlias.IndexOf('.');
+            string afterAlias = name[(asAt + 4)..];
+            int dot = afterAlias.IndexOf('.');
             index = dot >= 0 ? afterAlias[(dot + 1)..] : null;
         }
         else
         {
-            var parts = name.Split('.');
+            string[] parts = name.Split('.');
             if (parts.Length >= 3)
             {
                 tablePart = $"{parts[0]}.{parts[1]}";
@@ -859,7 +859,7 @@ public static partial class PlainLanguage
             }
         }
 
-        var table = node.ObjectTable ?? StripQualifier(tablePart);
+        string table = node.ObjectTable ?? StripQualifier(tablePart);
         return (table, string.IsNullOrEmpty(index) ? null : index);
     }
 
@@ -879,7 +879,7 @@ public static partial class PlainLanguage
 
     private static string StatsTable(PlanFinding finding, PlanNode? node)
     {
-        var m = Regex.Match(finding.Title, @"on\s+(?:\w+\.)?(\w+)\.");
+        Match m = Regex.Match(finding.Title, @"on\s+(?:\w+\.)?(\w+)\.");
         return m.Success ? m.Groups[1].Value : TableOf(node);
     }
 
@@ -893,7 +893,7 @@ public static partial class PlainLanguage
 
     private static string? RatioFromTitle(string title, string pattern)
     {
-        var m = Regex.Match(title, pattern);
+        Match m = Regex.Match(title, pattern);
         return m.Success ? m.Groups[1].Value : null;
     }
 
@@ -904,7 +904,7 @@ public static partial class PlainLanguage
             return null;
         }
 
-        var m = Regex.Match(Prettify(predicate), @"\w+\((?:\w+,\s*)?(?:\w+\.)?(\w+)");
+        Match m = Regex.Match(Prettify(predicate), @"\w+\((?:\w+,\s*)?(?:\w+\.)?(\w+)");
         return m.Success ? m.Groups[1].Value : null;
     }
 
@@ -913,10 +913,10 @@ public static partial class PlainLanguage
 
     private static (double? Granted, double? Used) SpillMemory(PlanNode node, PlanStatement statement)
     {
-        foreach (var w in node.Warnings.Where(IsSpill))
+        foreach (PlanWarning w in node.Warnings.Where(IsSpill))
         {
-            var g = Regex.Match(w.Detail ?? string.Empty, @"granted\s+([\d.]+)KB", RegexOptions.IgnoreCase);
-            var u = Regex.Match(w.Detail ?? string.Empty, @"used\s+([\d.]+)KB", RegexOptions.IgnoreCase);
+            Match g = Regex.Match(w.Detail ?? string.Empty, @"granted\s+([\d.]+)KB", RegexOptions.IgnoreCase);
+            Match u = Regex.Match(w.Detail ?? string.Empty, @"used\s+([\d.]+)KB", RegexOptions.IgnoreCase);
             if (g.Success && u.Success)
             {
                 return (double.Parse(g.Groups[1].Value, CultureInfo.InvariantCulture),
@@ -924,7 +924,7 @@ public static partial class PlainLanguage
             }
         }
 
-        var grant = statement.Root.MemoryGrant ?? statement.Summary.MemoryGrant;
+        MemoryGrantInfo? grant = statement.Root.MemoryGrant ?? statement.Summary.MemoryGrant;
         return (grant?.GrantedMemoryKb, grant?.MaxUsedMemoryKb);
     }
 

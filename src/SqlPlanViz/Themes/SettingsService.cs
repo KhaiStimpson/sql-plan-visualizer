@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SqlPlanViz.Common;
 
 namespace SqlPlanViz.Themes;
 
@@ -59,7 +60,7 @@ public sealed class SettingsService
         {
             try
             {
-                var value = _root["InspectorWidth"]?.GetValue<double>() ?? DefaultInspectorWidth;
+                double value = _root["InspectorWidth"]?.GetValue<double>() ?? DefaultInspectorWidth;
                 return double.IsFinite(value) && value > 0 ? value : DefaultInspectorWidth;
             }
             catch (Exception)
@@ -75,7 +76,7 @@ public sealed class SettingsService
     {
         try
         {
-            return _root[key]?.GetValue<string>() is { } text && Enum.TryParse<T>(text, ignoreCase: true, out var parsed)
+            return _root[key]?.GetValue<string>() is { } text && Enum.TryParse<T>(text, ignoreCase: true, out T parsed)
                 ? parsed
                 : fallback;
         }
@@ -121,7 +122,7 @@ public sealed class SettingsService
             {
                 if (JsonNode.Parse(File.ReadAllText(_legacyFilePath)) is JsonObject legacy
                     && legacy["Theme"]?.GetValue<string>() is { } theme
-                    && Enum.TryParse<ThemePreference>(theme, ignoreCase: true, out var parsed))
+                    && Enum.TryParse<ThemePreference>(theme, ignoreCase: true, out ThemePreference parsed))
                 {
                     _root["Theme"] = parsed.ToString();
                 }

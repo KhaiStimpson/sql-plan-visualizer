@@ -12,7 +12,7 @@ public static class Format
             return "–";
         }
 
-        var abs = Math.Abs(value);
+        double abs = Math.Abs(value);
         return abs switch
         {
             >= 1_000_000_000 => (value / 1_000_000_000).ToString("0.##", CultureInfo.InvariantCulture) + "B",

@@ -28,7 +28,7 @@ public sealed class SqlEditorAutomationPeer : FrameworkElementAutomationPeer, IT
 
     protected override string GetNameCore()
     {
-        var name = base.GetNameCore();
+        string name = base.GetNameCore();
         return string.IsNullOrEmpty(name) ? "T-SQL editor" : name;
     }
 
@@ -95,7 +95,7 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
 
     private void Clamp()
     {
-        var length = Document.Length;
+        int length = Document.Length;
         _start = Math.Clamp(_start, 0, length);
         _end = Math.Clamp(_end, _start, length);
     }
@@ -112,8 +112,8 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
             return 0;
         }
 
-        var mine = endpoint == TextPatternRangeEndpoint.Start ? _start : _end;
-        var theirs = targetEndpoint == TextPatternRangeEndpoint.Start ? other._start : other._end;
+        int mine = endpoint == TextPatternRangeEndpoint.Start ? _start : _end;
+        int theirs = targetEndpoint == TextPatternRangeEndpoint.Start ? other._start : other._end;
         return mine.CompareTo(theirs);
     }
 
@@ -127,21 +127,21 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
                 break;
 
             case TextUnit.Word:
-            {
-                var (start, length) = Document.WordAt(_start);
-                _start = start;
-                _end = start + length;
-                break;
-            }
+                {
+                    (int start, int length) = Document.WordAt(_start);
+                    _start = start;
+                    _end = start + length;
+                    break;
+                }
 
             case TextUnit.Line:
             case TextUnit.Paragraph:
-            {
-                var line = Document.LineOf(_start);
-                _start = Document.GetLineStart(line);
-                _end = Document.GetLineEnd(line);
-                break;
-            }
+                {
+                    int line = Document.LineOf(_start);
+                    _start = Document.GetLineStart(line);
+                    _end = Document.GetLineEnd(line);
+                    break;
+                }
 
             default:
                 _start = 0;
@@ -161,9 +161,9 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
             return null;
         }
 
-        var haystack = Document.GetText(_start, _end - _start);
-        var comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var index = backward ? haystack.LastIndexOf(text, comparison) : haystack.IndexOf(text, comparison);
+        string haystack = Document.GetText(_start, _end - _start);
+        StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        int index = backward ? haystack.LastIndexOf(text, comparison) : haystack.IndexOf(text, comparison);
         return index < 0
             ? null
             : new SqlEditorTextRange(_peer, _owner, _start + index, _start + index + text.Length);
@@ -177,7 +177,7 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
 
     public string GetText(int maxLength)
     {
-        var length = _end - _start;
+        int length = _end - _start;
         if (maxLength >= 0)
         {
             length = Math.Min(length, maxLength);
@@ -188,7 +188,7 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
 
     public int Move(TextUnit unit, int count)
     {
-        var moved = MoveEndpointByUnit(TextPatternRangeEndpoint.Start, unit, count);
+        int moved = MoveEndpointByUnit(TextPatternRangeEndpoint.Start, unit, count);
         _end = _start;
         ExpandToEnclosingUnit(unit);
         return moved;
@@ -196,13 +196,13 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
 
     public int MoveEndpointByUnit(TextPatternRangeEndpoint endpoint, TextUnit unit, int count)
     {
-        var offset = endpoint == TextPatternRangeEndpoint.Start ? _start : _end;
-        var moved = 0;
-        var direction = Math.Sign(count);
+        int offset = endpoint == TextPatternRangeEndpoint.Start ? _start : _end;
+        int moved = 0;
+        int direction = Math.Sign(count);
 
-        for (var i = 0; i < Math.Abs(count); i++)
+        for (int i = 0; i < Math.Abs(count); i++)
         {
-            var next = Step(offset, unit, direction);
+            int next = Step(offset, unit, direction);
             if (next == offset)
             {
                 break;
@@ -244,10 +244,10 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
 
             case TextUnit.Line:
             case TextUnit.Paragraph:
-            {
-                var line = Math.Clamp(Document.LineOf(offset) + direction, 0, Document.LineCount - 1);
-                return Document.GetLineStart(line);
-            }
+                {
+                    int line = Math.Clamp(Document.LineOf(offset) + direction, 0, Document.LineCount - 1);
+                    return Document.GetLineStart(line);
+                }
 
             default:
                 return direction > 0 ? Document.Length : 0;
@@ -261,7 +261,7 @@ internal sealed class SqlEditorTextRange : ITextRangeProvider
             return;
         }
 
-        var value = targetEndpoint == TextPatternRangeEndpoint.Start ? other._start : other._end;
+        int value = targetEndpoint == TextPatternRangeEndpoint.Start ? other._start : other._end;
         if (endpoint == TextPatternRangeEndpoint.Start)
         {
             _start = value;

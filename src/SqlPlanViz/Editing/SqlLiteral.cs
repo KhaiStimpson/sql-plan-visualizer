@@ -26,15 +26,15 @@ public static class SqlLiteral
     /// <summary>The bare type name, with any length or precision suffix removed.</summary>
     public static string BaseType(string dataType)
     {
-        var text = (dataType ?? string.Empty).Trim();
-        var paren = text.IndexOf('(');
+        string text = (dataType ?? string.Empty).Trim();
+        int paren = text.IndexOf('(');
         if (paren >= 0)
         {
             text = text[..paren];
         }
 
         // A user-defined or table type arrives schema-qualified; the last part is the name.
-        var dot = text.LastIndexOf('.');
+        int dot = text.LastIndexOf('.');
         return (dot >= 0 ? text[(dot + 1)..] : text).Trim().ToLowerInvariant();
     }
 
@@ -62,8 +62,8 @@ public static class SqlLiteral
             return LiteralResult.Ok("NULL");
         }
 
-        var text = value ?? string.Empty;
-        var baseType = BaseType(dataType);
+        string text = value ?? string.Empty;
+        string baseType = BaseType(dataType);
 
         if (IsBit(dataType))
         {
@@ -82,14 +82,14 @@ public static class SqlLiteral
 
         if (IsGuid(dataType))
         {
-            return Guid.TryParse(text.Trim(), out var guid)
+            return Guid.TryParse(text.Trim(), out Guid guid)
                 ? LiteralResult.Ok($"'{guid:D}'")
                 : LiteralResult.Invalid("Enter a GUID, e.g. 6F9619FF-8B86-D011-B42D-00C04FC964FF.");
         }
 
         if (IsBinary(dataType))
         {
-            var hex = text.Trim();
+            string hex = text.Trim();
             if (hex.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
             {
                 hex = hex[2..];
@@ -107,13 +107,13 @@ public static class SqlLiteral
 
         if (IsDateTime(dataType))
         {
-            var trimmed = text.Trim();
+            string trimmed = text.Trim();
             if (trimmed.Length == 0)
             {
                 return LiteralResult.Invalid($"Enter a {baseType} value, or tick NULL.");
             }
 
-            if (!DateTimeOffset.TryParse(trimmed, CultureInfo.CurrentCulture, DateTimeStyles.None, out var parsed)
+            if (!DateTimeOffset.TryParse(trimmed, CultureInfo.CurrentCulture, DateTimeStyles.None, out DateTimeOffset parsed)
                 && !DateTimeOffset.TryParse(trimmed, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsed))
             {
                 return LiteralResult.Invalid($"'{trimmed}' is not a valid {baseType}.");
@@ -121,7 +121,7 @@ public static class SqlLiteral
 
             // ISO 8601 is the one format SQL Server reads the same way under every language
             // and DATEFORMAT setting.
-            var format = baseType switch
+            string format = baseType switch
             {
                 "date" => "yyyy-MM-dd",
                 "time" => "HH:mm:ss.fffffff",

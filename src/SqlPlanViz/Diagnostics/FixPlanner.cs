@@ -54,20 +54,20 @@ public static class FixPlanner
     public static FixPlan Build(PlanStatement statement, string? sql = null, SqlParserVersion? parserVersion = null)
     {
         sql ??= statement.Summary.StatementText;
-        var findings = statement.Findings;
+        IReadOnlyList<PlanFinding> findings = statement.Findings;
         if (findings.Count == 0)
         {
             return FixPlan.Empty with { SourceSql = sql };
         }
 
-        var facts = new PlanFacts(statement, sql, parserVersion);
-        var groups = Group(findings, facts);
-        var changes = BuildChanges(groups, facts);
+        PlanFacts facts = new(statement, sql, parserVersion);
+        List<FindingGroup> groups = Group(findings, facts);
+        List<PlannedChange> changes = BuildChanges(groups, facts);
 
-        var causes = groups.Select(g => ToRootCause(g, changes, facts)).ToList();
-        var ordered = changes.Select(c => c.Change).ToList();
+        List<RootCause> causes = groups.Select(g => ToRootCause(g, changes, facts)).ToList();
+        List<ProposedChange> ordered = changes.Select(c => c.Change).ToList();
 
-        var plan = new FixPlan
+        FixPlan plan = new()
         {
             Verdict = string.Empty,
             Summary = string.Empty,
@@ -77,7 +77,7 @@ public static class FixPlanner
             Estimate = Estimate(groups, changes, facts),
         };
 
-        var (verdict, summary) = Narrative.Write(plan, groups, changes, facts, findings.Count);
+        (string verdict, string summary) = Narrative.Write(plan, groups, changes, facts, findings.Count);
         return plan with { Verdict = verdict, Summary = summary };
     }
 
@@ -102,7 +102,7 @@ public static class FixPlanner
         public void Add(PlanFinding finding, PlanFacts facts)
         {
             Findings.Add(finding);
-            foreach (var node in finding.Nodes)
+            foreach (PlanNode node in finding.Nodes)
             {
                 Nodes.Add(node);
             }
@@ -118,16 +118,16 @@ public static class FixPlanner
 
     private static List<FindingGroup> Group(IReadOnlyList<PlanFinding> findings, PlanFacts facts)
     {
-        var causes = findings.Where(f => !SymptomRules.Contains(f.RuleId) && !InformationalRules.Contains(f.RuleId)).ToList();
-        var symptoms = findings.Where(f => SymptomRules.Contains(f.RuleId)).ToList();
-        var informational = findings.Where(f => InformationalRules.Contains(f.RuleId)).ToList();
+        List<PlanFinding> causes = findings.Where(f => !SymptomRules.Contains(f.RuleId) && !InformationalRules.Contains(f.RuleId)).ToList();
+        List<PlanFinding> symptoms = findings.Where(f => SymptomRules.Contains(f.RuleId)).ToList();
+        List<PlanFinding> informational = findings.Where(f => InformationalRules.Contains(f.RuleId)).ToList();
 
         // 1. Causes that explain each other cluster together (union-find over a small list).
-        var parent = Enumerable.Range(0, causes.Count).ToArray();
+        int[] parent = Enumerable.Range(0, causes.Count).ToArray();
         int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
-        for (var i = 0; i < causes.Count; i++)
+        for (int i = 0; i < causes.Count; i++)
         {
-            for (var j = i + 1; j < causes.Count; j++)
+            for (int j = i + 1; j < causes.Count; j++)
             {
                 if (CausesRelated(causes[i], causes[j], facts))
                 {
@@ -136,11 +136,11 @@ public static class FixPlanner
             }
         }
 
-        var groups = new List<FindingGroup>();
-        foreach (var cluster in causes.Select((f, i) => (f, i)).GroupBy(p => Find(p.i)))
+        List<FindingGroup> groups = new();
+        foreach (IGrouping<int, (PlanFinding f, int i)> cluster in causes.Select((f, i) => (f, i)).GroupBy(p => Find(p.i)))
         {
-            var group = new FindingGroup();
-            foreach (var (finding, _) in cluster)
+            FindingGroup group = new();
+            foreach ((PlanFinding finding, int _) in cluster)
             {
                 group.Add(finding, facts);
             }
@@ -151,9 +151,9 @@ public static class FixPlanner
         // 2. Symptoms join the biggest cause that explains them. Loops and lookups go first:
         //    once they have joined, their loop is part of the group, which is what lets a
         //    spill above that loop find it.
-        foreach (var symptom in symptoms.OrderBy(SymptomOrder))
+        foreach (PlanFinding symptom in symptoms.OrderBy(SymptomOrder))
         {
-            var home = groups
+            FindingGroup? home = groups
                 .OrderByDescending(g => g.RawShare(facts))
                 .FirstOrDefault(g => SymptomRelated(symptom, g, facts));
 
@@ -167,14 +167,14 @@ public static class FixPlanner
         }
 
         // 3. Run context stands alone.
-        foreach (var finding in informational)
+        foreach (PlanFinding finding in informational)
         {
-            var group = new FindingGroup { Informational = true };
+            FindingGroup group = new() { Informational = true };
             group.Add(finding, facts);
             groups.Add(group);
         }
 
-        foreach (var group in groups)
+        foreach (FindingGroup group in groups)
         {
             group.Primary = group.Findings
                 .OrderBy(f => FixabilityRank(f.RuleId))
@@ -263,7 +263,7 @@ public static class FixPlanner
             case "key-lookup-storm" or "fat-inner-side-loop":
                 // A Nested Loops runs its inner side once per outer row: whatever made the outer
                 // side return too many rows is why the inner side ran too many times.
-                var loop = symptom.RuleId == "fat-inner-side-loop"
+                PlanNode? loop = symptom.RuleId == "fat-inner-side-loop"
                     ? symptom.Nodes.FirstOrDefault()
                     : symptom.Nodes.Select(facts.Parent).FirstOrDefault();
                 return loop is { PhysicalOp: "Nested Loops", Children.Count: >= 2 }
@@ -276,7 +276,7 @@ public static class FixPlanner
             default:
                 // A spill or a cost surprise above the operator where the estimate went wrong is
                 // working from that wrong number.
-                var origins = group.Nodes.Where(n => n.HasBadEstimate && !n.Children.Any(c => c.HasBadEstimate)).ToList();
+                List<PlanNode> origins = group.Nodes.Where(n => n.HasBadEstimate && !n.Children.Any(c => c.HasBadEstimate)).ToList();
                 return symptom.Nodes.Any(s => origins.Any(o => facts.IsAncestor(s, o)));
         }
     }
@@ -287,8 +287,8 @@ public static class FixPlanner
     /// </summary>
     private static void ClaimShares(List<FindingGroup> groups, PlanFacts facts)
     {
-        var claimed = new HashSet<PlanNode>();
-        foreach (var group in groups.OrderBy(g => g.Informational).ThenByDescending(g => g.RawShare(facts)))
+        HashSet<PlanNode> claimed = new();
+        foreach (FindingGroup group in groups.OrderBy(g => g.Informational).ThenByDescending(g => g.RawShare(facts)))
         {
             group.Share = Math.Min(1, group.Nodes.Where(claimed.Add).Sum(facts.NodeShare));
         }
@@ -324,8 +324,8 @@ public static class FixPlanner
 
     private static List<Symptom> ShownSymptoms(FindingGroup group, PlanFacts facts)
     {
-        var others = group.Findings.Where(f => !ReferenceEquals(f, group.Primary)).ToList();
-        var shown = others.Where(f => !RestatingRules.Contains(f.RuleId)).ToList();
+        List<PlanFinding> others = group.Findings.Where(f => !ReferenceEquals(f, group.Primary)).ToList();
+        List<PlanFinding> shown = others.Where(f => !RestatingRules.Contains(f.RuleId)).ToList();
 
         // A cause made only of restatements still shows them rather than nothing.
         if (shown.Count == 0)
@@ -353,7 +353,7 @@ public static class FixPlanner
 
     private static List<PlannedChange> BuildChanges(List<FindingGroup> groups, PlanFacts facts)
     {
-        var changes = new List<PlannedChange>();
+        List<PlannedChange> changes = new();
         if (RewriteChange(groups, facts) is { } rewrite)
         {
             changes.Add(rewrite);
@@ -386,19 +386,19 @@ public static class FixPlanner
 
     private static PlannedChange? RewriteChange(List<FindingGroup> groups, PlanFacts facts)
     {
-        var rewrites = facts.Rewrites;
+        IReadOnlyList<SqlRewrite> rewrites = facts.Rewrites;
         if (rewrites.Count == 0)
         {
             return null;
         }
 
         // The rule's finding is about a node whose predicate names the rewritten column.
-        var addressed = groups.SelectMany(g => g.Findings)
+        List<PlanFinding> addressed = groups.SelectMany(g => g.Findings)
             .Where(f => f.RuleId == "non-sargable-predicate"
                         && rewrites.Any(r => f.Nodes.Any(n => PredicateMentions(n, ColumnRef.Parse(r.Column).Name))))
             .ToList();
 
-        var touched = groups.Where(g => g.Findings.Intersect(addressed).Any()).ToHashSet();
+        HashSet<FindingGroup> touched = groups.Where(g => g.Findings.Intersect(addressed).Any()).ToHashSet();
         if (touched.Count == 0)
         {
             touched = groups.Where(g => !g.Informational
@@ -411,8 +411,8 @@ public static class FixPlanner
             touched.Add(first);
         }
 
-        var allDates = rewrites.All(r => r.IsRange);
-        var title = (allDates, rewrites.Count) switch
+        bool allDates = rewrites.All(r => r.IsRange);
+        string title = (allDates, rewrites.Count) switch
         {
             (true, 1) => "Rewrite the date filter",
             (true, _) => "Rewrite the date filters",
@@ -420,8 +420,8 @@ public static class FixPlanner
             _ => $"Rewrite {rewrites.Count} filters",
         };
 
-        var earliest = rewrites.MinBy(r => r.Edit.Start)!;
-        var change = new ProposedChange
+        SqlRewrite earliest = rewrites.MinBy(r => r.Edit.Start)!;
+        ProposedChange change = new()
         {
             Title = title,
             Kind = ChangeKind.QueryRewrite,
@@ -446,8 +446,8 @@ public static class FixPlanner
     /// </summary>
     private static PlannedChange? IndexChange(List<FindingGroup> groups, PlanFacts facts)
     {
-        var all = groups.SelectMany(g => g.Findings).ToList();
-        var designs = all
+        List<PlanFinding> all = groups.SelectMany(g => g.Findings).ToList();
+        List<CoveringIndex> designs = all
             .Where(f => f.RuleId == "key-lookup-storm" && f.Nodes.Count > 0)
             .Select(f => CoveringIndex.Design(f.Nodes[0], all, facts))
             .OfType<CoveringIndex>()
@@ -457,8 +457,8 @@ public static class FixPlanner
 
         if (designs.Count > 0)
         {
-            var addressed = designs.SelectMany(d => d.Addresses).Distinct().ToList();
-            var change = new ProposedChange
+            List<PlanFinding> addressed = designs.SelectMany(d => d.Addresses).Distinct().ToList();
+            ProposedChange change = new()
             {
                 Title = designs.Count == 1 ? "Add one index" : $"Add {designs.Count} indexes",
                 Kind = ChangeKind.Index,
@@ -477,7 +477,7 @@ public static class FixPlanner
 
     private static PlannedChange? MissingIndexChange(List<FindingGroup> groups, List<PlanFinding> all, PlanFacts facts)
     {
-        var suggestions = facts.Statement.MissingIndexes
+        List<IGrouping<(string Schema, string Table), MissingIndexSuggestion>> suggestions = facts.Statement.MissingIndexes
             .GroupBy(m => (Schema: PlanFacts.Unbracket(m.Schema), Table: PlanFacts.Unbracket(m.Table)))
             .ToList();
         if (suggestions.Count == 0)
@@ -485,18 +485,18 @@ public static class FixPlanner
             return null;
         }
 
-        var scripts = new List<string>();
-        var explanations = new List<string>();
-        var addressed = new List<PlanFinding>();
-        var touched = new HashSet<FindingGroup>();
+        List<string> scripts = new();
+        List<string> explanations = new();
+        List<PlanFinding> addressed = new();
+        HashSet<FindingGroup> touched = new();
 
-        foreach (var table in suggestions)
+        foreach (IGrouping<(string Schema, string Table), MissingIndexSuggestion> table in suggestions)
         {
-            var keys = table.SelectMany(m => m.EqualityColumns).Concat(table.SelectMany(m => m.InequalityColumns))
+            List<string> keys = table.SelectMany(m => m.EqualityColumns).Concat(table.SelectMany(m => m.InequalityColumns))
                 .Select(PlanFacts.Unbracket)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            var include = table.SelectMany(m => m.IncludedColumns)
+            List<string> include = table.SelectMany(m => m.IncludedColumns)
                 .Select(PlanFacts.Unbracket)
                 .Where(c => !keys.Contains(c, StringComparer.OrdinalIgnoreCase))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -506,14 +506,14 @@ public static class FixPlanner
                 continue;
             }
 
-            var schema = string.IsNullOrEmpty(table.Key.Schema) ? "dbo" : table.Key.Schema;
+            string schema = string.IsNullOrEmpty(table.Key.Schema) ? "dbo" : table.Key.Schema;
             scripts.Add(CoveringIndex.BuildScript(schema, table.Key.Table, keys.Select(k => (k, false)).ToList(), include));
-            var impact = table.Max(m => m.ImpactPercent);
+            double impact = table.Max(m => m.ImpactPercent);
             explanations.Add($"The engine itself reported that an index on {schema}.{table.Key.Table} "
                              + $"({string.Join(", ", keys)}) would cut about {impact.ToString("0", CultureInfo.InvariantCulture)}% of this query's estimated cost.");
 
-            var tableKey = $"{schema}.{table.Key.Table}";
-            var hits = all.Where(f =>
+            string tableKey = $"{schema}.{table.Key.Table}";
+            List<PlanFinding> hits = all.Where(f =>
                     (f.RuleId == "missing-index-merge" && string.Equals(facts.MissingIndexTable(f), tableKey, StringComparison.OrdinalIgnoreCase))
                     || (f.RuleId == "residual-predicate-scan" && f.Nodes.Any(n => string.Equals(facts.TableKey(n), tableKey, StringComparison.OrdinalIgnoreCase))))
                 .ToList();
@@ -533,7 +533,7 @@ public static class FixPlanner
             touched.Add(first);
         }
 
-        var change = new ProposedChange
+        ProposedChange change = new()
         {
             Title = scripts.Count == 1 ? "Add one index" : $"Add {scripts.Count} indexes",
             Kind = ChangeKind.Index,
@@ -550,23 +550,23 @@ public static class FixPlanner
 
     private static PlannedChange? StatisticsChange(List<FindingGroup> groups, PlanFacts facts)
     {
-        var stale = groups.SelectMany(g => g.Findings).Where(f => f.RuleId == "stale-statistics").ToList();
+        List<PlanFinding> stale = groups.SelectMany(g => g.Findings).Where(f => f.RuleId == "stale-statistics").ToList();
         if (stale.Count == 0)
         {
             return null;
         }
 
-        var lines = new List<string>();
-        var explanations = new List<string>();
-        var addressed = new List<PlanFinding>();
+        List<string> lines = new();
+        List<string> explanations = new();
+        List<PlanFinding> addressed = new();
 
-        foreach (var stats in facts.Statement.Summary.StatisticsUsed)
+        foreach (StatisticsUsage stats in facts.Statement.Summary.StatisticsUsed)
         {
-            var schema = PlanFacts.Unbracket(stats.Schema);
-            var table = PlanFacts.Unbracket(stats.Table);
-            var name = PlanFacts.Unbracket(stats.StatisticsName);
-            var label = $"{schema}.{table}.{name}".Trim('.');
-            var finding = stale.FirstOrDefault(f => f.Title.Contains(label, StringComparison.OrdinalIgnoreCase));
+            string schema = PlanFacts.Unbracket(stats.Schema);
+            string table = PlanFacts.Unbracket(stats.Table);
+            string name = PlanFacts.Unbracket(stats.StatisticsName);
+            string label = $"{schema}.{table}.{name}".Trim('.');
+            PlanFinding? finding = stale.FirstOrDefault(f => f.Title.Contains(label, StringComparison.OrdinalIgnoreCase));
             if (finding is null)
             {
                 continue;
@@ -576,15 +576,15 @@ public static class FixPlanner
             addressed.Add(finding);
 
             // The estimate it fixes: origins in the same cause on the same table.
-            var group = groups.First(g => g.Findings.Contains(finding));
-            var tableKey = $"{schema}.{table}".Trim('.');
+            FindingGroup group = groups.First(g => g.Findings.Contains(finding));
+            string tableKey = $"{schema}.{table}".Trim('.');
             addressed.AddRange(group.Findings.Where(f => f.RuleId == "estimate-blowup-origin"
                                                          && f.Nodes.Any(n => string.Equals(facts.TableKey(n), tableKey, StringComparison.OrdinalIgnoreCase))));
 
-            var node = finding.Nodes.FirstOrDefault();
-            var since = stats.LastUpdate is DateTime d ? $" was last refreshed on {d.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)} and" : string.Empty;
-            var mods = stats.ModificationCount is long m ? $" {m.ToString("N0", CultureInfo.InvariantCulture)} rows have changed since" : " the data has changed since";
-            var guess = node is { ActualRows: double actual }
+            PlanNode? node = finding.Nodes.FirstOrDefault();
+            string since = stats.LastUpdate is DateTime d ? $" was last refreshed on {d.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)} and" : string.Empty;
+            string mods = stats.ModificationCount is long m ? $" {m.ToString("N0", CultureInfo.InvariantCulture)} rows have changed since" : " the data has changed since";
+            string guess = node is { ActualRows: double actual }
                 ? $", which is why the engine expected {PlanFacts.Count(node.EstimatedRowsTotal)} rows and got {PlanFacts.Count(actual)}"
                 : string.Empty;
             explanations.Add($"{name}{since}{mods}{guess}.");
@@ -595,7 +595,7 @@ public static class FixPlanner
             return null;
         }
 
-        var change = new ProposedChange
+        ProposedChange change = new()
         {
             Title = "Refresh statistics",
             Kind = ChangeKind.Statistics,
@@ -616,24 +616,24 @@ public static class FixPlanner
     /// </summary>
     private static IEnumerable<PlannedChange> HintChanges(List<FindingGroup> groups, List<PlannedChange> changes, PlanFacts facts)
     {
-        var addressed = changes.SelectMany(c => c.Addresses).ToHashSet();
-        var covered = changes.SelectMany(c => c.Groups).ToHashSet();
+        HashSet<PlanFinding> addressed = changes.SelectMany(c => c.Addresses).ToHashSet();
+        HashSet<FindingGroup> covered = changes.SelectMany(c => c.Groups).ToHashSet();
 
-        foreach (var spill in groups.SelectMany(g => g.Findings).Where(f => f.RuleId == "spill-to-tempdb"))
+        foreach (PlanFinding spill in groups.SelectMany(g => g.Findings).Where(f => f.RuleId == "spill-to-tempdb"))
         {
-            var group = groups.First(g => g.Findings.Contains(spill));
+            FindingGroup group = groups.First(g => g.Findings.Contains(spill));
             if (addressed.Contains(spill) || covered.Contains(group))
             {
                 continue;
             }
 
-            var op = spill.Nodes.FirstOrDefault()?.PhysicalOp.ToLowerInvariant() ?? "operator";
-            var grant = facts.Statement.Root.MemoryGrant;
-            var detail = grant is { GrantedMemoryKb: double granted, MaxUsedMemoryKb: double used } && used > granted
+            string op = spill.Nodes.FirstOrDefault()?.PhysicalOp.ToLowerInvariant() ?? "operator";
+            MemoryGrantInfo? grant = facts.Statement.Root.MemoryGrant;
+            string detail = grant is { GrantedMemoryKb: double granted, MaxUsedMemoryKb: double used } && used > granted
                 ? $"The {op} needed about {PlanFacts.Kb(used)} but was given {PlanFacts.Kb(granted)}, so it had to work on disk. "
                 : $"The {op} ran out of the memory it was given and had to work on disk. ";
 
-            var change = new ProposedChange
+            ProposedChange change = new()
             {
                 Title = $"Give the {op} more memory",
                 Kind = ChangeKind.Hint,
@@ -679,35 +679,35 @@ public static class FixPlanner
     /// </summary>
     private static EstimatedOutcome Estimate(List<FindingGroup> groups, List<PlannedChange> changes, PlanFacts facts)
     {
-        var before = facts.TotalTime ?? facts.Statement.Summary.TotalSubtreeCost;
-        var isTime = facts.TotalTime is not null;
+        double before = facts.TotalTime ?? facts.Statement.Summary.TotalSubtreeCost;
+        bool isTime = facts.TotalTime is not null;
 
-        var reduction = 0.0;
-        foreach (var group in groups.Where(g => !g.Informational))
+        double reduction = 0.0;
+        foreach (FindingGroup group in groups.Where(g => !g.Informational))
         {
-            var groupChanges = changes.Where(c => c.Groups.Contains(group)).ToList();
+            List<PlannedChange> groupChanges = changes.Where(c => c.Groups.Contains(group)).ToList();
             if (groupChanges.Count == 0)
             {
                 continue;
             }
 
-            var resolved = groupChanges.SelectMany(c => c.Addresses).Where(group.Findings.Contains).Select(f => f.RuleId).ToList();
-            var retained = resolved.Count == 0 ? RetainedFraction(string.Empty) : resolved.Min(RetainedFraction);
+            List<string> resolved = groupChanges.SelectMany(c => c.Addresses).Where(group.Findings.Contains).Select(f => f.RuleId).ToList();
+            double retained = resolved.Count == 0 ? RetainedFraction(string.Empty) : resolved.Min(RetainedFraction);
             reduction += group.Share * (1 - retained);
         }
 
         reduction = Math.Clamp(reduction, 0, 1);
-        var held = isTime
+        double held = isTime
             ? Math.Min(before, facts.Statement.Summary.Waits.Where(w => w.WaitType.StartsWith("LCK_", StringComparison.OrdinalIgnoreCase)).Sum(w => w.WaitTimeMs))
             : 0;
-        var after = held + (before - held) * (1 - reduction);
+        double after = held + (before - held) * (1 - reduction);
 
-        var rowsBefore = facts.DataAccessNodes.Sum(n => n.ActualRows ?? n.EstimatedRowsTotal);
+        double rowsBefore = facts.DataAccessNodes.Sum(n => n.ActualRows ?? n.EstimatedRowsTotal);
         double? rowsAfter = null;
 
         // An index built from a lookup removes that lookup's reads outright; whatever the rewrites
         // narrow on top of that can't be known without running it, so this is an upper bound.
-        var removed = changes.Where(c => c.Covering)
+        double removed = changes.Where(c => c.Covering)
             .SelectMany(c => c.Addresses)
             .Where(f => f.RuleId == "key-lookup-storm")
             .SelectMany(f => f.Nodes.Take(1))
@@ -741,19 +741,19 @@ public static class FixPlanner
                 return null;
             }
 
-            var lookupObject = facts.Object(lookup);
-            var alias = lookup.ObjectAlias;
-            var seek = loop.Children[0].DescendantsAndSelf()
+            (string Schema, string Table, string? Index) lookupObject = facts.Object(lookup);
+            string? alias = lookup.ObjectAlias;
+            PlanNode? seek = loop.Children[0].DescendantsAndSelf()
                 .Where(n => PlanFacts.IsDataAccess(n) && string.Equals(n.ObjectTable, table, StringComparison.OrdinalIgnoreCase))
                 .OrderByDescending(n => n.ActualRows ?? n.EstimatedRowsTotal)
                 .FirstOrDefault();
-            var tableKey = $"{lookupObject.Schema}.{table}";
+            string tableKey = $"{lookupObject.Schema}.{table}";
 
             // The clustering key comes along in every nonclustered index for free.
             // A lookup seeks on the clustering key and nothing else, so every column its seek
             // predicate names is that key. Real captures print only the value side
             // ("[o].[OrderId]"), which has no comparison for ComparedColumns to find.
-            var clusterKey = PlanFacts.ComparedColumns(lookup.SeekPredicate, equalityOnly: true)
+            List<string> clusterKey = PlanFacts.ComparedColumns(lookup.SeekPredicate, equalityOnly: true)
                 .Concat(PlanFacts.PredicateColumns(lookup.SeekPredicate, alias, table))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -761,7 +761,7 @@ public static class FixPlanner
             // Keys: what the outer side seeks on today. Showplan often prints only the value side
             // of a seek ("CONVERT_IMPLICIT(int,[@CustomerId],0)"), so fall back to the engine's
             // own equality suggestion for the table, then to the SQL's equality filters.
-            var equality = seek is null ? [] : PlanFacts.ComparedColumns(seek.SeekPredicate, equalityOnly: true);
+            List<string> equality = seek is null ? [] : PlanFacts.ComparedColumns(seek.SeekPredicate, equalityOnly: true);
             if (equality.Count == 0)
             {
                 equality = facts.Statement.MissingIndexes
@@ -786,8 +786,8 @@ public static class FixPlanner
 
             // Then the range columns the rewrites expose, or failing that the ORDER BY columns,
             // which is what lets the index hand rows back already sorted.
-            var orderBy = facts.Sql.OrderBy.Where(o => facts.MatchesQualifier(lookup, o.Column.Qualifier)).ToList();
-            var range = facts.Rewrites.Where(r => r.IsRange)
+            List<OrderItem> orderBy = facts.Sql.OrderBy.Where(o => facts.MatchesQualifier(lookup, o.Column.Qualifier)).ToList();
+            List<string> range = facts.Rewrites.Where(r => r.IsRange)
                 .Select(r => ColumnRef.Parse(r.Column))
                 .Where(c => facts.MatchesQualifier(lookup, c.Qualifier))
                 .Select(c => c.Name)
@@ -806,14 +806,14 @@ public static class FixPlanner
                 range = orderBy.Select(o => o.Column.Name).ToList();
             }
 
-            var keyNames = equality.Concat(range).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var keys = keyNames
+            List<string> keyNames = equality.Concat(range).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            List<(string Name, bool Descending)> keys = keyNames
                 .Select(k => (Name: k, Descending: orderBy.Any(o => o.Descending && string.Equals(o.Column.Name, k, StringComparison.OrdinalIgnoreCase))))
                 .ToList();
 
             // INCLUDE: what the lookup fetched, what the residual predicates read, and what the
             // seek's own index already carried — minus the keys and the clustering key.
-            var include = lookup.OutputList.Select(c => ColumnRef.Parse(c).Name)
+            List<string> include = lookup.OutputList.Select(c => ColumnRef.Parse(c).Name)
                 .Concat(PlanFacts.PredicateColumns(lookup.Predicate, alias, table))
                 .Concat(seek is null ? [] : PlanFacts.PredicateColumns(seek.Predicate, alias, table))
                 .Concat(seek is null ? [] : seek.OutputList.Select(c => ColumnRef.Parse(c).Name))
@@ -821,30 +821,30 @@ public static class FixPlanner
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            var script = BuildScript(lookupObject.Schema, table, keys, include);
+            string script = BuildScript(lookupObject.Schema, table, keys, include);
 
             // The sort goes away when every ORDER BY column follows the equality keys in order.
-            var sort = facts.Ancestors(loop).FirstOrDefault(n => n.PhysicalOp == "Sort");
-            var afterEquality = keyNames.Skip(equality.Count).ToList();
-            var removesSort = sort is not null && orderBy.Count > 0 && orderBy.Count == facts.Sql.OrderBy.Count
+            PlanNode? sort = facts.Ancestors(loop).FirstOrDefault(n => n.PhysicalOp == "Sort");
+            List<string> afterEquality = keyNames.Skip(equality.Count).ToList();
+            bool removesSort = sort is not null && orderBy.Count > 0 && orderBy.Count == facts.Sql.OrderBy.Count
                               && orderBy.Count <= afterEquality.Count
                               && orderBy.Select((o, i) => string.Equals(o.Column.Name, afterEquality[i], StringComparison.OrdinalIgnoreCase)).All(x => x);
 
-            var addresses = findings.Where(f =>
+            List<PlanFinding> addresses = findings.Where(f =>
                     (f.RuleId == "key-lookup-storm" && f.Nodes.Contains(lookup))
                     || (f.RuleId == "fat-inner-side-loop" && (f.Nodes.Contains(loop) || f.Nodes.Contains(lookup)))
                     || (f.RuleId == "missing-index-merge" && string.Equals(facts.MissingIndexTable(f), tableKey, StringComparison.OrdinalIgnoreCase))
                     || (removesSort && f.RuleId == "spill-to-tempdb" && f.Nodes.Contains(sort!)))
                 .ToList();
 
-            var executions = lookup.ActualExecutions ?? (int)Math.Round(lookup.EstimatedExecutions);
-            var explanation = new StringBuilder();
+            int executions = lookup.ActualExecutions ?? (int)Math.Round(lookup.EstimatedExecutions);
+            StringBuilder explanation = new();
             explanation.Append("It holds every column this query reads")
                 .Append(removesSort ? ", already in the order it returns them, so the " : ", so the ")
                 .Append(PlanFacts.Count(executions)).Append(" lookups")
                 .Append(removesSort ? " and the sort both go away." : " go away.");
 
-            var seekObject = seek is null ? default : facts.Object(seek);
+            (string Schema, string Table, string? Index) seekObject = seek is null ? default : facts.Object(seek);
             if (seek is not null && seekObject.Index is { Length: > 0 } existing
                 && !string.Equals(existing, lookupObject.Index, StringComparison.OrdinalIgnoreCase)
                 && IndexNameKeys(existing, table) is { Count: > 0 } existingKeys
@@ -854,8 +854,8 @@ public static class FixPlanner
                 explanation.Append($" It also covers everything {existing} does, so that index can be dropped once nothing else uses it.");
             }
 
-            var columns = keyNames.Concat(include).ToList();
-            var caveat = $"Every insert into {lookupObject.Schema}.{table}, and every update to {PlanFacts.JoinOr(columns)}, "
+            List<string> columns = keyNames.Concat(include).ToList();
+            string caveat = $"Every insert into {lookupObject.Schema}.{table}, and every update to {PlanFacts.JoinOr(columns)}, "
                          + "also has to write this index — check how busy the table is first.";
 
             return new CoveringIndex(script, explanation.ToString(), caveat, addresses);
@@ -863,13 +863,13 @@ public static class FixPlanner
 
         public static string BuildScript(string schema, string table, IReadOnlyList<(string Name, bool Descending)> keys, IReadOnlyList<string> include)
         {
-            var name = $"IX_{table}_{string.Join("_", keys.Select(k => k.Name))}";
+            string name = $"IX_{table}_{string.Join("_", keys.Select(k => k.Name))}";
             if (name.Length > 128)
             {
                 name = name[..128];
             }
 
-            var sb = new StringBuilder();
+            StringBuilder sb = new();
             sb.Append("CREATE NONCLUSTERED INDEX [").Append(name).Append(']').Append(Environment.NewLine);
             sb.Append("ON [").Append(schema).Append("].[").Append(table).Append("] (");
             sb.Append(string.Join(", ", keys.Select(k => $"[{k.Name}]" + (k.Descending ? " DESC" : string.Empty))));
@@ -890,7 +890,7 @@ public static class FixPlanner
         /// </summary>
         private static List<string> IndexNameKeys(string index, string table)
         {
-            var prefix = $"IX_{table}_";
+            string prefix = $"IX_{table}_";
             return index.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                 ? index[prefix.Length..].Split('_', StringSplitOptions.RemoveEmptyEntries).ToList()
                 : [];
@@ -906,7 +906,7 @@ public static class FixPlanner
 
         public static ColumnRef Parse(string text)
         {
-            var parts = Part.Matches(text).Select(m => m.Groups["p"].Value).ToList();
+            List<string> parts = Part.Matches(text).Select(m => m.Groups["p"].Value).ToList();
             return parts.Count switch
             {
                 0 => new ColumnRef(string.Empty, text),
@@ -931,9 +931,9 @@ public static class FixPlanner
             Rewrites = SqlRewriter.FindSargableRewrites(sql, parserVersion);
             Sql = SqlFacts.Read(sql, parserVersion);
 
-            foreach (var node in statement.AllNodes)
+            foreach (PlanNode node in statement.AllNodes)
             {
-                foreach (var child in node.Children)
+                foreach (PlanNode child in node.Children)
                 {
                     _parents[child] = node;
                 }
@@ -963,7 +963,7 @@ public static class FixPlanner
 
         public IEnumerable<PlanNode> Ancestors(PlanNode node)
         {
-            for (var p = Parent(node); p is not null; p = Parent(p))
+            for (PlanNode? p = Parent(node); p is not null; p = Parent(p))
             {
                 yield return p;
             }
@@ -997,15 +997,15 @@ public static class FixPlanner
                 measure = n => n.ActualElapsedMs;
             }
 
-            var own = Statement.AllNodes.ToDictionary(n => n, n =>
+            Dictionary<PlanNode, double> own = Statement.AllNodes.ToDictionary(n => n, n =>
                 Math.Max(0, (measure(n) ?? 0) - n.Children.Sum(c => measure(c) ?? 0)));
-            var total = Math.Max(measure(Statement.Root) ?? 0, own.Values.Sum());
+            double total = Math.Max(measure(Statement.Root) ?? 0, own.Values.Sum());
             if (total <= 0)
             {
                 return;
             }
 
-            foreach (var (node, value) in own)
+            foreach ((PlanNode node, double value) in own)
             {
                 _shares[node] = value / total;
             }
@@ -1020,27 +1020,27 @@ public static class FixPlanner
         /// <summary>The parts of <see cref="PlanNode.ObjectName"/> ("schema.table[ AS alias][.index]").</summary>
         public (string Schema, string Table, string? Index) Object(PlanNode node)
         {
-            var name = node.ObjectName ?? string.Empty;
-            var table = node.ObjectTable ?? string.Empty;
-            var at = table.Length == 0 ? -1 : FindTable(name, table);
+            string name = node.ObjectName ?? string.Empty;
+            string table = node.ObjectTable ?? string.Empty;
+            int at = table.Length == 0 ? -1 : FindTable(name, table);
             if (at < 0)
             {
                 return ("dbo", table, null);
             }
 
-            var schema = at > 0 ? name[..(at - 1)] : "dbo";
-            var rest = name[(at + table.Length)..];
+            string schema = at > 0 ? name[..(at - 1)] : "dbo";
+            string rest = name[(at + table.Length)..];
             if (node.ObjectAlias is { Length: > 0 } alias && rest.StartsWith(" AS " + alias, StringComparison.Ordinal))
             {
                 rest = rest[(4 + alias.Length)..];
             }
 
-            var index = rest.StartsWith('.') ? rest[1..] : null;
+            string? index = rest.StartsWith('.') ? rest[1..] : null;
             return (schema, table, index);
 
             static int FindTable(string name, string table)
             {
-                for (var i = name.IndexOf(table, StringComparison.Ordinal); i >= 0; i = name.IndexOf(table, i + 1, StringComparison.Ordinal))
+                for (int i = name.IndexOf(table, StringComparison.Ordinal); i >= 0; i = name.IndexOf(table, i + 1, StringComparison.Ordinal))
                 {
                     if (i == 0 || name[i - 1] == '.')
                     {
@@ -1069,8 +1069,8 @@ public static class FixPlanner
 
         public int LineOf(int offset)
         {
-            var line = 1;
-            for (var i = 0; i < offset && i < SourceSql.Length; i++)
+            int line = 1;
+            for (int i = 0; i < offset && i < SourceSql.Length; i++)
             {
                 if (SourceSql[i] == '\n')
                 {
@@ -1104,7 +1104,7 @@ public static class FixPlanner
                 return [];
             }
 
-            var owner = Regex.Escape(alias ?? table);
+            string owner = Regex.Escape(alias ?? table);
             return Regex.Matches(predicate, $@"\[{owner}\]\.\[(?<c>[^\]]+)\]", RegexOptions.IgnoreCase)
                 .Select(m => m.Groups["c"].Value);
         }

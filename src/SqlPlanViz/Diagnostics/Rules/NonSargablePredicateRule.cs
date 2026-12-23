@@ -45,26 +45,26 @@ public sealed class NonSargablePredicateRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
-            var predicate = node.Predicate ?? node.SeekPredicate;
+            string? predicate = node.Predicate ?? node.SeekPredicate;
             if (string.IsNullOrEmpty(predicate))
             {
                 continue;
             }
 
-            foreach (var (pattern, kind, rewrite) in Detectors)
+            foreach ((Regex pattern, string kind, Func<Match, string> rewrite) in Detectors)
             {
-                var match = pattern.Match(predicate);
+                Match match = pattern.Match(predicate);
                 if (!match.Success)
                 {
                     continue;
                 }
 
-                var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-                var target = node.ObjectName ?? node.PhysicalOp;
+                double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+                string target = node.ObjectName ?? node.PhysicalOp;
 
                 yield return new PlanFinding
                 {

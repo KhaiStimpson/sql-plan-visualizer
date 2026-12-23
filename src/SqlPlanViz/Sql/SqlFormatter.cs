@@ -48,50 +48,50 @@ public static class SqlFormatter
 
     public static string Format(string sql)
     {
-        var text = Normalize(sql).Trim();
+        string text = Normalize(sql).Trim();
         if (text.Length == 0 || text.Length > MaxFormattedLength)
         {
             return text;
         }
 
-        var tokens = SqlTokenizer.Tokenize(text);
-        var writer = new LineWriter();
-        var parens = new Stack<Paren>();
-        var blocks = new Stack<Block>();
-        var indent = 0;
+        IReadOnlyList<SqlToken> tokens = SqlTokenizer.Tokenize(text);
+        LineWriter writer = new();
+        Stack<Paren> parens = new();
+        Stack<Block> blocks = new();
+        int indent = 0;
 
         // A subquery or a CASE nests under wherever it started, which is often a continuation
         // line rather than the statement level, so both indent from the line they opened on.
-        var currentLevel = 0;
+        int currentLevel = 0;
         int? carriedBreak = null;
-        var hugNext = false;
-        var pendingBetween = false;
-        var previousKind = (SqlTokenKind?)null;
-        var previousUpper = string.Empty;
-        var seenFirstToken = false;
+        bool hugNext = false;
+        bool pendingBetween = false;
+        SqlTokenKind? previousKind = (SqlTokenKind?)null;
+        string previousUpper = string.Empty;
+        bool seenFirstToken = false;
 
-        for (var index = 0; index < tokens.Count; index++)
+        for (int index = 0; index < tokens.Count; index++)
         {
-            var token = tokens[index];
+            SqlToken token = tokens[index];
             if (token.Kind == SqlTokenKind.Whitespace)
             {
                 continue;
             }
 
-            var value = token.Text(text);
-            var upper = value.ToUpperInvariant();
+            string value = token.Text(text);
+            string upper = value.ToUpperInvariant();
 
             // Breaking is only safe at the outer level of a statement: inside a function call or
             // a value list, a newline before every comma reads far worse than the long line does.
-            var breakable = parens.Count == 0 || parens.Peek().Kind == ParenKind.Subquery;
+            bool breakable = parens.Count == 0 || parens.Peek().Kind == ParenKind.Subquery;
             int? breakLevel = null;
-            var pushBlock = (BlockKind?)null;
+            BlockKind? pushBlock = (BlockKind?)null;
 
             if (value == ")")
             {
                 if (parens.Count > 0)
                 {
-                    var paren = parens.Pop();
+                    Paren paren = parens.Pop();
                     if (paren.Kind == ParenKind.Subquery)
                     {
                         indent = paren.SavedIndent;
@@ -101,7 +101,7 @@ public static class SqlFormatter
             }
             else if (token.Kind == SqlTokenKind.Keyword)
             {
-                var inCase = blocks.Count > 0 && blocks.Peek().Kind == BlockKind.Case;
+                bool inCase = blocks.Count > 0 && blocks.Peek().Kind == BlockKind.Case;
 
                 if (upper == "CASE")
                 {
@@ -117,7 +117,7 @@ public static class SqlFormatter
                 }
                 else if (upper == "END" && blocks.Count > 0)
                 {
-                    var closed = blocks.Pop();
+                    Block closed = blocks.Pop();
                     if (closed.Kind == BlockKind.Begin)
                     {
                         indent = closed.Level;
@@ -183,7 +183,7 @@ public static class SqlFormatter
             switch (value)
             {
                 case "(":
-                    var subquery = breakable && OpensSubquery(tokens, index, text);
+                    bool subquery = breakable && OpensSubquery(tokens, index, text);
                     parens.Push(new Paren(
                         subquery ? ParenKind.Subquery : ParenKind.Inline,
                         SavedIndent: indent,
@@ -288,8 +288,8 @@ public static class SqlFormatter
 
         // LEFT and RIGHT are also functions and CROSS shows up in CROSS APPLY: only treat the
         // word as a join when a JOIN or APPLY actually follows it.
-        var probe = index;
-        for (var step = 0; step < 2; step++)
+        int probe = index;
+        for (int step = 0; step < 2; step++)
         {
             probe = SqlTokenizer.NextSignificant(tokens, probe + 1);
             if (probe < 0)
@@ -297,7 +297,7 @@ public static class SqlFormatter
                 return false;
             }
 
-            var next = tokens[probe].Text(text).ToUpperInvariant();
+            string next = tokens[probe].Text(text).ToUpperInvariant();
             if (next is "JOIN" or "APPLY")
             {
                 return true;
@@ -320,7 +320,7 @@ public static class SqlFormatter
 
     private static string NextSignificantUpper(IReadOnlyList<SqlToken> tokens, int index, string text)
     {
-        var next = SqlTokenizer.NextSignificant(tokens, index + 1);
+        int next = SqlTokenizer.NextSignificant(tokens, index + 1);
         return next < 0 ? string.Empty : tokens[next].Text(text).ToUpperInvariant();
     }
 
@@ -355,7 +355,7 @@ public static class SqlFormatter
                 _builder.Append('\n');
             }
 
-            for (var i = 0; i < level; i++)
+            for (int i = 0; i < level; i++)
             {
                 _builder.Append(IndentUnit);
             }

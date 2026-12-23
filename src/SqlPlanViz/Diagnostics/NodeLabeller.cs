@@ -28,7 +28,7 @@ public static class NodeLabeller
             return null;
         }
 
-        var sources = node.Children
+        List<string> sources = node.Children
             .Select(NearestObjectBearingTable)
             .Where(s => !string.IsNullOrEmpty(s))
             .Select(s => s!)
@@ -50,9 +50,9 @@ public static class NodeLabeller
             return node.ObjectTable;
         }
 
-        foreach (var child in node.Children)
+        foreach (PlanNode child in node.Children)
         {
-            var found = NearestObjectBearingTable(child);
+            string? found = NearestObjectBearingTable(child);
             if (found is not null)
             {
                 return found;
@@ -79,7 +79,7 @@ public static class NodeLabeller
             return null;
         }
 
-        var predicate = node.Predicate;
+        string predicate = node.Predicate;
 
         // Multiple conditions are ambiguous to summarise in one clause; skip rather than guess.
         if (predicate.Contains(" AND ", StringComparison.OrdinalIgnoreCase)
@@ -88,7 +88,7 @@ public static class NodeLabeller
             return null;
         }
 
-        var eq = predicate.IndexOf('=');
+        int eq = predicate.IndexOf('=');
         if (eq <= 0 || eq >= predicate.Length - 1)
         {
             return null;
@@ -100,9 +100,9 @@ public static class NodeLabeller
             return null;
         }
 
-        var rightStart = predicate[eq + 1] == '=' ? eq + 2 : eq + 1;
-        var left = LastBracketedSegment(predicate[..eq]);
-        var right = LastBracketedSegment(predicate[rightStart..]);
+        int rightStart = predicate[eq + 1] == '=' ? eq + 2 : eq + 1;
+        string? left = LastBracketedSegment(predicate[..eq]);
+        string? right = LastBracketedSegment(predicate[rightStart..]);
         if (left is null || right is null)
         {
             return null;
@@ -113,7 +113,7 @@ public static class NodeLabeller
 
     private static string? LastBracketedSegment(string s)
     {
-        var matches = BracketedSegment.Matches(s);
+        MatchCollection matches = BracketedSegment.Matches(s);
         return matches.Count == 0 ? null : matches[^1].Groups[1].Value;
     }
 

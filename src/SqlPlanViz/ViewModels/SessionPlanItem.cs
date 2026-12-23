@@ -26,7 +26,7 @@ public sealed partial class SessionPlanItem : ObservableObject
     {
         get
         {
-            var statement = Plan.Statements.OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
+            PlanStatement statement = Plan.Statements.OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
             return $"{CapturedAt:t} · {statement.Fingerprint[..8]}";
         }
     }

@@ -1,11 +1,12 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using SqlPlanViz.Themes;
+using Windows.Foundation;
 using Windows.System;
 
 namespace SqlPlanViz.Controls;
@@ -43,15 +44,15 @@ public sealed partial class CommandPalette : UserControl
     /// </summary>
     private Storyboard Animate(bool opening)
     {
-        var reduced = Themes.GaugeMotion.Reduced;
-        var duration = opening && !reduced ? Themes.GaugeMotion.Base : Themes.GaugeMotion.Fast;
-        var ease = opening ? Themes.GaugeMotion.EaseEnter : Themes.GaugeMotion.EaseExit;
-        var storyboard = new Storyboard();
+        bool reduced = Themes.GaugeMotion.Reduced;
+        TimeSpan duration = opening && !reduced ? Themes.GaugeMotion.Base : Themes.GaugeMotion.Fast;
+        (Point P1, Point P2) ease = opening ? Themes.GaugeMotion.EaseEnter : Themes.GaugeMotion.EaseExit;
+        Storyboard storyboard = new();
         storyboard.Children.Add(Frames(Scrim, "Opacity", opening ? 0 : 1, opening ? 1 : 0, duration, ease));
         storyboard.Children.Add(Frames(Panel, "Opacity", opening ? 0 : 1, opening ? 1 : 0, duration, ease));
         if (opening && !reduced)
         {
-            var from = (double)Application.Current.Resources["GaugePanelScaleFrom"];
+            double from = (double)Application.Current.Resources["GaugePanelScaleFrom"];
             storyboard.Children.Add(Frames(PanelScale, "ScaleX", from, 1, duration, ease));
             storyboard.Children.Add(Frames(PanelScale, "ScaleY", from, 1, duration, ease));
         }
@@ -67,7 +68,7 @@ public sealed partial class CommandPalette : UserControl
 
     private static DoubleAnimationUsingKeyFrames Frames(DependencyObject target, string property, double from, double to, TimeSpan duration, (Windows.Foundation.Point, Windows.Foundation.Point) ease)
     {
-        var animation = new DoubleAnimationUsingKeyFrames();
+        DoubleAnimationUsingKeyFrames animation = new();
         animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = from });
         animation.KeyFrames.Add(new SplineDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(duration), Value = to, KeySpline = Themes.GaugeMotion.Spline(ease) });
         Storyboard.SetTarget(animation, target);
@@ -105,7 +106,7 @@ public sealed partial class CommandPalette : UserControl
         // Out over motion-fast; the palette stops taking input at once.
         IsHitTestVisible = false;
         _closing = Animate(opening: false);
-        var closing = _closing;
+        Storyboard closing = _closing;
         _closing.Completed += (_, _) =>
         {
             if (ReferenceEquals(_closing, closing))
@@ -134,7 +135,7 @@ public sealed partial class CommandPalette : UserControl
 
     private void Filter()
     {
-        var query = Input.Text.Trim();
+        string query = Input.Text.Trim();
         _matches = query.Length == 0
             ? [.. _commands]
             : [.. _commands.Where(c => c.Label.Contains(query, StringComparison.OrdinalIgnoreCase)
@@ -152,7 +153,7 @@ public sealed partial class CommandPalette : UserControl
 
         ListHost.Children.Clear();
         _rows.Clear();
-        var tokens = GaugeTokens.For(ActualTheme);
+        GaugeTokenSet tokens = GaugeTokens.For(ActualTheme);
 
         if (_matches.Count == 0)
         {
@@ -167,9 +168,9 @@ public sealed partial class CommandPalette : UserControl
         }
 
         string? group = null;
-        for (var i = 0; i < _matches.Count; i++)
+        for (int i = 0; i < _matches.Count; i++)
         {
-            var command = _matches[i];
+            PaletteCommand command = _matches[i];
             if (command.Group != group)
             {
                 group = command.Group;
@@ -182,8 +183,8 @@ public sealed partial class CommandPalette : UserControl
                 });
             }
 
-            var row = BuildRow(command, i == _active, tokens);
-            var index = i;
+            Border row = BuildRow(command, i == _active, tokens);
+            int index = i;
             row.Tapped += (_, _) =>
             {
                 _active = index;
@@ -199,7 +200,7 @@ public sealed partial class CommandPalette : UserControl
     /// <summary>An option; the active one is drawn as the selected record (sel, sel-fg, 2px sel-edge).</summary>
     private static Border BuildRow(PaletteCommand command, bool active, GaugeTokenSet tokens)
     {
-        var grid = new Grid { ColumnSpacing = 16 };
+        Grid grid = new() { ColumnSpacing = 16 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.Children.Add(new TextBlock
@@ -211,7 +212,7 @@ public sealed partial class CommandPalette : UserControl
 
         if (!string.IsNullOrEmpty(command.Hint))
         {
-            var hint = new TextBlock
+            TextBlock hint = new()
             {
                 Text = command.Hint,
                 FontSize = 12,
@@ -221,7 +222,7 @@ public sealed partial class CommandPalette : UserControl
             grid.Children.Add(hint);
         }
 
-        var row = new Border
+        Border row = new()
         {
             Padding = new Thickness(10, 6, 10, 6),
             CornerRadius = new CornerRadius(4),
@@ -268,7 +269,7 @@ public sealed partial class CommandPalette : UserControl
             return;
         }
 
-        var command = _matches[_active];
+        PaletteCommand command = _matches[_active];
         Close();
         command.Run();
     }

@@ -45,8 +45,8 @@ public sealed class PaneResizer : ContentControl
 
         // Window coordinates: the handle itself moves as the pane resizes, so measuring
         // against it would feed the drag back into itself.
-        var y = e.GetCurrentPoint(null).Position.Y;
-        var delta = y - _lastY;
+        double y = e.GetCurrentPoint(null).Position.Y;
+        double delta = y - _lastY;
         _lastY = y;
 
         if (delta != 0)

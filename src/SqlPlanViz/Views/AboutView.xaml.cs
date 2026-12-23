@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
+using SqlPlanViz.Common;
 using Windows.ApplicationModel.DataTransfer;
 
 namespace SqlPlanViz.Views;
@@ -31,7 +32,7 @@ public sealed partial class AboutView : UserControl
 
     private void OnCopyVersionInfo(object sender, RoutedEventArgs e)
     {
-        var package = new DataPackage();
+        DataPackage package = new();
         package.SetText(AppInfo.VersionInfo());
         Clipboard.SetContent(package);
         CopiedText.Opacity = 1;

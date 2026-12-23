@@ -1,7 +1,7 @@
 # The shared Sagaro code style, from Lumen.
 #
 # Severity: see "Severity" below. `error` fails the build (EnforceCodeStyleInBuild). A rule the code does not follow
-# yet stays at `suggestion` and is raised to `error` in the pull request that brings the code into line.
+# stays at `suggestion`, and is raised to `error` in the pull request that brings the code into line.
 
 root = true
 
@@ -266,6 +266,10 @@ dotnet_diagnostic.CA1852.severity = none
 # projects get level 8. The SR rules are raised to errors in Directory.Build.props.
 
 # Enforced: the code follows these.
+# explicit types, not var
+dotnet_diagnostic.IDE0008.severity = error
+# braces
+dotnet_diagnostic.IDE0011.severity = error
 # throw expressions
 dotnet_diagnostic.IDE0016.severity = error
 # inline variable declarations
@@ -286,12 +290,20 @@ dotnet_diagnostic.IDE0036.severity = error
 dotnet_diagnostic.IDE0037.severity = error
 # local functions over lambdas
 dotnet_diagnostic.IDE0039.severity = error
+# accessibility modifiers
+dotnet_diagnostic.IDE0040.severity = error
 # is null
 dotnet_diagnostic.IDE0041.severity = error
 # readonly fields
 dotnet_diagnostic.IDE0044.severity = error
 # compound assignment
 dotnet_diagnostic.IDE0054.severity = error
+# formatting
+dotnet_diagnostic.IDE0055.severity = error
+# unused values
+dotnet_diagnostic.IDE0059.severity = error
+# static local functions
+dotnet_diagnostic.IDE0062.severity = error
 # compound assignment, ??=
 dotnet_diagnostic.IDE0074.severity = error
 # index operator
@@ -310,6 +322,8 @@ dotnet_diagnostic.IDE0075.severity = error
 dotnet_diagnostic.IDE0083.severity = error
 # target-typed new()
 dotnet_diagnostic.IDE0090.severity = error
+# namespace matches folder
+dotnet_diagnostic.IDE0130.severity = error
 # null check over type check
 dotnet_diagnostic.IDE0150.severity = error
 # file-scoped namespaces
@@ -324,6 +338,8 @@ dotnet_diagnostic.IDE0220.severity = error
 dotnet_diagnostic.IDE0250.severity = error
 # readonly struct members
 dotnet_diagnostic.IDE0251.severity = error
+# ?? expressions for null checks
+dotnet_diagnostic.IDE0270.severity = error
 # conditional delegate calls
 dotnet_diagnostic.IDE1005.severity = error
 # naming
@@ -342,26 +358,11 @@ dotnet_diagnostic.IDE0049.severity = warning
 # pattern matching over is with a cast, where the result isn't stored
 dotnet_diagnostic.IDE0038.severity = warning
 
-# Not enforced yet: existing code breaks these.
-# explicit types, not var
-dotnet_diagnostic.IDE0008.severity = suggestion
-# braces
-dotnet_diagnostic.IDE0011.severity = suggestion
-# accessibility modifiers
-dotnet_diagnostic.IDE0040.severity = suggestion
-# formatting
-dotnet_diagnostic.IDE0055.severity = suggestion
-# unused values
-dotnet_diagnostic.IDE0059.severity = suggestion
-# static local functions
-dotnet_diagnostic.IDE0062.severity = suggestion
-# namespace matches folder
-dotnet_diagnostic.IDE0130.severity = suggestion
-# ?? expressions for null checks
-dotnet_diagnostic.IDE0270.severity = suggestion
-# catching general exceptions
+# Not enforced: fixing these can change behaviour, so each place needs its own decision.
+# catching general exceptions: 31 places, nearly all deliberate fallbacks that keep the app running
 dotnet_diagnostic.CA1031.severity = suggestion
-# blocking calls in async code
+# blocking calls in async code: 10 places, 8 IsDBNull calls on rows already read and 2 Cancel calls that must finish
+# before the next line disposes the source
 dotnet_diagnostic.CA1849.severity = suggestion
 
 [tests/**.cs]

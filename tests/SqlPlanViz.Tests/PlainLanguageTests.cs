@@ -26,7 +26,7 @@ public class PlainLanguageTests
     /// <summary>Findings from the samples plus synthetic plans for the rules the samples don't trip.</summary>
     private static IEnumerable<(PlanFinding Finding, PlanStatement Statement)> AllFindings()
     {
-        var statements = new[]
+        PlanStatement[] statements = new[]
         {
             Load(SampleLoader.NestedLoopLookupStorm),
             Load(SampleLoader.OrdersActual),
@@ -45,17 +45,17 @@ public class PlainLanguageTests
     [Fact]
     public void Every_built_in_rule_is_covered_by_the_test_plans()
     {
-        var covered = AllFindings().Select(p => p.Finding.RuleId).ToHashSet();
+        HashSet<string> covered = AllFindings().Select(p => p.Finding.RuleId).ToHashSet();
         Assert.All(BuiltInRuleIds, id => Assert.Contains(id, covered));
     }
 
     [Fact]
     public void Every_finding_gets_a_plain_title_and_why()
     {
-        foreach (var (finding, statement) in AllFindings())
+        foreach ((PlanFinding finding, PlanStatement statement) in AllFindings())
         {
-            var title = PlainLanguage.Title(finding);
-            var why = PlainLanguage.Why(finding, statement);
+            string title = PlainLanguage.Title(finding);
+            string why = PlainLanguage.Why(finding, statement);
 
             Assert.NotEqual(finding.Title, title);
             Assert.NotEqual(finding.Why, why);
@@ -70,7 +70,7 @@ public class PlainLanguageTests
     [Fact]
     public void Lookup_storm_titles_use_the_real_numbers()
     {
-        var statement = Load(SampleLoader.NestedLoopLookupStorm);
+        PlanStatement statement = Load(SampleLoader.NestedLoopLookupStorm);
         string TitleFor(string ruleId) => PlainLanguage.Title(statement.Findings.First(f => f.RuleId == ruleId));
 
         Assert.Equal("The sort ran out of memory and wrote to disk", TitleFor("spill-to-tempdb"));
@@ -84,8 +84,8 @@ public class PlainLanguageTests
     [Fact]
     public void Spill_why_gives_memory_in_megabytes_and_the_cause()
     {
-        var statement = Load(SampleLoader.NestedLoopLookupStorm);
-        var spill = statement.Findings.First(f => f.RuleId == "spill-to-tempdb");
+        PlanStatement statement = Load(SampleLoader.NestedLoopLookupStorm);
+        PlanFinding spill = statement.Findings.First(f => f.RuleId == "spill-to-tempdb");
 
         Assert.StartsWith(
             "It was given 2 MB but needed about 9 MB, because SQL Server expected far fewer rows than arrived.",
@@ -95,9 +95,9 @@ public class PlainLanguageTests
     [Fact]
     public void Every_fix_gets_a_plain_summary()
     {
-        foreach (var fix in AllFindings().SelectMany(p => p.Finding.Fixes))
+        foreach (Fix fix in AllFindings().SelectMany(p => p.Finding.Fixes))
         {
-            var plain = PlainLanguage.FixSummary(fix);
+            string plain = PlainLanguage.FixSummary(fix);
             Assert.NotEqual(fix.Summary, plain);
             Assert.DoesNotContain("tempdb", plain, StringComparison.OrdinalIgnoreCase);
         }
@@ -138,7 +138,7 @@ public class PlainLanguageTests
     [Fact]
     public void TermsIn_matches_case_insensitively_and_prefers_the_longer_term()
     {
-        var terms = PlainLanguage.TermsIn("A clustered index scan, then a SPILL to TempDB.").Select(t => t.Term).ToList();
+        List<string> terms = PlainLanguage.TermsIn("A clustered index scan, then a SPILL to TempDB.").Select(t => t.Term).ToList();
 
         Assert.Equal(["Clustered Index Scan", "spill", "tempdb"], terms);
         Assert.DoesNotContain("Index Scan", terms);
@@ -147,7 +147,7 @@ public class PlainLanguageTests
     [Fact]
     public void TermsIn_reports_the_shorter_term_when_it_also_stands_alone()
     {
-        var terms = PlainLanguage.TermsIn("Non-sargable here; sargable there. Index Scan and Clustered Index Scan.")
+        List<string> terms = PlainLanguage.TermsIn("Non-sargable here; sargable there. Index Scan and Clustered Index Scan.")
             .Select(t => t.Term).ToList();
 
         Assert.Contains("non-sargable", terms);
@@ -181,7 +181,7 @@ public class PlainLanguageTests
 
     private static PlanStatement SyntheticResidual()
     {
-        var scan = new PlanNode
+        PlanNode scan = new()
         {
             PhysicalOp = "Clustered Index Scan",
             LogicalOp = "Clustered Index Scan",
@@ -241,7 +241,7 @@ public class PlainLanguageTests
 
     private static PlanStatement SyntheticWideUpdate()
     {
-        PlanNode Index(string name) => new()
+        static PlanNode Index(string name) => new()
         {
             PhysicalOp = "Index Update",
             LogicalOp = "Update",

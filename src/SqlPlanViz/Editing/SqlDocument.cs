@@ -97,7 +97,7 @@ public sealed class SqlDocument
     public int GetLineEnd(int line)
     {
         line = Math.Clamp(line, 0, _lineStarts.Count - 1);
-        var end = line + 1 < _lineStarts.Count ? _lineStarts[line + 1] : _buffer.Length;
+        int end = line + 1 < _lineStarts.Count ? _lineStarts[line + 1] : _buffer.Length;
 
         // Trim the newline the next line's start sits after.
         while (end > _lineStarts[line] && (_buffer[end - 1] == '\n' || _buffer[end - 1] == '\r'))
@@ -112,7 +112,7 @@ public sealed class SqlDocument
 
     public string GetLineText(int line)
     {
-        var start = GetLineStart(line);
+        int start = GetLineStart(line);
         return _buffer.ToString(start, GetLineEnd(line) - start);
     }
 
@@ -134,13 +134,13 @@ public sealed class SqlDocument
             return [];
         }
 
-        var text = Text;
-        var comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
-        var results = new List<int>();
-        var from = 0;
+        string text = Text;
+        StringComparison comparison = matchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+        List<int> results = new();
+        int from = 0;
         while (from <= text.Length - query.Length)
         {
-            var index = text.IndexOf(query, from, comparison);
+            int index = text.IndexOf(query, from, comparison);
             if (index < 0)
             {
                 break;
@@ -157,13 +157,13 @@ public sealed class SqlDocument
     public int LineOf(int offset)
     {
         offset = Math.Clamp(offset, 0, _buffer.Length);
-        var index = _lineStarts.BinarySearch(offset);
+        int index = _lineStarts.BinarySearch(offset);
         return index >= 0 ? index : ~index - 1;
     }
 
     public (int Line, int Column) PositionOf(int offset)
     {
-        var line = LineOf(offset);
+        int line = LineOf(offset);
         return (line, Math.Clamp(offset, 0, _buffer.Length) - _lineStarts[line]);
     }
 
@@ -214,7 +214,7 @@ public sealed class SqlDocument
             return;
         }
 
-        var removed = _buffer.ToString(offset, length);
+        string removed = _buffer.ToString(offset, length);
         if (!_suppressUndo)
         {
             RecordUndo(new TextChange(offset, removed, text));
@@ -225,8 +225,8 @@ public sealed class SqlDocument
 
     private void ApplyCore(int offset, int length, string removed, string inserted)
     {
-        var startLine = LineOf(offset);
-        var endLineBefore = LineOf(offset + length);
+        int startLine = LineOf(offset);
+        int endLineBefore = LineOf(offset + length);
 
         _buffer.Remove(offset, length);
         _buffer.Insert(offset, inserted);
@@ -234,7 +234,7 @@ public sealed class SqlDocument
         Version++;
 
         RebuildLineIndex(startLine);
-        var endLineAfter = LineOf(offset + inserted.Length);
+        int endLineAfter = LineOf(offset + inserted.Length);
 
         Changed?.Invoke(this, new DocumentChangedEventArgs
         {
@@ -256,12 +256,12 @@ public sealed class SqlDocument
     private void RebuildLineIndex(int fromLine)
     {
         fromLine = Math.Clamp(fromLine, 0, Math.Max(0, _lineStarts.Count - 1));
-        var scanFrom = _lineStarts[fromLine];
+        int scanFrom = _lineStarts[fromLine];
         _lineStarts.RemoveRange(fromLine + 1, _lineStarts.Count - fromLine - 1);
 
-        for (var i = scanFrom; i < _buffer.Length; i++)
+        for (int i = scanFrom; i < _buffer.Length; i++)
         {
-            var c = _buffer[i];
+            char c = _buffer[i];
             if (c == '\r')
             {
                 // Treat CRLF as one break; a lone CR is a break too.
@@ -318,8 +318,8 @@ public sealed class SqlDocument
     {
         _redo.Clear();
 
-        var kind = Classify(change);
-        var now = _timeProvider.GetTimestamp();
+        UndoKind kind = Classify(change);
+        long now = _timeProvider.GetTimestamp();
 
         if (_openUnit is { } open
             && open.Kind == kind
@@ -333,7 +333,7 @@ public sealed class SqlDocument
             return;
         }
 
-        var unit = new UndoUnit
+        UndoUnit unit = new()
         {
             Kind = kind,
             CaretBefore = CaretHint,
@@ -366,7 +366,7 @@ public sealed class SqlDocument
 
     private static bool CanMerge(UndoUnit unit, TextChange change, UndoKind kind)
     {
-        var last = unit.Changes[^1];
+        TextChange last = unit.Changes[^1];
         if (kind == UndoKind.Typing)
         {
             // Contiguous, and a word boundary starts a fresh unit so undo steps read as words.
@@ -375,8 +375,8 @@ public sealed class SqlDocument
                 return false;
             }
 
-            var previous = last.InsertedText[^1];
-            var current = change.InsertedText[0];
+            char previous = last.InsertedText[^1];
+            char current = change.InsertedText[0];
             return IsWordChar(previous) == IsWordChar(current);
         }
 
@@ -394,16 +394,16 @@ public sealed class SqlDocument
             return null;
         }
 
-        var unit = _undo[^1];
+        UndoUnit unit = _undo[^1];
         _undo.RemoveAt(_undo.Count - 1);
         _openUnit = null;
 
         _suppressUndo = true;
         try
         {
-            for (var i = unit.Changes.Count - 1; i >= 0; i--)
+            for (int i = unit.Changes.Count - 1; i >= 0; i--)
             {
-                var inverse = unit.Changes[i].Inverted;
+                TextChange inverse = unit.Changes[i].Inverted;
                 ApplyCore(inverse.Offset, inverse.RemovedText.Length, inverse.RemovedText, inverse.InsertedText);
             }
         }
@@ -424,14 +424,14 @@ public sealed class SqlDocument
             return null;
         }
 
-        var unit = _redo[^1];
+        UndoUnit unit = _redo[^1];
         _redo.RemoveAt(_redo.Count - 1);
         _openUnit = null;
 
         _suppressUndo = true;
         try
         {
-            foreach (var change in unit.Changes)
+            foreach (TextChange change in unit.Changes)
             {
                 ApplyCore(change.Offset, change.RemovedText.Length, change.RemovedText, change.InsertedText);
             }
@@ -452,13 +452,13 @@ public sealed class SqlDocument
     public (int Start, int Length) WordAt(int offset)
     {
         offset = Math.Clamp(offset, 0, _buffer.Length);
-        var start = offset;
+        int start = offset;
         while (start > 0 && IsWordChar(_buffer[start - 1]))
         {
             start--;
         }
 
-        var end = offset;
+        int end = offset;
         while (end < _buffer.Length && IsWordChar(_buffer[end]))
         {
             end++;
@@ -478,7 +478,7 @@ public sealed class SqlDocument
                 return 0;
             }
 
-            var i = offset - 1;
+            int i = offset - 1;
             while (i > 0 && char.IsWhiteSpace(_buffer[i]) && _buffer[i] is not ('\n' or '\r'))
             {
                 i--;
@@ -500,7 +500,7 @@ public sealed class SqlDocument
             return _buffer.Length;
         }
 
-        var j = offset;
+        int j = offset;
         if (IsWordChar(_buffer[j]))
         {
             while (j < _buffer.Length && IsWordChar(_buffer[j]))
@@ -524,9 +524,9 @@ public sealed class SqlDocument
     /// <summary>First non-whitespace offset on the line — where Home lands before column 0.</summary>
     public int FirstNonWhitespace(int line)
     {
-        var start = GetLineStart(line);
-        var end = GetLineEnd(line);
-        var i = start;
+        int start = GetLineStart(line);
+        int end = GetLineEnd(line);
+        int i = start;
         while (i < end && char.IsWhiteSpace(_buffer[i]))
         {
             i++;

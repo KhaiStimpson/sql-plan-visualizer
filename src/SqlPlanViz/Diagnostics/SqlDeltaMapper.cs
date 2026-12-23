@@ -1,5 +1,6 @@
 using SqlPlanViz.Common;
 using SqlPlanViz.Editing;
+using SqlPlanViz.Model;
 
 namespace SqlPlanViz.Diagnostics;
 
@@ -53,40 +54,40 @@ public static class SqlDeltaMapper
         }
 
         // Built once and shared: mapping forty operators would otherwise re-parse forty times.
-        var index = SqlAstIndex.Build(sql, parserVersion);
-        var lineStarts = LineStarts(sql);
-        var total = Math.Max(diff.After.Summary.TotalSubtreeCost, 0.0001);
+        SqlAstIndex? index = SqlAstIndex.Build(sql, parserVersion);
+        List<int> lineStarts = LineStarts(sql);
+        double total = Math.Max(diff.After.Summary.TotalSubtreeCost, 0.0001);
 
-        var byLine = new Dictionary<int, Accumulator>();
+        Dictionary<int, Accumulator> byLine = new();
 
-        foreach (var delta in diff.Nodes)
+        foreach (PlanNodeDelta delta in diff.Nodes)
         {
             if (delta.Kind == PlanDiffKind.Unchanged)
             {
                 continue;
             }
 
-            var node = delta.After ?? delta.Before;
+            PlanNode? node = delta.After ?? delta.Before;
             if (node is null)
             {
                 continue;
             }
 
-            var span = SqlNodeMapper.Map(sql, node, index);
+            SqlTextSpan? span = SqlNodeMapper.Map(sql, node, index);
             if (span is null || span.Confidence < SqlNodeMapper.MinimumUsefulConfidence)
             {
                 continue;
             }
 
-            var cost = delta.Kind switch
+            double cost = delta.Kind switch
             {
                 PlanDiffKind.Added => delta.After!.EstimatedOperatorCost,
                 PlanDiffKind.Removed => -delta.Before!.EstimatedOperatorCost,
                 _ => delta.CostDelta,
             };
 
-            var line = LineOf(lineStarts, span.Start);
-            if (!byLine.TryGetValue(line, out var accumulator))
+            int line = LineOf(lineStarts, span.Start);
+            if (!byLine.TryGetValue(line, out Accumulator? accumulator))
             {
                 accumulator = new Accumulator();
                 byLine[line] = accumulator;
@@ -95,8 +96,8 @@ public static class SqlDeltaMapper
             accumulator.Add(delta, node.NodeId, cost, span.Confidence);
         }
 
-        var impacts = new List<LineImpact>();
-        foreach (var (line, accumulator) in byLine)
+        List<LineImpact> impacts = new();
+        foreach ((int line, Accumulator accumulator) in byLine)
         {
             // An operator that moved by a rounding error is not a result. Something that was
             // added or removed always is, however cheap — a Key Lookup appearing matters even
@@ -200,7 +201,7 @@ public static class SqlDeltaMapper
 
         public string Describe()
         {
-            var summary = _descriptions.Count switch
+            string summary = _descriptions.Count switch
             {
                 0 => "changed",
                 1 => _descriptions[0],
@@ -215,8 +216,8 @@ public static class SqlDeltaMapper
 
     private static List<int> LineStarts(string text)
     {
-        var starts = new List<int> { 0 };
-        for (var i = 0; i < text.Length; i++)
+        List<int> starts = new() { 0 };
+        for (int i = 0; i < text.Length; i++)
         {
             if (text[i] == '\n')
             {
@@ -229,7 +230,7 @@ public static class SqlDeltaMapper
 
     private static int LineOf(List<int> lineStarts, int offset)
     {
-        var index = lineStarts.BinarySearch(offset);
+        int index = lineStarts.BinarySearch(offset);
         return index >= 0 ? index : Math.Max(0, ~index - 1);
     }
 }

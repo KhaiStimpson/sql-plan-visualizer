@@ -36,11 +36,11 @@ public sealed partial class ConfirmRunDialog : UserControl
             _ => Environment.UserName,
         };
 
-        var tokens = GaugeTokens.For(ThemeService.ActualTheme);
+        GaugeTokenSet tokens = GaugeTokens.For(ThemeService.ActualTheme);
 
         // The headline is a severity word first: crit when anything will change, neutral when
         // the batch only reads.
-        var risky = report.Risky;
+        IReadOnlyList<RiskyStatement> risky = report.Risky;
         HeadlineText.FontSize = 12.5;
         HeadlineText.FontWeight = FontWeights.SemiBold;
         if (report.ParseFailed)
@@ -62,10 +62,10 @@ public sealed partial class ConfirmRunDialog : UserControl
         }
 
         // Each risky statement as a row: "Ln 7" then the statement in mono.
-        for (var i = 0; i < risky.Count; i++)
+        for (int i = 0; i < risky.Count; i++)
         {
-            var statement = risky[i];
-            var row = new Grid
+            RiskyStatement statement = risky[i];
+            Grid row = new()
             {
                 Padding = new Thickness(10, 6, 10, 6),
                 ColumnSpacing = 10,
@@ -83,7 +83,7 @@ public sealed partial class ConfirmRunDialog : UserControl
                 Foreground = new SolidColorBrush(tokens.Fg2),
             });
 
-            var text = new TextBlock
+            TextBlock text = new()
             {
                 Text = string.IsNullOrEmpty(statement.Target) ? $"{statement.Kind} …" : $"{statement.Kind} {statement.Target} …",
                 FontFamily = GaugeFonts.Mono,
@@ -119,8 +119,8 @@ public sealed partial class ConfirmRunDialog : UserControl
     {
         get
         {
-            var tokens = GaugeTokens.For(ThemeService.ActualTheme);
-            var block = new TextBlock { Style = (Style)Application.Current.Resources["GaugeDialogSubtitle"] };
+            GaugeTokenSet tokens = GaugeTokens.For(ThemeService.ActualTheme);
+            TextBlock block = new() { Style = (Style)Application.Current.Resources["GaugeDialogSubtitle"] };
             block.Inlines.Add(new Run { Text = "This will execute against " });
             block.Inlines.Add(new Run { Text = _target, FontFamily = GaugeFonts.Mono, FontSize = 12, Foreground = new SolidColorBrush(tokens.Fg0) });
             block.Inlines.Add(new Run { Text = " as " });

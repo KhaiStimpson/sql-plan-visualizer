@@ -35,30 +35,38 @@ public static class SqlTokenizer
 {
     public static IReadOnlyList<SqlToken> Tokenize(string sql)
     {
-        var tokens = new List<SqlToken>();
+        List<SqlToken> tokens = new();
         if (string.IsNullOrEmpty(sql))
         {
             return tokens;
         }
 
-        var i = 0;
+        int i = 0;
         while (i < sql.Length)
         {
-            var start = i;
-            var c = sql[i];
+            int start = i;
+            char c = sql[i];
 
             void Add(SqlTokenKind kind) => tokens.Add(new SqlToken(kind, start, i - start));
 
             if (char.IsWhiteSpace(c))
             {
-                while (i < sql.Length && char.IsWhiteSpace(sql[i])) i++;
+                while (i < sql.Length && char.IsWhiteSpace(sql[i]))
+                {
+                    i++;
+                }
+
                 Add(SqlTokenKind.Whitespace);
                 continue;
             }
 
             if (c == '-' && Peek(sql, i + 1) == '-')
             {
-                while (i < sql.Length && sql[i] != '\n') i++;
+                while (i < sql.Length && sql[i] != '\n')
+                {
+                    i++;
+                }
+
                 Add(SqlTokenKind.Comment);
                 continue;
             }
@@ -68,7 +76,7 @@ public static class SqlTokenizer
                 i += 2;
 
                 // T-SQL block comments nest, so a naive scan to the first */ would end early.
-                var depth = 1;
+                int depth = 1;
                 while (i < sql.Length && depth > 0)
                 {
                     if (sql[i] == '/' && Peek(sql, i + 1) == '*')
@@ -93,7 +101,11 @@ public static class SqlTokenizer
 
             if (c == '\'' || ((c is 'N' or 'n') && Peek(sql, i + 1) == '\''))
             {
-                if (c != '\'') i++;
+                if (c != '\'')
+                {
+                    i++;
+                }
+
                 i++;
                 while (i < sql.Length)
                 {
@@ -173,25 +185,42 @@ public static class SqlTokenizer
                 if (c == '0' && Peek(sql, i + 1) is 'x' or 'X')
                 {
                     i += 2;
-                    while (i < sql.Length && Uri.IsHexDigit(sql[i])) i++;
+                    while (i < sql.Length && Uri.IsHexDigit(sql[i]))
+                    {
+                        i++;
+                    }
                 }
                 else
                 {
-                    while (i < sql.Length && char.IsDigit(sql[i])) i++;
+                    while (i < sql.Length && char.IsDigit(sql[i]))
+                    {
+                        i++;
+                    }
+
                     if (i < sql.Length && sql[i] == '.')
                     {
                         i++;
-                        while (i < sql.Length && char.IsDigit(sql[i])) i++;
+                        while (i < sql.Length && char.IsDigit(sql[i]))
+                        {
+                            i++;
+                        }
                     }
 
                     if (i < sql.Length && sql[i] is 'e' or 'E')
                     {
-                        var beforeExponent = i;
+                        int beforeExponent = i;
                         i++;
-                        if (i < sql.Length && sql[i] is '+' or '-') i++;
+                        if (i < sql.Length && sql[i] is '+' or '-')
+                        {
+                            i++;
+                        }
+
                         if (i < sql.Length && char.IsDigit(sql[i]))
                         {
-                            while (i < sql.Length && char.IsDigit(sql[i])) i++;
+                            while (i < sql.Length && char.IsDigit(sql[i]))
+                            {
+                                i++;
+                            }
                         }
                         else
                         {
@@ -206,16 +235,28 @@ public static class SqlTokenizer
 
             if (c is '@' or '#')
             {
-                while (i < sql.Length && sql[i] is '@' or '#') i++;
-                while (i < sql.Length && IsWordChar(sql[i])) i++;
+                while (i < sql.Length && sql[i] is '@' or '#')
+                {
+                    i++;
+                }
+
+                while (i < sql.Length && IsWordChar(sql[i]))
+                {
+                    i++;
+                }
+
                 Add(SqlTokenKind.Variable);
                 continue;
             }
 
             if (IsWordStart(c))
             {
-                while (i < sql.Length && IsWordChar(sql[i])) i++;
-                var word = sql[start..i];
+                while (i < sql.Length && IsWordChar(sql[i]))
+                {
+                    i++;
+                }
+
+                string word = sql[start..i];
                 Add(Classify(word, sql, i));
                 continue;
             }
@@ -229,7 +270,11 @@ public static class SqlTokenizer
 
             if (IsOperatorChar(c))
             {
-                while (i < sql.Length && IsOperatorChar(sql[i])) i++;
+                while (i < sql.Length && IsOperatorChar(sql[i]))
+                {
+                    i++;
+                }
+
                 Add(SqlTokenKind.Operator);
                 continue;
             }
@@ -244,7 +289,7 @@ public static class SqlTokenizer
     /// <summary>The next token that carries meaning — whitespace and comments skipped.</summary>
     public static int NextSignificant(IReadOnlyList<SqlToken> tokens, int index)
     {
-        for (var i = index; i < tokens.Count; i++)
+        for (int i = index; i < tokens.Count; i++)
         {
             if (tokens[i].Kind is not (SqlTokenKind.Whitespace or SqlTokenKind.Comment))
             {
@@ -277,7 +322,11 @@ public static class SqlTokenizer
 
     private static bool FollowedByOpenParen(string sql, int index)
     {
-        while (index < sql.Length && char.IsWhiteSpace(sql[index])) index++;
+        while (index < sql.Length && char.IsWhiteSpace(sql[index]))
+        {
+            index++;
+        }
+
         return index < sql.Length && sql[index] == '(';
     }
 

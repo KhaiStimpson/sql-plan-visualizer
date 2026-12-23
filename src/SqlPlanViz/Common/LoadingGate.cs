@@ -1,4 +1,4 @@
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>
 /// When a loading indicator shows (Std §9, COMPONENTS.md "progress"): only once the work has
@@ -64,7 +64,7 @@ public sealed class LoadingGate
             return;
         }
 
-        var remaining = _minimum - (_now() - _shownAt);
+        TimeSpan remaining = _minimum - (_now() - _shownAt);
         if (remaining <= TimeSpan.Zero)
         {
             Hide();

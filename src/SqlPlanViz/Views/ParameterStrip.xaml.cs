@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -52,7 +53,7 @@ public sealed partial class ParameterStrip : UserControl
     /// <summary>Fills a table-valued parameter's grid shape. Phase 6 feeds this from sys.table_types.</summary>
     public void SetTableTypeColumns(string parameterName, string tableTypeName, IEnumerable<TvpColumn> columns)
     {
-        var item = _viewModel?.Parameters.FirstOrDefault(p =>
+        ParameterBindingItem? item = _viewModel?.Parameters.FirstOrDefault(p =>
             string.Equals(p.Name, parameterName, StringComparison.OrdinalIgnoreCase));
         if (item is null)
         {
@@ -72,13 +73,13 @@ public sealed partial class ParameterStrip : UserControl
 
     private void Refresh()
     {
-        var parameters = _viewModel?.Parameters;
-        var count = parameters?.Count ?? 0;
+        ObservableCollection<ParameterBindingItem>? parameters = _viewModel?.Parameters;
+        int count = parameters?.Count ?? 0;
 
         HeaderText.Text = "Parameters";
         CountText.Text = count == 0 ? string.Empty : count.ToString(System.Globalization.CultureInfo.CurrentCulture);
 
-        var invalid = parameters?.Count(p => !p.IsValid) ?? 0;
+        int invalid = parameters?.Count(p => !p.IsValid) ?? 0;
         HintText.Text = count == 0
             ? "This batch needs none."
             : invalid > 0
@@ -94,7 +95,7 @@ public sealed partial class ParameterStrip : UserControl
 
         // This runs on every keystroke in a table's type box, so the cards are only rebuilt for a
         // different set of parameters: rebuilding one replaces the box being typed in.
-        var tables = parameters?.Where(p => p.IsTableValued) ?? [];
+        IEnumerable<ParameterBindingItem> tables = parameters?.Where(p => p.IsTableValued) ?? [];
         if (tables.SequenceEqual(_tableCards.Select(c => c.Parameter)))
         {
             _tableCards.ForEach(ShowMessage);
@@ -107,7 +108,7 @@ public sealed partial class ParameterStrip : UserControl
 
     private void ApplyExpanded()
     {
-        var expanded = ExpandToggle.IsChecked == true;
+        bool expanded = ExpandToggle.IsChecked == true;
         ItemsHost.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         ColumnHeadings.Visibility = expanded && _viewModel?.Parameters.Any(p => !p.IsTableValued) == true
             ? Visibility.Visible
@@ -135,7 +136,7 @@ public sealed partial class ParameterStrip : UserControl
             return;
         }
 
-        var text = sender.Text;
+        string text = sender.Text;
         sender.ItemsSource = string.IsNullOrEmpty(text)
             ? ParameterTypeCatalog.CommonTypes
             : ParameterTypeCatalog.CommonTypes.Where(t => t.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -162,9 +163,9 @@ public sealed partial class ParameterStrip : UserControl
         TableHost.Children.Clear();
         _tableCards.Clear();
 
-        foreach (var parameter in _viewModel?.Parameters.Where(p => p.IsTableValued) ?? [])
+        foreach (ParameterBindingItem parameter in _viewModel?.Parameters.Where(p => p.IsTableValued) ?? [])
         {
-            var card = BuildTableCard(parameter);
+            TableCard card = BuildTableCard(parameter);
             _tableCards.Add(card);
             TableHost.Children.Add(card.Root);
         }
@@ -191,7 +192,7 @@ public sealed partial class ParameterStrip : UserControl
 
     private void ShowGrid(TableCard card)
     {
-        var hasColumns = card.Parameter.Columns.Count > 0;
+        bool hasColumns = card.Parameter.Columns.Count > 0;
         card.GridHost.Child = hasColumns ? BuildGrid(card.Parameter) : null;
         card.GridHost.Visibility = hasColumns ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -204,14 +205,14 @@ public sealed partial class ParameterStrip : UserControl
 
     private TableCard BuildTableCard(ParameterBindingItem parameter)
     {
-        var panel = new StackPanel { Spacing = 6 };
+        StackPanel panel = new() { Spacing = 6 };
 
-        var header = new Grid { ColumnSpacing = 10, Padding = new Thickness(10, 6, 10, 0) };
+        Grid header = new() { ColumnSpacing = 10, Padding = new Thickness(10, 6, 10, 0) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(150) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var name = new TextBlock
+        TextBlock name = new()
         {
             Text = parameter.Name,
             FontFamily = Themes.GaugeFonts.Mono,
@@ -220,7 +221,7 @@ public sealed partial class ParameterStrip : UserControl
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var typeBox = new TextBox
+        TextBox typeBox = new()
         {
             Text = parameter.TableTypeName,
             FontSize = 12,
@@ -230,7 +231,7 @@ public sealed partial class ParameterStrip : UserControl
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(typeBox, parameter.TypeFieldName);
         typeBox.TextChanged += (_, _) => parameter.TableTypeName = typeBox.Text;
 
-        var addRow = new Button { Content = "Add row", FontSize = 12.5, Style = (Style)Application.Current.Resources["GaugeGhostButton"] };
+        Button addRow = new() { Content = "Add row", FontSize = 12.5, Style = (Style)Application.Current.Resources["GaugeGhostButton"] };
         addRow.Click += (_, _) =>
         {
             if (parameter.Columns.Count == 0)
@@ -252,13 +253,13 @@ public sealed partial class ParameterStrip : UserControl
         header.Children.Add(addRow);
         panel.Children.Add(header);
 
-        var gridHost = new Border();
-        var message = new TextBlock { FontSize = 12, Foreground = new SolidColorBrush(Tokens.Crit) };
+        Border gridHost = new();
+        TextBlock message = new() { FontSize = 12, Foreground = new SolidColorBrush(Tokens.Crit) };
         panel.Children.Add(gridHost);
         panel.Children.Add(message);
 
         // The GaugeTable treatment: a line-bordered block, no tinted card fill.
-        var root = new Border
+        Border root = new()
         {
             Child = panel,
             Padding = new Thickness(0, 0, 0, 8),
@@ -267,7 +268,7 @@ public sealed partial class ParameterStrip : UserControl
             BorderBrush = new SolidColorBrush(Tokens.Line),
         };
 
-        var card = new TableCard(parameter, root, gridHost, message);
+        TableCard card = new(parameter, root, gridHost, message);
         ShowGrid(card);
         ShowMessage(card);
         return card;
@@ -275,9 +276,9 @@ public sealed partial class ParameterStrip : UserControl
 
     private Grid BuildGrid(ParameterBindingItem parameter)
     {
-        var grid = new Grid { ColumnSpacing = 6, RowSpacing = 4, Padding = new Thickness(10, 0, 10, 0) };
+        Grid grid = new() { ColumnSpacing = 6, RowSpacing = 4, Padding = new Thickness(10, 0, 10, 0) };
 
-        foreach (var _ in parameter.Columns)
+        foreach (TvpColumnItem _ in parameter.Columns)
         {
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
@@ -285,9 +286,9 @@ public sealed partial class ParameterStrip : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        for (var c = 0; c < parameter.Columns.Count; c++)
+        for (int c = 0; c < parameter.Columns.Count; c++)
         {
-            var heading = new TextBlock
+            TextBlock heading = new()
             {
                 Text = $"{parameter.Columns[c].Name} · {parameter.Columns[c].DataType}",
                 FontSize = 12,
@@ -299,15 +300,15 @@ public sealed partial class ParameterStrip : UserControl
             grid.Children.Add(heading);
         }
 
-        for (var r = 0; r < parameter.Rows.Count; r++)
+        for (int r = 0; r < parameter.Rows.Count; r++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var row = parameter.Rows[r];
+            TvpRowItem row = parameter.Rows[r];
 
-            for (var c = 0; c < parameter.Columns.Count && c < row.Cells.Count; c++)
+            for (int c = 0; c < parameter.Columns.Count && c < row.Cells.Count; c++)
             {
-                var cell = row.Cells[c];
-                var box = new TextBox
+                TvpCellItem cell = row.Cells[c];
+                TextBox box = new()
                 {
                     Text = cell.Value,
                     FontFamily = Themes.GaugeFonts.Mono,
@@ -324,7 +325,7 @@ public sealed partial class ParameterStrip : UserControl
 
                 // The per-cell NULL toggle: the same explicit distinction the scalar rows
                 // make, one level down, because an empty cell is an empty string.
-                var nullToggle = new ToggleButton
+                ToggleButton nullToggle = new()
                 {
                     Content = "∅",
                     FontSize = 10,
@@ -342,7 +343,7 @@ public sealed partial class ParameterStrip : UserControl
                     BindingsChanged?.Invoke(this, EventArgs.Empty);
                 };
 
-                var cellPanel = new Grid { ColumnSpacing = 4 };
+                Grid cellPanel = new() { ColumnSpacing = 4 };
                 cellPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 cellPanel.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 Grid.SetColumn(nullToggle, 1);
@@ -354,13 +355,13 @@ public sealed partial class ParameterStrip : UserControl
                 grid.Children.Add(cellPanel);
             }
 
-            var remove = new Button
+            Button remove = new()
             {
                 Content = new FontIcon { Glyph = "\uE711", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 11 },
                 Style = (Style)Application.Current.Resources["GaugeIconButton"],
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(remove, "Remove row");
-            var captured = row;
+            TvpRowItem captured = row;
             remove.Click += (_, _) =>
             {
                 parameter.RemoveRow(captured);

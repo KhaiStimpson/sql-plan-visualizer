@@ -20,9 +20,9 @@ public sealed class KeyLookupStormRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var (parent, node) in WalkWithParent(statement.Root))
+        foreach ((PlanNode? parent, PlanNode node) in WalkWithParent(statement.Root))
         {
             if (node.PhysicalOp is not ("Key Lookup" or "RID Lookup"))
             {
@@ -39,8 +39,8 @@ public sealed class KeyLookupStormRule : IPlanRule
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = node.ObjectName ?? "the table";
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = node.ObjectName ?? "the table";
 
             yield return new PlanFinding
             {
@@ -61,7 +61,7 @@ public sealed class KeyLookupStormRule : IPlanRule
 
     private static IReadOnlyList<Fix> BuildFixes(PlanNode lookup)
     {
-        var (schema, table) = ParseSchemaTable(lookup.ObjectName);
+        (string schema, string table) = ParseSchemaTable(lookup.ObjectName);
         if (string.IsNullOrEmpty(table))
         {
             return
@@ -74,8 +74,8 @@ public sealed class KeyLookupStormRule : IPlanRule
             ];
         }
 
-        var keyColumns = ExtractKeyColumns(lookup.SeekPredicate);
-        var includeColumns = lookup.OutputList
+        List<string> keyColumns = ExtractKeyColumns(lookup.SeekPredicate);
+        List<string> includeColumns = lookup.OutputList
             .Select(StripQualifier)
             .Where(c => !string.IsNullOrEmpty(c) && !keyColumns.Contains(c, StringComparer.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -94,7 +94,7 @@ public sealed class KeyLookupStormRule : IPlanRule
             ];
         }
 
-        var snippet = BuildCreateIndex(schema, table, keyColumns, includeColumns);
+        string snippet = BuildCreateIndex(schema, table, keyColumns, includeColumns);
         return
         [
             new Fix(
@@ -114,7 +114,7 @@ public sealed class KeyLookupStormRule : IPlanRule
 
         // Seek predicates read like "[Db].[schema].[Table].[Column] as [alias].[Column] = …" —
         // pull the column name immediately preceding a comparison operator.
-        var matches = Regex.Matches(seekPredicate, @"\[(\w+)\]\s*(?:=|>=|<=|>|<)");
+        MatchCollection matches = Regex.Matches(seekPredicate, @"\[(\w+)\]\s*(?:=|>=|<=|>|<)");
         return matches
             .Select(m => m.Groups[1].Value)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -123,7 +123,7 @@ public sealed class KeyLookupStormRule : IPlanRule
 
     private static string StripQualifier(string column)
     {
-        var idx = column.LastIndexOf('.');
+        int idx = column.LastIndexOf('.');
         return idx >= 0 ? column[(idx + 1)..] : column;
     }
 
@@ -138,21 +138,21 @@ public sealed class KeyLookupStormRule : IPlanRule
             return (string.Empty, string.Empty);
         }
 
-        var beforeAs = objectName.Split(" AS ", 2)[0];
-        var parts = beforeAs.Split('.');
+        string beforeAs = objectName.Split(" AS ", 2)[0];
+        string[] parts = beforeAs.Split('.');
         return parts.Length > 1 ? (parts[0], parts[1]) : (string.Empty, parts[0]);
     }
 
     private static string BuildCreateIndex(
         string schema, string table, IReadOnlyList<string> keys, IReadOnlyList<string> included)
     {
-        var indexName = $"IX_{table}_{string.Join("_", keys.Take(3))}";
+        string indexName = $"IX_{table}_{string.Join("_", keys.Take(3))}";
         if (indexName.Length > 120)
         {
             indexName = indexName[..120];
         }
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.AppendLine($"CREATE NONCLUSTERED INDEX [{indexName}]");
         sb.Append($"ON [{schema}].[{table}] (");
         sb.Append(string.Join(", ", keys.Select(k => $"[{k}]")));
@@ -173,17 +173,17 @@ public sealed class KeyLookupStormRule : IPlanRule
     private static IEnumerable<(PlanNode? Parent, PlanNode Node)> WalkWithParent(PlanNode root)
     {
         yield return (null, root);
-        foreach (var pair in WalkChildren(root))
+        foreach ((PlanNode? Parent, PlanNode Node) pair in WalkChildren(root))
         {
             yield return pair;
         }
 
         static IEnumerable<(PlanNode? Parent, PlanNode Node)> WalkChildren(PlanNode node)
         {
-            foreach (var child in node.Children)
+            foreach (PlanNode child in node.Children)
             {
                 yield return (node, child);
-                foreach (var pair in WalkChildren(child))
+                foreach ((PlanNode? Parent, PlanNode Node) pair in WalkChildren(child))
                 {
                     yield return pair;
                 }

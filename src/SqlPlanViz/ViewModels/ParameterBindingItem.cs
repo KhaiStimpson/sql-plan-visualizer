@@ -93,7 +93,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
         // The runtime value is what the query really ran with; the compiled value is what the
         // optimizer chose the plan for. Prefer runtime, since that is the case being tuned —
         // and note when they differ, because that difference is parameter sniffing.
-        var prefill = parameter.PlanRuntimeValue ?? parameter.PlanCompiledValue;
+        string? prefill = parameter.PlanRuntimeValue ?? parameter.PlanCompiledValue;
         if (prefill is not null)
         {
             Value = prefill;
@@ -146,12 +146,36 @@ public sealed partial class ParameterBindingItem : ObservableObject
     {
         get
         {
-            if (IsTableValued) return ParameterEditorKind.Table;
-            if (SqlLiteral.IsBit(DataType)) return ParameterEditorKind.Bit;
-            if (SqlLiteral.IsNumeric(DataType)) return ParameterEditorKind.Numeric;
-            if (SqlLiteral.IsDateTime(DataType)) return ParameterEditorKind.DateTime;
-            if (SqlLiteral.IsGuid(DataType)) return ParameterEditorKind.Guid;
-            if (SqlLiteral.IsBinary(DataType)) return ParameterEditorKind.Binary;
+            if (IsTableValued)
+            {
+                return ParameterEditorKind.Table;
+            }
+
+            if (SqlLiteral.IsBit(DataType))
+            {
+                return ParameterEditorKind.Bit;
+            }
+
+            if (SqlLiteral.IsNumeric(DataType))
+            {
+                return ParameterEditorKind.Numeric;
+            }
+
+            if (SqlLiteral.IsDateTime(DataType))
+            {
+                return ParameterEditorKind.DateTime;
+            }
+
+            if (SqlLiteral.IsGuid(DataType))
+            {
+                return ParameterEditorKind.Guid;
+            }
+
+            if (SqlLiteral.IsBinary(DataType))
+            {
+                return ParameterEditorKind.Binary;
+            }
+
             return ParameterEditorKind.Text;
         }
     }
@@ -167,7 +191,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
         set
         {
             // The picker writes back every date it is given; only a different day is an edit.
-            var date = value is { } picked ? DateOnly.FromDateTime(picked.Date) : (DateOnly?)null;
+            DateOnly? date = value is { } picked ? DateOnly.FromDateTime(picked.Date) : (DateOnly?)null;
             if (date == _date)
             {
                 return;
@@ -229,7 +253,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
         _composing = true;
         try
         {
-            var time = _timeText.Trim();
+            string time = _timeText.Trim();
             Value = _date is null && time.Length == 0
                 ? string.Empty
                 : $"{_date ?? Today:yyyy-MM-dd} {time}".TrimEnd();
@@ -243,7 +267,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
     /// <summary>Splits a value that came from somewhere other than the date and time boxes.</summary>
     private void SplitDateAndTime()
     {
-        var parsed = DateTimeOffset.TryParse(Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result)
+        DateTimeOffset? parsed = DateTimeOffset.TryParse(Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTimeOffset result)
             ? result
             : (DateTimeOffset?)null;
         _date = parsed is { } date ? DateOnly.FromDateTime(date.DateTime) : null;
@@ -258,19 +282,19 @@ public sealed partial class ParameterBindingItem : ObservableObject
     /// </summary>
     public bool SetTableColumns(IEnumerable<TvpColumn> columns)
     {
-        var shape = columns.ToList();
+        List<TvpColumn> shape = columns.ToList();
         if (shape.Select(c => (c.Name, c.DataType)).SequenceEqual(Columns.Select(c => (c.Name, c.DataType))))
         {
             return false;
         }
 
         Columns.Clear();
-        foreach (var column in shape)
+        foreach (TvpColumn column in shape)
         {
             Columns.Add(new TvpColumnItem { Name = column.Name, DataType = column.DataType });
         }
 
-        foreach (var row in Rows)
+        foreach (TvpRowItem row in Rows)
         {
             SyncRow(row);
         }
@@ -281,7 +305,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
 
     public void AddRow()
     {
-        var row = new TvpRowItem();
+        TvpRowItem row = new();
         SyncRow(row);
         Rows.Add(row);
         Validate();
@@ -300,7 +324,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
             row.Cells.RemoveAt(row.Cells.Count - 1);
         }
 
-        for (var i = 0; i < Columns.Count; i++)
+        for (int i = 0; i < Columns.Count; i++)
         {
             if (i < row.Cells.Count)
             {
@@ -314,7 +338,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
     /// <summary>Resets to the value the plan carries, undoing whatever was typed over it.</summary>
     public void ResetToPlanValue()
     {
-        var prefill = PlanRuntimeValue ?? PlanCompiledValue;
+        string? prefill = PlanRuntimeValue ?? PlanCompiledValue;
         Value = prefill ?? string.Empty;
         IsNull = prefill is null;
         Validate();
@@ -358,7 +382,7 @@ public sealed partial class ParameterBindingItem : ObservableObject
             return;
         }
 
-        var literal = SqlLiteral.Format(Value, DataType, IsNull);
+        LiteralResult literal = SqlLiteral.Format(Value, DataType, IsNull);
         ValidationMessage = literal.IsValid ? null : literal.Error;
         OnPropertyChanged(nameof(IsValid));
     }

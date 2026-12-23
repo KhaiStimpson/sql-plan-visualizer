@@ -15,7 +15,7 @@ public sealed class WideUpdateRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var updateNodes = statement.AllNodes
+        List<PlanNode> updateNodes = statement.AllNodes
             .Where(n => n.LogicalOp is "Update" or "Insert" or "Delete" && n.ObjectName is not null)
             .ToList();
 
@@ -24,10 +24,10 @@ public sealed class WideUpdateRule : IPlanRule
             return [];
         }
 
-        var totalCost = statement.Summary.TotalSubtreeCost;
-        var totalWriteCost = updateNodes.Sum(n => n.EstimatedOperatorCost);
-        var impact = totalCost > 0 ? Math.Clamp(totalWriteCost / totalCost, 0, 1) : 0;
-        var targets = string.Join(", ", updateNodes.Select(n => n.ObjectName).Distinct());
+        double totalCost = statement.Summary.TotalSubtreeCost;
+        double totalWriteCost = updateNodes.Sum(n => n.EstimatedOperatorCost);
+        double impact = totalCost > 0 ? Math.Clamp(totalWriteCost / totalCost, 0, 1) : 0;
+        string targets = string.Join(", ", updateNodes.Select(n => n.ObjectName).Distinct());
 
         return
         [

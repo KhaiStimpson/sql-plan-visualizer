@@ -13,13 +13,13 @@ public sealed class OptimizerGaveUpRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var reason = statement.Summary.Compile?.EarlyAbortReason;
+        string? reason = statement.Summary.Compile?.EarlyAbortReason;
         if (reason is not ("TimeOut" or "MemoryLimitExceeded"))
         {
             return [];
         }
 
-        var explanation = reason == "TimeOut"
+        string explanation = reason == "TimeOut"
             ? "the optimizer ran out of time and settled for the best plan it had found so far"
             : "the optimizer ran out of memory while searching for a plan and settled for the best one it had found so far";
 

@@ -63,7 +63,7 @@ public sealed partial class PaneSplitter : Control
             return;
         }
 
-        var clamped = Math.Clamp(height, MinimumHeight, MaximumHeight);
+        double clamped = Math.Clamp(height, MinimumHeight, MaximumHeight);
         TargetRow.Height = new GridLength(clamped);
         Resized?.Invoke(this, clamped);
     }
@@ -92,7 +92,7 @@ public sealed partial class PaneSplitter : Control
         }
 
         // Dragging up grows the pane, so the delta is subtracted rather than added.
-        var delta = _dragStartY - e.GetCurrentPoint(null).Position.Y;
+        double delta = _dragStartY - e.GetCurrentPoint(null).Position.Y;
         SetHeight(_dragStartHeight + delta);
         e.Handled = true;
     }

@@ -38,18 +38,18 @@ public sealed class InteractiveAuthProvider : SqlAuthenticationProvider
     public override async Task<SqlAuthenticationToken> AcquireTokenAsync(
         SqlAuthenticationParameters parameters)
     {
-        var app = PublicClientApplicationBuilder
+        IPublicClientApplication app = PublicClientApplicationBuilder
             .Create(SqlClientAppId)
             .WithAuthority(parameters.Authority)
             .WithRedirectUri("http://localhost")
             .Build();
 
-        var scopes = new[] { parameters.Resource.TrimEnd('/') + "/.default" };
+        string[] scopes = new[] { parameters.Resource.TrimEnd('/') + "/.default" };
 
         AuthenticationResult result;
         try
         {
-            var accounts = await app.GetAccountsAsync().ConfigureAwait(false);
+            IEnumerable<IAccount> accounts = await app.GetAccountsAsync().ConfigureAwait(false);
             result = await app
                 .AcquireTokenSilent(scopes, accounts.FirstOrDefault())
                 .ExecuteAsync()
@@ -57,7 +57,7 @@ public sealed class InteractiveAuthProvider : SqlAuthenticationProvider
         }
         catch (MsalUiRequiredException)
         {
-            var interactive = app.AcquireTokenInteractive(scopes)
+            AcquireTokenInteractiveParameterBuilder interactive = app.AcquireTokenInteractive(scopes)
                 .WithParentActivityOrWindow(_windowHandle);
 
             if (!string.IsNullOrWhiteSpace(parameters.UserId))

@@ -30,15 +30,15 @@ public sealed partial class ConfirmScriptDialog : UserControl
             _ => Environment.UserName,
         };
 
-        var tokens = GaugeTokens.For(ThemeService.ActualTheme);
+        GaugeTokenSet tokens = GaugeTokens.For(ThemeService.ActualTheme);
         HeadlineText.Text = scripts.Count == 1
             ? "Changes the database: 1 script will run"
             : $"Changes the database: {scripts.Count} scripts will run";
 
-        for (var i = 0; i < scripts.Count; i++)
+        for (int i = 0; i < scripts.Count; i++)
         {
-            var change = scripts[i];
-            var block = new StackPanel
+            ProposedChange change = scripts[i];
+            StackPanel block = new()
             {
                 Padding = new Thickness(10, 6, 10, 8),
                 Spacing = 4,
@@ -90,8 +90,8 @@ public sealed partial class ConfirmScriptDialog : UserControl
     {
         get
         {
-            var tokens = GaugeTokens.For(ThemeService.ActualTheme);
-            var block = new TextBlock { Style = (Style)Application.Current.Resources["GaugeDialogSubtitle"] };
+            GaugeTokenSet tokens = GaugeTokens.For(ThemeService.ActualTheme);
+            TextBlock block = new() { Style = (Style)Application.Current.Resources["GaugeDialogSubtitle"] };
             block.Inlines.Add(new Run { Text = "This will change " });
             block.Inlines.Add(new Run { Text = _target, FontFamily = GaugeFonts.Mono, FontSize = 12, Foreground = new SolidColorBrush(tokens.Fg0) });
             block.Inlines.Add(new Run { Text = " as " });

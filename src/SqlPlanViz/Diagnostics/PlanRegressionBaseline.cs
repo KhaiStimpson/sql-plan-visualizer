@@ -19,7 +19,7 @@ public static class PlanRegressionBaselineStore
 
     public static void Save(PlanStatement statement, string path, TimeProvider timeProvider)
     {
-        var baseline = new PlanRegressionBaseline
+        PlanRegressionBaseline baseline = new()
         {
             Fingerprint = statement.Fingerprint,
             DurationMs = statement.Summary.QueryElapsedMs,

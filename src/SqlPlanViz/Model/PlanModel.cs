@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SqlPlanViz.Model;
 
 /// <summary>
@@ -39,8 +41,8 @@ public sealed record PlanWarning(string Type, WarningSeverity Severity, string? 
             return s;
         }
 
-        var sb = new System.Text.StringBuilder(s.Length + 8);
-        for (var i = 0; i < s.Length; i++)
+        StringBuilder sb = new(s.Length + 8);
+        for (int i = 0; i < s.Length; i++)
         {
             if (i > 0 && char.IsUpper(s[i]) && !char.IsUpper(s[i - 1]))
             {
@@ -134,13 +136,13 @@ public sealed class PlanNode
                 return false;
             }
 
-            var mean = PerThread.Average(t => t.ActualRows);
+            double mean = PerThread.Average(t => t.ActualRows);
             if (mean <= 0)
             {
                 return false;
             }
 
-            var max = PerThread.Max(t => t.ActualRows);
+            double max = PerThread.Max(t => t.ActualRows);
             return max / mean > 2;
         }
     }
@@ -164,8 +166,8 @@ public sealed class PlanNode
 
             // Clamp to 1 row: a 0-vs-3 row miss is noise, not a 3x problem, and dividing
             // by zero rows would make every empty operator look catastrophic.
-            var a = Math.Max(actual, 1);
-            var e = Math.Max(EstimatedRowsTotal, 1);
+            double a = Math.Max(actual, 1);
+            double e = Math.Max(EstimatedRowsTotal, 1);
             return Math.Max(a, e) / Math.Min(a, e);
         }
     }
@@ -188,7 +190,7 @@ public sealed class PlanNode
                 return null;
             }
 
-            var maxChildElapsed = Children.Count == 0 ? 0 : Children.Max(c => c.ActualElapsedMs ?? 0);
+            double maxChildElapsed = Children.Count == 0 ? 0 : Children.Max(c => c.ActualElapsedMs ?? 0);
             return Math.Max(0, elapsed - maxChildElapsed);
         }
     }
@@ -210,7 +212,7 @@ public sealed class PlanNode
                 return null;
             }
 
-            var maxChildCpu = Children.Count == 0 ? 0 : Children.Max(c => c.ActualCpuMs ?? 0);
+            double maxChildCpu = Children.Count == 0 ? 0 : Children.Max(c => c.ActualCpuMs ?? 0);
             return Math.Max(0, cpu - maxChildCpu);
         }
     }
@@ -227,9 +229,9 @@ public sealed class PlanNode
     public IEnumerable<PlanNode> DescendantsAndSelf()
     {
         yield return this;
-        foreach (var child in Children)
+        foreach (PlanNode child in Children)
         {
-            foreach (var n in child.DescendantsAndSelf())
+            foreach (PlanNode n in child.DescendantsAndSelf())
             {
                 yield return n;
             }
@@ -264,7 +266,7 @@ public sealed class MissingIndexSuggestion
     {
         get
         {
-            var parts = new List<string>();
+            List<string> parts = new();
             if (EqualityColumns.Count > 0)
             {
                 parts.Add($"= {string.Join(", ", EqualityColumns)}");
@@ -315,7 +317,7 @@ public sealed class PlanSummary
     {
         get
         {
-            var text = StatementText.Replace('\r', ' ').Replace('\n', ' ').Trim();
+            string text = StatementText.Replace('\r', ' ').Replace('\n', ' ').Trim();
             while (text.Contains("  "))
             {
                 text = text.Replace("  ", " ");

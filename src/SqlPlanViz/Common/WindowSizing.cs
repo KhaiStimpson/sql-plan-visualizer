@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>
 /// The window opens at 1480×920 and can't be made smaller than 960×600 (Sagaro app standard
@@ -21,13 +21,13 @@ internal static partial class WindowSizing
 
     public static double Scale(IntPtr hwnd)
     {
-        var dpi = GetDpiForWindow(hwnd);
+        uint dpi = GetDpiForWindow(hwnd);
         return dpi == 0 ? 1.0 : dpi / 96.0;
     }
 
     public static Windows.Graphics.SizeInt32 OpenSize(IntPtr hwnd)
     {
-        var scale = Scale(hwnd);
+        double scale = Scale(hwnd);
         return new Windows.Graphics.SizeInt32((int)Math.Round(OpenWidth * scale), (int)Math.Round(OpenHeight * scale));
     }
 
@@ -41,8 +41,8 @@ internal static partial class WindowSizing
     {
         if (msg == WmGetMinMaxInfo)
         {
-            var scale = Scale(hwnd);
-            var info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+            double scale = Scale(hwnd);
+            MinMaxInfo info = Marshal.PtrToStructure<MinMaxInfo>(lParam);
             info.MinTrackSize.X = (int)Math.Round(MinWidth * scale);
             info.MinTrackSize.Y = (int)Math.Round(MinHeight * scale);
             Marshal.StructureToPtr(info, lParam, false);

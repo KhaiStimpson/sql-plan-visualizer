@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace SqlPlanViz.Editing.Completion;
 
 /// <summary>
@@ -45,8 +47,8 @@ public sealed class CompletionEngine
             return [];
         }
 
-        var candidates = new List<CompletionItem>();
-        foreach (var provider in _providers)
+        List<CompletionItem> candidates = new();
+        foreach (ICompletionProvider provider in _providers)
         {
             if (!provider.IsEnabled)
             {
@@ -64,10 +66,10 @@ public sealed class CompletionEngine
             }
         }
 
-        var matched = new List<CompletionItem>(candidates.Count);
-        foreach (var item in candidates)
+        List<CompletionItem> matched = new(candidates.Count);
+        foreach (CompletionItem item in candidates)
         {
-            var match = Match(item.Label, context.Prefix);
+            CompletionMatchKind match = Match(item.Label, context.Prefix);
             if (match == CompletionMatchKind.None)
             {
                 continue;
@@ -125,11 +127,11 @@ public sealed class CompletionEngine
 
     private static bool MatchesInitials(string label, string prefix)
     {
-        var initials = new System.Text.StringBuilder();
-        for (var i = 0; i < label.Length; i++)
+        StringBuilder initials = new();
+        for (int i = 0; i < label.Length; i++)
         {
-            var c = label[i];
-            var isBoundary = i == 0
+            char c = label[i];
+            bool isBoundary = i == 0
                              || (char.IsUpper(c) && !char.IsUpper(label[i - 1]))
                              || label[i - 1] is '_' or '.' or ' ';
             if (isBoundary && char.IsLetterOrDigit(c))
@@ -144,8 +146,8 @@ public sealed class CompletionEngine
 
     private static bool IsSubsequence(string label, string prefix)
     {
-        var index = 0;
-        foreach (var c in label)
+        int index = 0;
+        foreach (char c in label)
         {
             if (index < prefix.Length && char.ToUpperInvariant(c) == char.ToUpperInvariant(prefix[index]))
             {

@@ -160,14 +160,14 @@ public sealed record FixPlan
     /// <summary>Applies the given query rewrites (all of them by default) to <see cref="SourceSql"/>.</summary>
     public string ApplyEdits(IEnumerable<ProposedChange>? changes = null)
     {
-        var edits = (changes ?? Changes)
+        List<SqlEdit> edits = (changes ?? Changes)
             .Where(c => c.Kind == ChangeKind.QueryRewrite)
             .SelectMany(c => c.Edits)
             .OrderByDescending(e => e.Start)
             .ToList();
 
-        var text = SourceSql;
-        foreach (var edit in edits)
+        string text = SourceSql;
+        foreach (SqlEdit edit in edits)
         {
             if (edit.Start < 0 || edit.Start + edit.Length > text.Length)
             {

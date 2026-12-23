@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using SqlPlanViz.Editing;
 using SqlPlanViz.Editing.Completion;
 using Windows.Foundation;
@@ -62,14 +63,14 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var context = CompletionContext.Create(
+        CompletionContext context = CompletionContext.Create(
             _document,
             _caret,
             _tokenizer,
             explicitInvoke,
             ParserVersion);
 
-        var items = CompletionEngine.GetCompletions(context);
+        IReadOnlyList<CompletionItem> items = CompletionEngine.GetCompletions(context);
         if (items.Count == 0)
         {
             DismissCompletion(CompletionDismissReason.NoMatches);
@@ -86,9 +87,9 @@ public sealed partial class SqlEditorControl
     /// <summary>The caret rectangle in the XamlRoot's coordinates, which is what a Popup offsets from.</summary>
     private Rect CaretRectInRoot()
     {
-        var caret = CaretRect();
-        var transform = _canvas.TransformToVisual(null);
-        var topLeft = transform.TransformPoint(new Point(caret.X, caret.Y));
+        Rect caret = CaretRect();
+        GeneralTransform transform = _canvas.TransformToVisual(null);
+        Point topLeft = transform.TransformPoint(new Point(caret.X, caret.Y));
         return new Rect(topLeft.X, topLeft.Y, caret.Width, caret.Height);
     }
 
@@ -163,8 +164,8 @@ public sealed partial class SqlEditorControl
         // extend it to whatever the prefix has grown into rather than duplicating characters.
         // An item may override the range outright — a suggestion that rewrites a predicate or
         // expands a star is not replacing a word.
-        var start = item.ReplaceStartOverride ?? context.ReplaceStart;
-        var length = item.ReplaceLengthOverride
+        int start = item.ReplaceStartOverride ?? context.ReplaceStart;
+        int length = item.ReplaceLengthOverride
                      ?? Math.Max(0, Math.Min(_caret, _document.Length) - start);
 
         start = Math.Clamp(start, 0, _document.Length);
@@ -220,8 +221,8 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var start = PrefixStart();
-        var isVariable = start < _document.Length && _document[start] == '@';
+        int start = PrefixStart();
+        bool isVariable = start < _document.Length && _document[start] == '@';
         if (_caret - start >= AutoCompletionMinimumPrefix || isVariable)
         {
             RequestCompletion(explicitInvoke: false);
@@ -230,7 +231,7 @@ public sealed partial class SqlEditorControl
 
     private int PrefixStart()
     {
-        var start = _caret;
+        int start = _caret;
         while (start > 0 && (char.IsLetterOrDigit(_document[start - 1]) || _document[start - 1] is '_' or '$'))
         {
             start--;
@@ -254,7 +255,7 @@ public sealed partial class SqlEditorControl
         // Still inside the word the session started on? Then this was a keystroke, not a jump.
         if (_completionAnchor >= 0 && _caret >= _completionAnchor && _caret <= _document.Length)
         {
-            var word = _document.GetText(_completionAnchor, _caret - _completionAnchor);
+            string word = _document.GetText(_completionAnchor, _caret - _completionAnchor);
             if (!word.Any(c => char.IsWhiteSpace(c)))
             {
                 return;

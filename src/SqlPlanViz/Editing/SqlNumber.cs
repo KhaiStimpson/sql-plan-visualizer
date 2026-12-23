@@ -24,14 +24,14 @@ internal static partial class SqlNumber
 
     public static LiteralResult Format(string text, string dataType)
     {
-        var typed = text.Trim();
+        string typed = text.Trim();
         if (typed.Length == 0)
         {
             return LiteralResult.Invalid("Enter a number, or tick NULL.");
         }
 
-        var baseType = SqlLiteral.BaseType(dataType);
-        var match = NumberPattern().Match(typed);
+        string baseType = SqlLiteral.BaseType(dataType);
+        Match match = NumberPattern().Match(typed);
 
         // A plan writes money as $19.9900 and $-19.9900, so a money box takes the dollar sign.
         if (!match.Success || (match.Groups["currency"].Success && baseType is not ("money" or "smallmoney")))
@@ -41,7 +41,7 @@ internal static partial class SqlNumber
                 : $"'{typed}' is not a valid {baseType}. Enter a number, such as 42.");
         }
 
-        var number = Digits.From(match);
+        Digits number = Digits.From(match);
         return baseType switch
         {
             "tinyint" => Whole(typed, baseType, number, byte.MinValue, byte.MaxValue),
@@ -64,7 +64,7 @@ internal static partial class SqlNumber
             return LiteralResult.Invalid($"'{typed}' has decimals. {type} takes whole numbers only.");
         }
 
-        return number.TryScale(0, out var value) && value >= min && value <= max
+        return number.TryScale(0, out BigInteger value) && value >= min && value <= max
             ? LiteralResult.Ok(number.ToLiteral())
             : LiteralResult.Invalid($"'{typed}' is out of range. {type} takes {min} to {max}.");
     }
@@ -76,7 +76,7 @@ internal static partial class SqlNumber
             return TooManyDecimals(typed, type, scale);
         }
 
-        return number.TryScale(scale, out var value) && value >= min && value <= max
+        return number.TryScale(scale, out BigInteger value) && value >= min && value <= max
             ? LiteralResult.Ok(number.ToLiteral())
             : LiteralResult.Invalid(string.Create(
                 CultureInfo.InvariantCulture,
@@ -86,10 +86,10 @@ internal static partial class SqlNumber
     private static LiteralResult Decimal(string typed, string type, Digits number)
     {
         // SQL Server's defaults for a bare decimal, which are what the DECLARE would get.
-        var (precision, scale) = (18, 0);
+        (int precision, int scale) = (18, 0);
         if (type.Contains('('))
         {
-            var size = SizePattern().Match(type);
+            Match size = SizePattern().Match(type);
             if (!size.Success
                 || (precision = Size(size, "first")) is < 1 or > 38
                 || (scale = Size(size, "second")) > precision)
@@ -115,10 +115,10 @@ internal static partial class SqlNumber
     /// </summary>
     private static LiteralResult Approximate(string typed, string type, string baseType, Digits number)
     {
-        var bits = baseType == "real" ? 24 : 53;
+        int bits = baseType == "real" ? 24 : 53;
         if (baseType == "float" && type.Contains('('))
         {
-            var size = SizePattern().Match(type);
+            Match size = SizePattern().Match(type);
             if (!size.Success || size.Groups["second"].Success || (bits = Size(size, "first")) is < 1 or > 53)
             {
                 return UnusableType(type, "float");
@@ -130,9 +130,9 @@ internal static partial class SqlNumber
             return LiteralResult.Ok("0E0");
         }
 
-        var single = bits <= 24;
-        var text = number.ToScientific();
-        var value = single
+        bool single = bits <= 24;
+        string text = number.ToScientific();
+        double value = single
             ? float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture)
             : double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
 
@@ -146,7 +146,7 @@ internal static partial class SqlNumber
 
         if (!number.IsWrittenAs(value))
         {
-            var nearest = single
+            string nearest = single
                 ? ((float)value).ToString("R", CultureInfo.InvariantCulture)
                 : value.ToString("R", CultureInfo.InvariantCulture);
             return LiteralResult.Invalid(
@@ -183,10 +183,10 @@ internal static partial class SqlNumber
 
         public static Digits From(Match match)
         {
-            var whole = match.Groups["whole"].Value;
-            var all = whole + match.Groups["fraction"].Value;
-            var significant = all.TrimStart('0');
-            var point = whole.Length - (all.Length - significant.Length)
+            string whole = match.Groups["whole"].Value;
+            string all = whole + match.Groups["fraction"].Value;
+            string significant = all.TrimStart('0');
+            BigInteger point = whole.Length - (all.Length - significant.Length)
                         + (match.Groups["exponent"].Success
                             ? BigInteger.Parse(match.Groups["exponent"].Value, CultureInfo.InvariantCulture)
                             : BigInteger.Zero);
@@ -225,8 +225,8 @@ internal static partial class SqlNumber
                 return "0";
             }
 
-            var point = (int)Point;
-            var text = point <= 0
+            int point = (int)Point;
+            string text = point <= 0
                 ? "0." + new string('0', -point) + Significant
                 : Significant.Length <= point
                     ? Significant.PadRight(point, '0')
@@ -239,8 +239,8 @@ internal static partial class SqlNumber
         /// <summary>True when <paramref name="value"/>, written to as many digits as were typed, has the same ones.</summary>
         public bool IsWrittenAs(double value)
         {
-            var written = value.ToString("E" + (Significant.Length - 1), CultureInfo.InvariantCulture);
-            var exponent = written.IndexOf('E');
+            string written = value.ToString("E" + (Significant.Length - 1), CultureInfo.InvariantCulture);
+            int exponent = written.IndexOf('E');
             return written[..exponent].Replace("-", string.Empty).Replace(".", string.Empty) == Significant
                    && int.Parse(written.AsSpan(exponent + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) + 1 == Point;
         }

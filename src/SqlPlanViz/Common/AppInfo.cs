@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-namespace SqlPlanViz;
+namespace SqlPlanViz.Common;
 
 /// <summary>The product's names, version and links, in one place (Sagaro app standard §2, §5).</summary>
 public static class AppInfo
@@ -26,8 +26,8 @@ public static class AppInfo
     {
         get
         {
-            var informational = Informational;
-            var plus = informational.IndexOf('+');
+            string informational = Informational;
+            int plus = informational.IndexOf('+');
             return plus < 0 ? informational : informational[..plus];
         }
     }
@@ -37,8 +37,8 @@ public static class AppInfo
     {
         get
         {
-            var informational = Informational;
-            var plus = informational.IndexOf('+');
+            string informational = Informational;
+            int plus = informational.IndexOf('+');
             return plus < 0 || plus == informational.Length - 1 ? "unknown" : informational[(plus + 1)..];
         }
     }
@@ -51,7 +51,7 @@ public static class AppInfo
     /// <summary>The four lines "Copy version info" puts on the clipboard.</summary>
     public static string VersionInfo()
     {
-        var sdk = typeof(Microsoft.UI.Xaml.Application).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        string sdk = typeof(Microsoft.UI.Xaml.Application).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? typeof(Microsoft.UI.Xaml.Application).Assembly.GetName().Version?.ToString()
             ?? "unknown";
         return string.Join(Environment.NewLine,

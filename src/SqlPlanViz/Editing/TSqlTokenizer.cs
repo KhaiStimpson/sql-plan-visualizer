@@ -79,9 +79,9 @@ public sealed class TSqlTokenizer
     /// <summary>The classification at an absolute document offset, for hover and completion context.</summary>
     public SqlTokenClass ClassAt(int offset)
     {
-        var line = _document.LineOf(offset);
-        var relative = offset - _document.GetLineStart(line);
-        foreach (var span in SpansForLine(line))
+        int line = _document.LineOf(offset);
+        int relative = offset - _document.GetLineStart(line);
+        foreach (ClassifiedSpan span in SpansForLine(line))
         {
             if (relative >= span.Start && relative < span.End)
             {
@@ -97,8 +97,8 @@ public sealed class TSqlTokenizer
     {
         // A caret sitting immediately after the opening quote is inside the string even though
         // the character under it may belong to the next token, so check the character before too.
-        var here = ClassAt(offset);
-        var before = offset > 0 ? ClassAt(offset - 1) : SqlTokenClass.Plain;
+        SqlTokenClass here = ClassAt(offset);
+        SqlTokenClass before = offset > 0 ? ClassAt(offset - 1) : SqlTokenClass.Plain;
         return here is SqlTokenClass.Comment or SqlTokenClass.StringLiteral
                || before is SqlTokenClass.Comment or SqlTokenClass.StringLiteral;
     }
@@ -122,7 +122,7 @@ public sealed class TSqlTokenizer
     private void TokenizeAll()
     {
         _lines.Clear();
-        var produced = Lex(0, _document.LineCount - 1, out var errors);
+        List<LineTokens> produced = Lex(0, _document.LineCount - 1, out IReadOnlyList<ParseError>? errors);
         _lines.AddRange(produced);
         LexErrors = errors;
     }
@@ -143,19 +143,19 @@ public sealed class TSqlTokenizer
 
         // Back up to a line that is known not to start inside a block comment or string.
         // Everything above it is unaffected by an edit below, by definition.
-        var anchor = Math.Clamp(e.StartLine, 0, _lines.Count - 1);
+        int anchor = Math.Clamp(e.StartLine, 0, _lines.Count - 1);
         while (anchor > 0 && _lines[anchor - 1].OpenAtEnd)
         {
             anchor--;
         }
 
-        var lineDelta = e.EndLineAfter - e.EndLineBefore;
-        var lastLine = _document.LineCount - 1;
-        var end = Math.Clamp(e.EndLineAfter, anchor, lastLine);
+        int lineDelta = e.EndLineAfter - e.EndLineBefore;
+        int lastLine = _document.LineCount - 1;
+        int end = Math.Clamp(e.EndLineAfter, anchor, lastLine);
 
         while (true)
         {
-            var produced = Lex(anchor, end, out var errors);
+            List<LineTokens> produced = Lex(anchor, end, out IReadOnlyList<ParseError>? errors);
             if (errors.Count > 0)
             {
                 TokenizeAll();
@@ -164,15 +164,15 @@ public sealed class TSqlTokenizer
 
             // Re-lexing can change whether the last line leaves a construct open; if it does,
             // every line below it is classified differently and has to be redone as well.
-            var oldIndex = end - lineDelta;
-            var stateMatches = end == lastLine
+            int oldIndex = end - lineDelta;
+            bool stateMatches = end == lastLine
                                || (oldIndex >= 0 && oldIndex < _lines.Count
                                    && _lines[oldIndex].OpenAtEnd == produced[^1].OpenAtEnd);
 
             if (stateMatches || end >= lastLine)
             {
-                var removeFrom = anchor;
-                var removeCount = Math.Min(end - lineDelta - anchor + 1, _lines.Count - anchor);
+                int removeFrom = anchor;
+                int removeCount = Math.Min(end - lineDelta - anchor + 1, _lines.Count - anchor);
                 if (removeCount > 0)
                 {
                     _lines.RemoveRange(removeFrom, removeCount);
@@ -202,23 +202,23 @@ public sealed class TSqlTokenizer
         firstLine = Math.Clamp(firstLine, 0, _document.LineCount - 1);
         lastLine = Math.Clamp(lastLine, firstLine, _document.LineCount - 1);
 
-        var regionStart = _document.GetLineStart(firstLine);
-        var regionEnd = lastLine + 1 < _document.LineCount
+        int regionStart = _document.GetLineStart(firstLine);
+        int regionEnd = lastLine + 1 < _document.LineCount
             ? _document.GetLineStart(lastLine + 1)
             : _document.Length;
 
-        var result = new List<LineTokens>(lastLine - firstLine + 1);
-        for (var i = firstLine; i <= lastLine; i++)
+        List<LineTokens> result = new(lastLine - firstLine + 1);
+        for (int i = firstLine; i <= lastLine; i++)
         {
             result.Add(new LineTokens());
         }
 
-        var text = _document.GetText(regionStart, regionEnd - regionStart);
+        string text = _document.GetText(regionStart, regionEnd - regionStart);
         IList<ParseError> lexErrors = [];
         IList<TSqlParserToken> tokens;
         try
         {
-            using var reader = new StringReader(text);
+            using StringReader reader = new(text);
             tokens = TSqlParserFactory.Create(Version).GetTokenStream(reader, out lexErrors);
         }
         catch (Exception)
@@ -228,43 +228,43 @@ public sealed class TSqlTokenizer
             return result;
         }
 
-        foreach (var token in tokens)
+        foreach (TSqlParserToken token in tokens)
         {
             if (token.TokenType is TSqlTokenType.EndOfFile or TSqlTokenType.WhiteSpace)
             {
                 continue;
             }
 
-            var cls = Classify(token);
+            SqlTokenClass cls = Classify(token);
             if (cls == SqlTokenClass.Plain)
             {
                 continue;
             }
 
-            var absoluteStart = regionStart + token.Offset;
-            var length = token.Text?.Length ?? 0;
+            int absoluteStart = regionStart + token.Offset;
+            int length = token.Text?.Length ?? 0;
             if (length <= 0)
             {
                 continue;
             }
 
-            var unterminated = IsUnterminated(token);
+            bool unterminated = IsUnterminated(token);
 
             // A block comment or a multi-line string is one token spanning several lines; split
             // it so each line owns the piece of it that it draws.
-            var startLine = _document.LineOf(absoluteStart);
-            var endLine = _document.LineOf(Math.Min(absoluteStart + length, _document.Length));
-            for (var line = startLine; line <= endLine && line <= lastLine; line++)
+            int startLine = _document.LineOf(absoluteStart);
+            int endLine = _document.LineOf(Math.Min(absoluteStart + length, _document.Length));
+            for (int line = startLine; line <= endLine && line <= lastLine; line++)
             {
                 if (line < firstLine)
                 {
                     continue;
                 }
 
-                var lineStart = _document.GetLineStart(line);
-                var lineEnd = _document.GetLineEnd(line);
-                var pieceStart = Math.Max(absoluteStart, lineStart);
-                var pieceEnd = Math.Min(absoluteStart + length, lineEnd);
+                int lineStart = _document.GetLineStart(line);
+                int lineEnd = _document.GetLineEnd(line);
+                int pieceStart = Math.Max(absoluteStart, lineStart);
+                int pieceEnd = Math.Min(absoluteStart + length, lineEnd);
 
                 // The line ends inside this token either because the token continues onto the
                 // next line, or because the token never closes — an unterminated block comment
@@ -297,7 +297,7 @@ public sealed class TSqlTokenizer
     /// </summary>
     private static bool IsUnterminated(TSqlParserToken token)
     {
-        var text = token.Text ?? string.Empty;
+        string text = token.Text ?? string.Empty;
 
         return token.TokenType switch
         {
@@ -313,7 +313,7 @@ public sealed class TSqlTokenizer
     private static bool EndsWithQuote(string text, char quote)
     {
         // "N'" and "'" are openers, not one-character closed literals.
-        var opener = text.IndexOf(quote);
+        int opener = text.IndexOf(quote);
         return opener >= 0 && text.Length > opener + 1 && text[^1] == quote;
     }
 
@@ -324,7 +324,7 @@ public sealed class TSqlTokenizer
     /// </summary>
     private static SqlTokenClass Classify(TSqlParserToken token)
     {
-        var type = token.TokenType;
+        TSqlTokenType type = token.TokenType;
 
         switch (type)
         {
@@ -361,12 +361,20 @@ public sealed class TSqlTokenizer
             case TSqlTokenType.ProcNameSemicolon:
             case TSqlTokenType.PseudoColumn:
             case TSqlTokenType.DollarPartition:
-            {
-                var text = token.Text ?? string.Empty;
-                if (SqlLanguage.IsDataType(text)) return SqlTokenClass.DataType;
-                if (SqlLanguage.IsFunction(text)) return SqlTokenClass.Function;
-                return SqlTokenClass.Identifier;
-            }
+                {
+                    string text = token.Text ?? string.Empty;
+                    if (SqlLanguage.IsDataType(text))
+                    {
+                        return SqlTokenClass.DataType;
+                    }
+
+                    if (SqlLanguage.IsFunction(text))
+                    {
+                        return SqlTokenClass.Function;
+                    }
+
+                    return SqlTokenClass.Identifier;
+                }
         }
 
         if (type >= TSqlTokenType.Add && type <= TSqlTokenType.TryConvert)

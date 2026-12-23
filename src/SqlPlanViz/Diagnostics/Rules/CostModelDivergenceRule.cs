@@ -31,15 +31,15 @@ public sealed class CostModelDivergenceRule : IPlanRule
             return null;
         }
 
-        var totalCost = statement.Summary.TotalSubtreeCost;
-        var totalElapsed = statement.Summary.QueryElapsedMs ?? statement.Root.ActualElapsedMs;
+        double totalCost = statement.Summary.TotalSubtreeCost;
+        double? totalElapsed = statement.Summary.QueryElapsedMs ?? statement.Root.ActualElapsedMs;
         if (totalCost <= 0 || totalElapsed is not double elapsed || elapsed <= 0)
         {
             return null;
         }
 
-        var estimatedShare = Math.Clamp(node.EstimatedOperatorCost / totalCost, 0, 1);
-        var actualShare = Math.Clamp(self / elapsed, 0, 1);
+        double estimatedShare = Math.Clamp(node.EstimatedOperatorCost / totalCost, 0, 1);
+        double actualShare = Math.Clamp(self / elapsed, 0, 1);
         return (estimatedShare, actualShare, Math.Abs(estimatedShare - actualShare));
     }
 
@@ -50,23 +50,23 @@ public sealed class CostModelDivergenceRule : IPlanRule
             return [];
         }
 
-        var findings = new List<PlanFinding>();
+        List<PlanFinding> findings = new();
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
             if (ComputeShares(node, statement) is not { } shares)
             {
                 continue;
             }
 
-            var (estimatedShare, actualShare, delta) = shares;
+            (double estimatedShare, double actualShare, double delta) = shares;
             if (delta < Threshold)
             {
                 continue;
             }
 
-            var target = node.ObjectName ?? node.PhysicalOp;
-            var direction = actualShare > estimatedShare
+            string target = node.ObjectName ?? node.PhysicalOp;
+            string direction = actualShare > estimatedShare
                 ? "costs far more time than the optimizer expected"
                 : "costs far less time than the optimizer expected";
 

@@ -61,7 +61,7 @@ public sealed partial class SeverityToBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {
-        var key = value switch
+        string key = value switch
         {
             WarningSeverity.Critical => "SystemFillColorCriticalBrush",
             WarningSeverity.Warning => "SystemFillColorCautionBrush",
@@ -70,7 +70,7 @@ public sealed partial class SeverityToBrushConverter : IValueConverter
             _ => "SystemFillColorNeutralBrush",
         };
 
-        return Application.Current.Resources.TryGetValue(key, out var brush)
+        return Application.Current.Resources.TryGetValue(key, out object? brush)
             ? brush
             : ConverterFallback.Brush();
     }
@@ -84,8 +84,8 @@ public sealed partial class DivergenceForegroundConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {
-        var key = value is true ? "SystemFillColorCautionBrush" : "TextFillColorTertiaryBrush";
-        return Application.Current.Resources.TryGetValue(key, out var brush)
+        string key = value is true ? "SystemFillColorCautionBrush" : "TextFillColorTertiaryBrush";
+        return Application.Current.Resources.TryGetValue(key, out object? brush)
             ? brush
             : ConverterFallback.Brush();
     }
@@ -98,7 +98,7 @@ public sealed partial class DivergenceForegroundConverter : IValueConverter
 internal static class ConverterFallback
 {
     public static object Brush() =>
-        Application.Current.Resources.TryGetValue("GaugeFg2Brush", out var brush)
+        Application.Current.Resources.TryGetValue("GaugeFg2Brush", out object? brush)
             ? brush
             : new SolidColorBrush(Themes.GaugeTokens.For(Themes.ThemeService.ActualTheme).Fg2);
 }

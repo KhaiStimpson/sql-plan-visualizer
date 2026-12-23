@@ -9,7 +9,7 @@ public static class PlanFingerprint
 {
     public static string Compute(PlanStatement statement)
     {
-        var shape = new StringBuilder();
+        StringBuilder shape = new();
         AppendNode(statement.Root, shape);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(shape.ToString()))).ToLowerInvariant();
     }
@@ -20,7 +20,7 @@ public static class PlanFingerprint
             .Append(node.PhysicalOp.Trim().ToUpperInvariant())
             .Append('|')
             .Append((node.ObjectName ?? string.Empty).Replace("[", string.Empty).Replace("]", string.Empty).ToUpperInvariant());
-        foreach (var child in node.Children)
+        foreach (PlanNode child in node.Children)
         {
             AppendNode(child, shape);
         }

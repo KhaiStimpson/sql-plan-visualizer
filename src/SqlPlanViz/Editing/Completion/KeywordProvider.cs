@@ -25,9 +25,9 @@ public sealed class KeywordProvider : ICompletionProvider
             yield break;
         }
 
-        var preferred = PreferredFor(context.Clause);
+        IReadOnlySet<string> preferred = PreferredFor(context.Clause);
 
-        foreach (var keyword in SqlLanguage.Keywords)
+        foreach (string keyword in SqlLanguage.Keywords)
         {
             yield return new CompletionItem
             {
@@ -39,7 +39,7 @@ public sealed class KeywordProvider : ICompletionProvider
             };
         }
 
-        foreach (var function in SqlLanguage.Functions)
+        foreach (string function in SqlLanguage.Functions)
         {
             yield return new CompletionItem
             {
@@ -55,7 +55,7 @@ public sealed class KeywordProvider : ICompletionProvider
             };
         }
 
-        foreach (var type in SqlLanguage.DataTypes)
+        foreach (string type in SqlLanguage.DataTypes)
         {
             yield return new CompletionItem
             {
@@ -74,7 +74,7 @@ public sealed class KeywordProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (var (label, insert) in SqlLanguage.Snippets)
+        foreach ((string label, string insert) in SqlLanguage.Snippets)
         {
             yield return new CompletionItem
             {

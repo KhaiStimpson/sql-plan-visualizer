@@ -6,6 +6,7 @@ using Microsoft.Graphics.Canvas.Geometry;
 using Microsoft.Graphics.Canvas.Text;
 using Microsoft.Graphics.Canvas.UI;
 using Microsoft.Graphics.Canvas.UI.Xaml;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
@@ -266,30 +267,30 @@ public sealed partial class PlanCanvas : UserControl
     /// </summary>
     public void FitToViewAnimated()
     {
-        var fromScale = _scale;
-        var fromOffset = _offset;
+        float fromScale = _scale;
+        Vector2 fromOffset = _offset;
         FitToView();
         if (Themes.GaugeMotion.Reduced || _layout is null || _pendingFit)
         {
             return;
         }
 
-        var toScale = _scale;
-        var toOffset = _offset;
+        float toScale = _scale;
+        Vector2 toOffset = _offset;
         if (Math.Abs(toScale - fromScale) < 1e-4 && Vector2.Distance(toOffset, fromOffset) < 0.5f)
         {
             return;
         }
 
         _viewportTimer?.Stop();
-        var started = Stopwatch.GetTimestamp();
-        var duration = Themes.GaugeMotion.Slow.TotalMilliseconds;
+        long started = Stopwatch.GetTimestamp();
+        double duration = Themes.GaugeMotion.Slow.TotalMilliseconds;
         _viewportTimer = DispatcherQueue.CreateTimer();
         _viewportTimer.Interval = TimeSpan.FromMilliseconds(16);
         _viewportTimer.Tick += (timer, _) =>
         {
-            var linear = Math.Min(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds / duration);
-            var p = (float)Themes.GaugeMotion.Evaluate(Themes.GaugeMotion.EaseStandard, linear);
+            double linear = Math.Min(1, Stopwatch.GetElapsedTime(started).TotalMilliseconds / duration);
+            float p = (float)Themes.GaugeMotion.Evaluate(Themes.GaugeMotion.EaseStandard, linear);
             _scale = fromScale + (toScale - fromScale) * p;
             _offset = Vector2.Lerp(fromOffset, toOffset, p);
             Redraw();
@@ -315,8 +316,8 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var sx = _canvas.ActualWidth / _layout.Width;
-        var sy = _canvas.ActualHeight / _layout.Height;
+        double sx = _canvas.ActualWidth / _layout.Width;
+        double sy = _canvas.ActualHeight / _layout.Height;
         _scale = Math.Clamp((float)Math.Min(sx, sy), MinScale, 1f);
         _pendingFit = false;
         _userAdjusted = false;
@@ -358,7 +359,7 @@ public sealed partial class PlanCanvas : UserControl
 
         // Collapse the deepest branching points rather than the root — collapsing the root
         // just hides the entire plan, which is never what "collapse all" is meant to do.
-        foreach (var node in Statement.AllNodes)
+        foreach (PlanNode node in Statement.AllNodes)
         {
             if (node.Children.Count > 0 && node != Statement.Root)
             {
@@ -434,13 +435,13 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var total = Math.Max(Statement.Summary.TotalSubtreeCost, Statement.Root.EstimatedSubtreeCost);
+        double total = Math.Max(Statement.Summary.TotalSubtreeCost, Statement.Root.EstimatedSubtreeCost);
         if (total <= 0)
         {
             return;
         }
 
-        foreach (var node in Statement.AllNodes)
+        foreach (PlanNode node in Statement.AllNodes)
         {
             if (!ReferenceEquals(node, Statement.Root)
                 && node.Children.Count > 0
@@ -454,7 +455,7 @@ public sealed partial class PlanCanvas : UserControl
     private void ComputeHotPath()
     {
         _hotPathNodeIds = [];
-        var node = Statement?.Root;
+        PlanNode? node = Statement?.Root;
         while (node is not null)
         {
             _hotPathNodeIds.Add(node.NodeId);
@@ -469,7 +470,7 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        foreach (var node in Statement.AllNodes)
+        foreach (PlanNode node in Statement.AllNodes)
         {
             if (!_hotPathNodeIds.Contains(node.NodeId) && node.Children.Count > 0)
             {
@@ -514,7 +515,7 @@ public sealed partial class PlanCanvas : UserControl
         new PropertyMetadata(ExplanationVerbosity.Expansive, (d, _) =>
         {
             // The verdict line on every card follows the voice too, so redraw, not just re-hover.
-            var canvas = (PlanCanvas)d;
+            PlanCanvas canvas = (PlanCanvas)d;
             canvas.ClearOperatorHover();
             canvas.Redraw();
         }));
@@ -537,12 +538,12 @@ public sealed partial class PlanCanvas : UserControl
         }
 
         _playbackEdges = ExecutionOrderEdges(_layout);
-        var weights = _playbackEdges
+        List<double> weights = _playbackEdges
             .Select(e => Math.Max(1, e.Child.Node.SelfTimeMs
                                       ?? e.Child.Node.ActualElapsedMs
                                       ?? e.Child.Node.EstimatedOperatorCost * 1000))
             .ToList();
-        var totalWeight = weights.Sum();
+        double totalWeight = weights.Sum();
         _playbackDurationsMs = weights
             .Select(weight => Math.Clamp(8000 * weight / totalWeight, 180, 1600))
             .ToList();
@@ -556,7 +557,7 @@ public sealed partial class PlanCanvas : UserControl
 
     public void StopPlayback()
     {
-        var wasRunning = _playbackTimer.IsEnabled;
+        bool wasRunning = _playbackTimer.IsEnabled;
         _playbackTimer.Stop();
         _playbackEdges = [];
         _playbackDurationsMs = [];
@@ -585,11 +586,11 @@ public sealed partial class PlanCanvas : UserControl
         }
 
         // Expand any collapsed ancestor, otherwise the node isn't in the layout at all.
-        var path = FindPath(Statement.Root, node);
+        IReadOnlyList<PlanNode>? path = FindPath(Statement.Root, node);
         if (path is not null)
         {
-            var changed = false;
-            foreach (var ancestor in path.Where(a => a != node))
+            bool changed = false;
+            foreach (PlanNode ancestor in path.Where(a => a != node))
             {
                 changed |= _collapsed.Remove(ancestor.NodeId);
             }
@@ -637,7 +638,7 @@ public sealed partial class PlanCanvas : UserControl
 
     private void CreateTextFormats()
     {
-        CanvasTextFormat Format(string family, float size, bool semibold = false, CanvasHorizontalAlignment align = CanvasHorizontalAlignment.Left) => new()
+        static CanvasTextFormat Format(string family, float size, bool semibold = false, CanvasHorizontalAlignment align = CanvasHorizontalAlignment.Left) => new()
         {
             FontFamily = family,
             FontSize = size,
@@ -677,7 +678,7 @@ public sealed partial class PlanCanvas : UserControl
         // Rebuilt on device-lost as well as first load, hence disposing first.
         DisposeSharedGeometry();
 
-        var node = CanvasGeometry.CreateRoundedRectangle(
+        CanvasGeometry node = CanvasGeometry.CreateRoundedRectangle(
             sender,
             0,
             0,
@@ -686,13 +687,13 @@ public sealed partial class PlanCanvas : UserControl
             NodeCorner,
             NodeCorner);
 
-        var accentClip = CanvasGeometry.CreateRectangle(sender, 0, 0, AccentWidth, (float)_engine.NodeHeight);
+        CanvasGeometry accentClip = CanvasGeometry.CreateRectangle(sender, 0, 0, AccentWidth, (float)_engine.NodeHeight);
 
         _nodeGeometry = node;
         _accentGeometry = node.CombineWith(accentClip, Matrix3x2.Identity, CanvasGeometryCombine.Intersect);
         accentClip.Dispose();
 
-        using var warnPath = new CanvasPathBuilder(sender);
+        using CanvasPathBuilder warnPath = new(sender);
         warnPath.BeginFigure(6f, 0f);
         warnPath.AddLine(12f, 11f);
         warnPath.AddLine(0f, 11f);
@@ -730,7 +731,7 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        foreach (var g in _edgeGeometries.Values)
+        foreach (CanvasGeometry g in _edgeGeometries.Values)
         {
             g.Dispose();
         }
@@ -775,14 +776,14 @@ public sealed partial class PlanCanvas : UserControl
     /// <summary>Worst finding severity touching each node, for <see cref="ColorMode.Blame"/> (Phase 4.5).</summary>
     private void RecomputeBlame()
     {
-        var map = new Dictionary<int, Diagnostics.FindingSeverity>();
+        Dictionary<int, FindingSeverity> map = new();
         if (Statement is not null)
         {
-            foreach (var finding in Statement.Findings)
+            foreach (PlanFinding finding in Statement.Findings)
             {
-                foreach (var node in finding.Nodes)
+                foreach (PlanNode node in finding.Nodes)
                 {
-                    if (!map.TryGetValue(node.NodeId, out var existing) || finding.Severity > existing)
+                    if (!map.TryGetValue(node.NodeId, out FindingSeverity existing) || finding.Severity > existing)
                     {
                         map[node.NodeId] = finding.Severity;
                     }
@@ -803,12 +804,12 @@ public sealed partial class PlanCanvas : UserControl
     /// </summary>
     private void RecomputeVerdicts()
     {
-        var map = new Dictionary<int, Diagnostics.PlanFinding>();
+        Dictionary<int, PlanFinding> map = new();
         if (Statement is not null)
         {
-            foreach (var finding in Statement.Findings)
+            foreach (PlanFinding finding in Statement.Findings)
             {
-                foreach (var node in finding.Nodes)
+                foreach (PlanNode node in finding.Nodes)
                 {
                     map.TryAdd(node.NodeId, finding);
                 }
@@ -904,8 +905,8 @@ public sealed partial class PlanCanvas : UserControl
             return 0;
         }
 
-        var magnitude = Math.Clamp(Math.Log10(factor) / 2.0, 0, 1);
-        var sign = (n.ActualRows ?? 0) > n.EstimatedRowsTotal ? 1 : -1;
+        double magnitude = Math.Clamp(Math.Log10(factor) / 2.0, 0, 1);
+        int sign = (n.ActualRows ?? 0) > n.EstimatedRowsTotal ? 1 : -1;
         return sign * magnitude;
     }
 
@@ -930,7 +931,7 @@ public sealed partial class PlanCanvas : UserControl
             return [from];
         }
 
-        foreach (var child in from.Children)
+        foreach (PlanNode child in from.Children)
         {
             if (FindPath(child, target) is { } sub)
             {
@@ -947,36 +948,36 @@ public sealed partial class PlanCanvas : UserControl
 
     private void OnDraw(CanvasControl sender, CanvasDrawEventArgs args)
     {
-        var ds = args.DrawingSession;
+        CanvasDrawingSession ds = args.DrawingSession;
 
         if (_layout is null || _nodeGeometry is null)
         {
             return;
         }
 
-        var view = Matrix3x2.CreateScale(_scale) * Matrix3x2.CreateTranslation(_offset);
+        Matrix3x2 view = Matrix3x2.CreateScale(_scale) * Matrix3x2.CreateTranslation(_offset);
 
         // §8.2 — the visible rect in plan coordinates, plus a buffer so a node scrolling in
         // is already drawn. Everything outside it is skipped before any drawing work.
-        if (!Matrix3x2.Invert(view, out var inverse))
+        if (!Matrix3x2.Invert(view, out Matrix3x2 inverse))
         {
             return;
         }
 
-        var topLeft = Vector2.Transform(new Vector2(0, 0), inverse);
-        var bottomRight = Vector2.Transform(
+        Vector2 topLeft = Vector2.Transform(new Vector2(0, 0), inverse);
+        Vector2 bottomRight = Vector2.Transform(
             new Vector2((float)sender.ActualWidth, (float)sender.ActualHeight),
             inverse);
 
         const float buffer = 240f;
-        var left = topLeft.X - buffer;
-        var top = topLeft.Y - buffer;
-        var right = bottomRight.X + buffer;
-        var bottom = bottomRight.Y + buffer;
+        float left = topLeft.X - buffer;
+        float top = topLeft.Y - buffer;
+        float right = bottomRight.X + buffer;
+        float bottom = bottomRight.Y + buffer;
 
-        var drawText = _scale >= LodTextThreshold;
-        var filter = FilterText?.Trim() ?? string.Empty;
-        var filtering = filter.Length > 0;
+        bool drawText = _scale >= LodTextThreshold;
+        string filter = FilterText?.Trim() ?? string.Empty;
+        bool filtering = filter.Length > 0;
 
         _edgeGeometries ??= BuildEdgeGeometry(sender);
 
@@ -985,14 +986,14 @@ public sealed partial class PlanCanvas : UserControl
         ds.Transform = view;
         ds.Antialiasing = CanvasAntialiasing.Antialiased;
 
-        foreach (var edge in _layout.Edges)
+        foreach (EdgeLayout edge in _layout.Edges)
         {
             if (!EdgeIntersects(edge, left, top, right, bottom))
             {
                 continue;
             }
 
-            if (!_edgeGeometries.TryGetValue(edge, out var geo))
+            if (!_edgeGeometries.TryGetValue(edge, out CanvasGeometry? geo))
             {
                 continue;
             }
@@ -1000,11 +1001,11 @@ public sealed partial class PlanCanvas : UserControl
             // Neutral line-ctl edges whose width carries rows; the hot path is the accent and
             // a step thicker. A parallelism boundary is a fact, not a severity, so it stays
             // neutral too (fg-3) rather than borrowing the warning colour.
-            var isHotPath = _hotPathNodeIds.Contains(edge.Parent.Node.NodeId)
+            bool isHotPath = _hotPathNodeIds.Contains(edge.Parent.Node.NodeId)
                          && _hotPathNodeIds.Contains(edge.Child.Node.NodeId);
-            var thickness = EdgeThickness(edge) + (isHotPath ? 1.5f : 0f);
-            var crossesParallelismBoundary = edge.Parent.Node.Parallel != edge.Child.Node.Parallel;
-            var color = isHotPath
+            float thickness = EdgeThickness(edge) + (isHotPath ? 1.5f : 0f);
+            bool crossesParallelismBoundary = edge.Parent.Node.Parallel != edge.Child.Node.Parallel;
+            Color color = isHotPath
                 ? _palette.Selection
                 : crossesParallelismBoundary
                 ? _palette.TextTertiary
@@ -1033,14 +1034,14 @@ public sealed partial class PlanCanvas : UserControl
 
         DrawPlayback(ds);
 
-        foreach (var nl in _layout.Nodes)
+        foreach (NodeLayout nl in _layout.Nodes)
         {
             if (!nl.IntersectsViewport(left, top, right, bottom))
             {
                 continue;
             }
 
-            var dimmed = filtering && !Matches(nl.Node, filter);
+            bool dimmed = filtering && !Matches(nl.Node, filter);
             ds.Transform = Matrix3x2.CreateTranslation((float)nl.X, (float)nl.Y) * view;
             DrawNode(ds, nl, dimmed, drawText);
         }
@@ -1055,21 +1056,21 @@ public sealed partial class PlanCanvas : UserControl
     /// <summary>Row counts beside each edge, where it meets its child: 11px mono fg-2.</summary>
     private void DrawEdgeLabels(CanvasDrawingSession ds, double left, double top, double right, double bottom, bool filtering)
     {
-        var color = filtering ? _palette.Fade(_palette.TextSecondary, 0.35) : _palette.TextSecondary;
-        foreach (var edge in _layout!.Edges)
+        Color color = filtering ? _palette.Fade(_palette.TextSecondary, 0.35) : _palette.TextSecondary;
+        foreach (EdgeLayout edge in _layout!.Edges)
         {
             if (!EdgeIntersects(edge, left, top, right, bottom) || edge.Rows <= 0)
             {
                 continue;
             }
 
-            var text = $"{edge.Rows:N0} rows";
-            using var layout = new CanvasTextLayout(ds, text, _edgeLabelFormat, 200, 16);
-            var width = (float)layout.LayoutBounds.Width;
-            var x2 = (float)edge.Child.CenterX;
-            var x1 = (float)edge.Parent.CenterX;
-            var x = x2 >= x1 - 0.5f ? x2 + 10f : x2 - 10f - width;
-            var y = (float)edge.Child.Y - 22f;
+            string text = $"{edge.Rows:N0} rows";
+            using CanvasTextLayout layout = new(ds, text, _edgeLabelFormat, 200, 16);
+            float width = (float)layout.LayoutBounds.Width;
+            float x2 = (float)edge.Child.CenterX;
+            float x1 = (float)edge.Parent.CenterX;
+            float x = x2 >= x1 - 0.5f ? x2 + 10f : x2 - 10f - width;
+            float y = (float)edge.Child.Y - 22f;
             ds.DrawTextLayout(layout, x, y, color);
         }
     }
@@ -1088,23 +1089,23 @@ public sealed partial class PlanCanvas : UserControl
         const float padX = 10f;
         const float height = 26f;
 
-        var widths = new float[labels.Length];
-        for (var i = 0; i < labels.Length; i++)
+        float[] widths = new float[labels.Length];
+        for (int i = 0; i < labels.Length; i++)
         {
-            using var layout = new CanvasTextLayout(ds, labels[i], _legendFormat, 200, height);
+            using CanvasTextLayout layout = new(ds, labels[i], _legendFormat, 200, height);
             widths[i] = (float)layout.LayoutBounds.Width;
         }
 
-        var total = (padX * 2) + widths.Sum() + (labels.Length * (swatch + 5f)) + (gap * (labels.Length - 1));
-        var x = 12f;
-        var y = (float)sender.ActualHeight - 12f - height;
+        float total = (padX * 2) + widths.Sum() + (labels.Length * (swatch + 5f)) + (gap * (labels.Length - 1));
+        float x = 12f;
+        float y = (float)sender.ActualHeight - 12f - height;
 
         ds.FillRoundedRectangle(x, y, total, height, NodeCorner, NodeCorner, _palette.Chrome);
         ds.DrawRoundedRectangle(x + 0.5f, y + 0.5f, total - 1, height - 1, NodeCorner, NodeCorner, _palette.Grid, 1f);
 
-        var cx = x + padX;
-        var midY = y + (height / 2f);
-        for (var i = 0; i < labels.Length; i++)
+        float cx = x + padX;
+        float midY = y + (height / 2f);
+        for (int i = 0; i < labels.Length; i++)
         {
             switch (i)
             {
@@ -1139,7 +1140,7 @@ public sealed partial class PlanCanvas : UserControl
             _gridBrush?.Dispose();
             _gridTile?.Dispose();
             _gridTile = new CanvasRenderTarget(sender, 18, 18, sender.Dpi);
-            using (var tile = _gridTile.CreateDrawingSession())
+            using (CanvasDrawingSession tile = _gridTile.CreateDrawingSession())
             {
                 tile.Clear(Microsoft.UI.Colors.Transparent);
                 tile.FillCircle(1f, 1f, 1f, _palette.Grid);
@@ -1167,8 +1168,8 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var removed = _diff.Nodes.Where(delta => delta.Kind == PlanDiffKind.Removed && delta.Before is not null);
-        foreach (var delta in removed)
+        IEnumerable<PlanNodeDelta> removed = _diff.Nodes.Where(delta => delta.Kind == PlanDiffKind.Removed && delta.Before is not null);
+        foreach (PlanNodeDelta delta in removed)
         {
             if (_diffBeforeLayout.Find(delta.Before!) is not { } oldLayout)
             {
@@ -1212,29 +1213,29 @@ public sealed partial class PlanCanvas : UserControl
         _minimapScale = (float)Math.Min(
             (width - (padding * 2)) / _layout.Width,
             (height - (padding * 2)) / _layout.Height);
-        var contentWidth = (float)_layout.Width * _minimapScale;
-        var contentHeight = (float)_layout.Height * _minimapScale;
+        float contentWidth = (float)_layout.Width * _minimapScale;
+        float contentHeight = (float)_layout.Height * _minimapScale;
         _minimapPlanOrigin = new Vector2(
             (float)_minimapBounds.X + ((width - contentWidth) / 2),
             (float)_minimapBounds.Y + ((height - contentHeight) / 2));
 
         Vector2 Map(double x, double y) => _minimapPlanOrigin + new Vector2((float)x, (float)y) * _minimapScale;
 
-        foreach (var edge in _layout.Edges)
+        foreach (EdgeLayout edge in _layout.Edges)
         {
             ds.DrawLine(Map(edge.Parent.CenterX, edge.Parent.Bottom), Map(edge.Child.CenterX, edge.Child.Y), _palette.NodeBorder, 0.7f);
         }
 
-        foreach (var node in _layout.Nodes)
+        foreach (NodeLayout node in _layout.Nodes)
         {
-            var position = Map(node.X, node.Y);
-            var nodeWidth = Math.Max(3f, (float)node.Width * _minimapScale);
-            var nodeHeight = Math.Max(2f, (float)node.Height * _minimapScale);
+            Vector2 position = Map(node.X, node.Y);
+            float nodeWidth = Math.Max(3f, (float)node.Width * _minimapScale);
+            float nodeHeight = Math.Max(2f, (float)node.Height * _minimapScale);
             ds.FillRoundedRectangle(position.X, position.Y, nodeWidth, nodeHeight, 1f, 1f, MinimapHeat(node.Node));
         }
 
-        var viewStart = Map(Math.Clamp(viewportLeft, 0, _layout.Width), Math.Clamp(viewportTop, 0, _layout.Height));
-        var viewEnd = Map(Math.Clamp(viewportRight, 0, _layout.Width), Math.Clamp(viewportBottom, 0, _layout.Height));
+        Vector2 viewStart = Map(Math.Clamp(viewportLeft, 0, _layout.Width), Math.Clamp(viewportTop, 0, _layout.Height));
+        Vector2 viewEnd = Map(Math.Clamp(viewportRight, 0, _layout.Width), Math.Clamp(viewportBottom, 0, _layout.Height));
         ds.DrawRectangle(
             viewStart.X,
             viewStart.Y,
@@ -1255,25 +1256,25 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var edge = _playbackEdges[_playbackIndex];
-        if (_edgeGeometries?.TryGetValue(edge, out var geometry) == true)
+        EdgeLayout edge = _playbackEdges[_playbackIndex];
+        if (_edgeGeometries?.TryGetValue(edge, out CanvasGeometry? geometry) == true)
         {
             ds.DrawGeometry(geometry, _palette.Selection, Math.Max(3.5f, EdgeThickness(edge) + 1.5f));
         }
 
-        var from = new Vector2((float)edge.Child.CenterX, (float)edge.Child.Y);
-        var to = new Vector2((float)edge.Parent.CenterX, (float)edge.Parent.Bottom);
-        var dy = Math.Max(24f, (from.Y - to.Y) * 0.55f);
-        var c1 = new Vector2(from.X, from.Y - dy);
-        var c2 = new Vector2(to.X, to.Y + dy);
-        var position = CubicBezier(from, c1, c2, to, (float)_playbackProgress);
+        Vector2 from = new((float)edge.Child.CenterX, (float)edge.Child.Y);
+        Vector2 to = new((float)edge.Parent.CenterX, (float)edge.Parent.Bottom);
+        float dy = Math.Max(24f, (from.Y - to.Y) * 0.55f);
+        Vector2 c1 = new(from.X, from.Y - dy);
+        Vector2 c2 = new(to.X, to.Y + dy);
+        Vector2 position = CubicBezier(from, c1, c2, to, (float)_playbackProgress);
         ds.FillCircle(position, 6f, _palette.Selection);
         ds.DrawCircle(position, 6f, _palette.NodeBase, 1.5f);
     }
 
     private static Vector2 CubicBezier(Vector2 p0, Vector2 p1, Vector2 p2, Vector2 p3, float t)
     {
-        var u = 1 - t;
+        float u = 1 - t;
         return (u * u * u * p0)
              + (3 * u * u * t * p1)
              + (3 * u * t * t * p2)
@@ -1282,26 +1283,26 @@ public sealed partial class PlanCanvas : UserControl
 
     private static IReadOnlyList<EdgeLayout> ExecutionOrderEdges(PlanLayout layout)
     {
-        var byParent = layout.Edges
+        Dictionary<PlanNode, List<EdgeLayout>> byParent = layout.Edges
             .GroupBy(e => e.Parent.Node)
             .ToDictionary(g => g.Key, g => g.ToList());
-        var ordered = new List<EdgeLayout>(layout.Edges.Count);
+        List<EdgeLayout> ordered = new(layout.Edges.Count);
 
         void Visit(PlanNode node)
         {
-            if (!byParent.TryGetValue(node, out var edges))
+            if (!byParent.TryGetValue(node, out List<EdgeLayout>? edges))
             {
                 return;
             }
 
-            foreach (var edge in edges)
+            foreach (EdgeLayout edge in edges)
             {
                 Visit(edge.Child.Node);
                 ordered.Add(edge);
             }
         }
 
-        var root = layout.Nodes.MinBy(n => n.Depth)?.Node;
+        PlanNode? root = layout.Nodes.MinBy(n => n.Depth)?.Node;
         if (root is not null)
         {
             Visit(root);
@@ -1318,8 +1319,8 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var elapsed = Stopwatch.GetElapsedTime(_playbackStepStarted).TotalMilliseconds;
-        var duration = _playbackDurationsMs[_playbackIndex];
+        double elapsed = Stopwatch.GetElapsedTime(_playbackStepStarted).TotalMilliseconds;
+        double duration = _playbackDurationsMs[_playbackIndex];
         if (elapsed >= duration)
         {
             _playbackIndex++;
@@ -1341,16 +1342,16 @@ public sealed partial class PlanCanvas : UserControl
 
     private Dictionary<EdgeLayout, CanvasGeometry> BuildEdgeGeometry(ICanvasResourceCreator creator)
     {
-        var map = new Dictionary<EdgeLayout, CanvasGeometry>(_layout!.Edges.Count);
-        foreach (var edge in _layout.Edges)
+        Dictionary<EdgeLayout, CanvasGeometry> map = new(_layout!.Edges.Count);
+        foreach (EdgeLayout edge in _layout.Edges)
         {
-            var x0 = (float)edge.Parent.CenterX;
-            var y0 = (float)edge.Parent.Bottom;
-            var x1 = (float)edge.Child.CenterX;
-            var y1 = (float)edge.Child.Y;
-            var dy = Math.Max(24f, (y1 - y0) * 0.55f);
+            float x0 = (float)edge.Parent.CenterX;
+            float y0 = (float)edge.Parent.Bottom;
+            float x1 = (float)edge.Child.CenterX;
+            float y1 = (float)edge.Child.Y;
+            float dy = Math.Max(24f, (y1 - y0) * 0.55f);
 
-            using var path = new CanvasPathBuilder(creator);
+            using CanvasPathBuilder path = new(creator);
             path.BeginFigure(x0, y0);
             path.AddCubicBezier(new Vector2(x0, y0 + dy), new Vector2(x1, y1 - dy), new Vector2(x1, y1));
             path.EndFigure(CanvasFigureLoop.Open);
@@ -1369,14 +1370,14 @@ public sealed partial class PlanCanvas : UserControl
 
         // Row counts span orders of magnitude, so a linear map would render every edge but
         // the fattest as a hairline. Log keeps the whole range legible.
-        var t = Math.Log(1 + Math.Max(0, edge.Rows)) / Math.Log(1 + _layout.MaxEdgeRows);
+        double t = Math.Log(1 + Math.Max(0, edge.Rows)) / Math.Log(1 + _layout.MaxEdgeRows);
         return (float)(1.5 + (2.5 * Math.Clamp(t, 0, 1)));
     }
 
     private static bool EdgeIntersects(EdgeLayout e, double left, double top, double right, double bottom)
     {
-        var minX = Math.Min(e.Parent.CenterX, e.Child.CenterX);
-        var maxX = Math.Max(e.Parent.CenterX, e.Child.CenterX);
+        double minX = Math.Min(e.Parent.CenterX, e.Child.CenterX);
+        double maxX = Math.Max(e.Parent.CenterX, e.Child.CenterX);
         return minX <= right && maxX >= left && e.Parent.Bottom <= bottom && e.Child.Y >= top;
     }
 
@@ -1413,10 +1414,10 @@ public sealed partial class PlanCanvas : UserControl
             return Diagnostics.NodeLabeller.TruncateObjectName(node.ObjectName);
         }
 
-        var sources = Diagnostics.NodeLabeller.DescribeSources(node);
+        string? sources = Diagnostics.NodeLabeller.DescribeSources(node);
         if (sources is not null)
         {
-            var joinKeys = Diagnostics.NodeLabeller.DescribeJoinKeys(node);
+            string? joinKeys = Diagnostics.NodeLabeller.DescribeJoinKeys(node);
             return joinKeys is null ? sources : $"{sources} {joinKeys}";
         }
 
@@ -1443,7 +1444,7 @@ public sealed partial class PlanCanvas : UserControl
     /// </summary>
     private (string? Word, NodeTone Tone) NodeState(PlanNode node, Diagnostics.FindingSeverity? blameSeverity)
     {
-        if (_diffDeltas.TryGetValue(node, out var delta))
+        if (_diffDeltas.TryGetValue(node, out PlanNodeDelta? delta))
         {
             return delta.Kind switch
             {
@@ -1502,21 +1503,21 @@ public sealed partial class PlanCanvas : UserControl
     /// </summary>
     private void DrawNode(CanvasDrawingSession ds, NodeLayout nl, bool dimmed, bool drawText)
     {
-        var node = nl.Node;
-        var w = (float)nl.Width;
-        var h = (float)nl.Height;
-        var hairline = 1f / _scale;
-        var fraction = Math.Clamp(MetricFraction(node), 0, 1);
-        var isSelected = ReferenceEquals(SelectedNode, node);
-        var isHovered = !isSelected && ReferenceEquals(_hoveredNode, node);
+        PlanNode node = nl.Node;
+        float w = (float)nl.Width;
+        float h = (float)nl.Height;
+        float hairline = 1f / _scale;
+        double fraction = Math.Clamp(MetricFraction(node), 0, 1);
+        bool isSelected = ReferenceEquals(SelectedNode, node);
+        bool isHovered = !isSelected && ReferenceEquals(_hoveredNode, node);
 
-        Diagnostics.FindingSeverity? blameSeverity = _blame.TryGetValue(node.NodeId, out var bs) ? bs : null;
-        var (word, tone) = NodeState(node, blameSeverity);
+        Diagnostics.FindingSeverity? blameSeverity = _blame.TryGetValue(node.NodeId, out FindingSeverity bs) ? bs : null;
+        (string? word, NodeTone tone) = NodeState(node, blameSeverity);
 
         Color Dim(Color c) => dimmed ? _palette.Fade(c, 0.55) : c;
 
         // Card: fill, then the state edge, then the border on top.
-        var fill = isSelected ? _palette.Sel : isHovered ? _palette.NodeHover : _palette.NodeBase;
+        Color fill = isSelected ? _palette.Sel : isHovered ? _palette.NodeHover : _palette.NodeBase;
         ds.FillGeometry(_nodeGeometry, Dim(fill));
 
         if (isSelected)
@@ -1542,24 +1543,24 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var textLeft = TextLeftPad;
-        var textWidth = w - TextLeftPad - TextRightPad;
+        float textLeft = TextLeftPad;
+        float textWidth = w - TextLeftPad - TextRightPad;
 
-        var primary = Dim(isSelected ? _palette.SelFg : _palette.TextPrimary);
-        var body = Dim(isSelected ? _palette.SelFg : _palette.TextBody);
-        var secondary = Dim(isSelected ? _palette.SelFg : _palette.TextSecondary);
-        var code = Dim(isSelected ? _palette.SelFg : _palette.Code);
+        Color primary = Dim(isSelected ? _palette.SelFg : _palette.TextPrimary);
+        Color body = Dim(isSelected ? _palette.SelFg : _palette.TextBody);
+        Color secondary = Dim(isSelected ? _palette.SelFg : _palette.TextSecondary);
+        Color code = Dim(isSelected ? _palette.SelFg : _palette.Code);
 
         // Title row: operator name, then the state word right-aligned on the same line.
-        var wordWidth = 0f;
+        float wordWidth = 0f;
         if (word is not null)
         {
-            using var wordLayout = new CanvasTextLayout(ds, word, _badgeFormat, textWidth, 18);
+            using CanvasTextLayout wordLayout = new(ds, word, _badgeFormat, textWidth, 18);
             wordWidth = (float)wordLayout.LayoutBounds.Width + 8f;
             ds.DrawText(word, new Rect(textLeft, TextTopPad + 1.5f, textWidth, 18), Dim(ToneColor(tone, isSelected)), _badgeFormat);
         }
 
-        var parallelRoom = node.Parallel ? 12f : 0f;
+        float parallelRoom = node.Parallel ? 12f : 0f;
         ds.DrawText(
             node.PhysicalOp,
             new Rect(textLeft, TextTopPad, Math.Max(10, textWidth - wordWidth - parallelRoom), 18),
@@ -1571,7 +1572,7 @@ public sealed partial class PlanCanvas : UserControl
             DrawParallelMarker(ds, textLeft + textWidth - wordWidth - 6f, TextTopPad + 4f, secondary);
         }
 
-        var detail = EffectiveDetail();
+        LabelDetail detail = EffectiveDetail();
         if (detail == Controls.LabelDetail.Minimal)
         {
             // Operator name and heat only.
@@ -1584,21 +1585,21 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var cursorY = TextTopPad + 18f;
+        float cursorY = TextTopPad + 18f;
 
-        var subtitle = DescribeSubtitle(node);
+        string? subtitle = DescribeSubtitle(node);
         if (!string.IsNullOrEmpty(subtitle))
         {
             ds.DrawText(subtitle, new Rect(textLeft, cursorY, textWidth, 16), code, _subtitleFormat);
             cursorY += 16f;
         }
 
-        if (detail == Controls.LabelDetail.Full && _verdicts.TryGetValue(node.NodeId, out var verdict))
+        if (detail == Controls.LabelDetail.Full && _verdicts.TryGetValue(node.NodeId, out PlanFinding? verdict))
         {
             cursorY += 3f;
             // Plain voice (Terse) puts the plain headline on the card: "The sort ran out of
             // memory and wrote to disk", not "Sort spilled to tempdb".
-            var verdictText = ExplanationVerbosity == ExplanationVerbosity.Terse
+            string verdictText = ExplanationVerbosity == ExplanationVerbosity.Terse
                 ? Diagnostics.PlainLanguage.Title(verdict)
                 : verdict.Title;
             ds.DrawText(verdictText, new Rect(textLeft, cursorY, textWidth, 16), body, _metaFormat);
@@ -1620,10 +1621,10 @@ public sealed partial class PlanCanvas : UserControl
     /// <summary>The 4px cost bar: accent on a bg-3 track (sel-fg on a 25% sel-fg track when selected).</summary>
     private void DrawCostBar(CanvasDrawingSession ds, float w, float y, double fraction, bool selected, bool dimmed)
     {
-        var x = TextLeftPad;
-        var width = w - TextLeftPad - TextRightPad;
-        var track = selected ? _palette.WithAlpha(_palette.SelFg, 64) : _palette.Track;
-        var bar = selected ? _palette.SelFg : _palette.Selection;
+        float x = TextLeftPad;
+        float width = w - TextLeftPad - TextRightPad;
+        Color track = selected ? _palette.WithAlpha(_palette.SelFg, 64) : _palette.Track;
+        Color bar = selected ? _palette.SelFg : _palette.Selection;
         if (dimmed)
         {
             track = _palette.Fade(track, 0.55);
@@ -1631,7 +1632,7 @@ public sealed partial class PlanCanvas : UserControl
         }
 
         ds.FillRoundedRectangle(x, y, width, 4f, 2f, 2f, track);
-        var filled = (float)Math.Max(width * 0.01, width * fraction);
+        float filled = (float)Math.Max(width * 0.01, width * fraction);
         ds.FillRoundedRectangle(x, y, filled, 4f, 2f, 2f, bar);
     }
 
@@ -1660,18 +1661,18 @@ public sealed partial class PlanCanvas : UserControl
             rest = " rows estimated";
         }
 
-        var share = _metricMax <= 0 ? 0 : MetricValue(node) / _metricMax;
-        var shareText = Metric == SizeMetric.Efficiency ? $"{MetricValue(node):0.#}x" : Format.Percent(share);
+        double share = _metricMax <= 0 ? 0 : MetricValue(node) / _metricMax;
+        string shareText = Metric == SizeMetric.Efficiency ? $"{MetricValue(node):0.#}x" : Format.Percent(share);
 
-        using (var right = new CanvasTextLayout(ds, shareText, _metaFormat, textWidth, 16))
+        using (CanvasTextLayout right = new(ds, shareText, _metaFormat, textWidth, 16))
         {
             right.HorizontalAlignment = CanvasHorizontalAlignment.Right;
             right.SetFontWeight(0, shareText.Length, Microsoft.UI.Text.FontWeights.SemiBold);
             ds.DrawTextLayout(right, textLeft, y, strong);
-            var rightWidth = (float)right.LayoutBounds.Width + 8f;
+            float rightWidth = (float)right.LayoutBounds.Width + 8f;
 
-            var text = lead + rest;
-            using var left = new CanvasTextLayout(ds, text, _metaFormat, Math.Max(10, textWidth - rightWidth), 16);
+            string text = lead + rest;
+            using CanvasTextLayout left = new(ds, text, _metaFormat, Math.Max(10, textWidth - rightWidth), 16);
             left.SetColor(0, text.Length, secondary);
             left.SetColor(0, lead.Length, strong);
             left.SetFontWeight(0, lead.Length, Microsoft.UI.Text.FontWeights.SemiBold);
@@ -1693,7 +1694,7 @@ public sealed partial class PlanCanvas : UserControl
         float y,
         Color secondary)
     {
-        var share = _metricMax <= 0 ? 0 : MetricValue(node) / _metricMax;
+        double share = _metricMax <= 0 ? 0 : MetricValue(node) / _metricMax;
         string text;
         if (Metric == SizeMetric.Efficiency)
         {
@@ -1707,7 +1708,7 @@ public sealed partial class PlanCanvas : UserControl
                  && Statement?.Summary.QueryElapsedMs is double queryElapsedMs
                  && queryElapsedMs > 0)
         {
-            var selfShare = Math.Clamp((node.SelfTimeMs ?? 0) / queryElapsedMs, 0, 1);
+            double selfShare = Math.Clamp((node.SelfTimeMs ?? 0) / queryElapsedMs, 0, 1);
             text = $"self {Format.Milliseconds(node.SelfTimeMs ?? 0)} · {Format.Percent(selfShare)} of query";
         }
         else
@@ -1720,7 +1721,7 @@ public sealed partial class PlanCanvas : UserControl
 
     private void DrawParallelMarker(CanvasDrawingSession ds, float x, float y, Color color)
     {
-        var hairline = Math.Max(1f, 1.4f / _scale);
+        float hairline = Math.Max(1f, 1.4f / _scale);
         ds.DrawLine(x, y, x, y + 9f, color, hairline);
         ds.DrawLine(x + 4f, y, x + 4f, y + 9f, color, hairline);
     }
@@ -1728,15 +1729,15 @@ public sealed partial class PlanCanvas : UserControl
     /// <summary>Collapse handle: a 16px bg-3 circle with a line-ctl border ("+N" widens to a pill).</summary>
     private void DrawExpander(CanvasDrawingSession ds, NodeLayout nl, float w, float h, float hairline, bool dimmed)
     {
-        var cx = w / 2f;
-        var cy = h;
+        float cx = w / 2f;
+        float cy = h;
 
-        var fill = dimmed ? _palette.Fade(_palette.Track, 0.5) : _palette.Track;
-        var stroke = dimmed ? _palette.Fade(_palette.NodeBorder, 0.5) : _palette.NodeBorder;
-        var text = dimmed ? _palette.Fade(_palette.TextBody, 0.5) : _palette.TextBody;
+        Color fill = dimmed ? _palette.Fade(_palette.Track, 0.5) : _palette.Track;
+        Color stroke = dimmed ? _palette.Fade(_palette.NodeBorder, 0.5) : _palette.NodeBorder;
+        Color text = dimmed ? _palette.Fade(_palette.TextBody, 0.5) : _palette.TextBody;
 
-        var label = nl.IsCollapsed ? $"+{nl.HiddenDescendantCount}" : "\u2212";
-        var halfWidth = nl.IsCollapsed ? Math.Max(HandleRadius, 4f + (label.Length * 3.6f)) : HandleRadius;
+        string label = nl.IsCollapsed ? $"+{nl.HiddenDescendantCount}" : "\u2212";
+        float halfWidth = nl.IsCollapsed ? Math.Max(HandleRadius, 4f + (label.Length * 3.6f)) : HandleRadius;
 
         ds.FillRoundedRectangle(cx - halfWidth, cy - HandleRadius, halfWidth * 2, HandleRadius * 2, HandleRadius, HandleRadius, fill);
         ds.DrawRoundedRectangle(cx - halfWidth, cy - HandleRadius, halfWidth * 2, HandleRadius * 2, HandleRadius, HandleRadius, stroke, hairline);
@@ -1771,9 +1772,9 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var p = e.GetCurrentPoint(_canvas).Position;
-        var dx = p.X - _dragStart.X;
-        var dy = p.Y - _dragStart.Y;
+        Point p = e.GetCurrentPoint(_canvas).Position;
+        double dx = p.X - _dragStart.X;
+        double dy = p.Y - _dragStart.Y;
         _dragDistance = Math.Max(_dragDistance, Math.Abs(dx) + Math.Abs(dy));
 
         _offset = _dragOffsetStart + new Vector2((float)dx, (float)dy);
@@ -1786,8 +1787,8 @@ public sealed partial class PlanCanvas : UserControl
 
     private void UpdateOperatorHover(Point position)
     {
-        var planPoint = ToPlanCoordinates(position);
-        var node = _layout?.HitTest(planPoint.X, planPoint.Y)?.Node;
+        Point planPoint = ToPlanCoordinates(position);
+        PlanNode? node = _layout?.HitTest(planPoint.X, planPoint.Y)?.Node;
         if (ReferenceEquals(node, _hoveredNode))
         {
             return;
@@ -1803,14 +1804,14 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var explanation = OperatorGlossary.Explain(node, ExplanationVerbosity);
+        OperatorExplanation explanation = OperatorGlossary.Explain(node, ExplanationVerbosity);
         _operatorToolTip.Content = BuildOperatorCard(explanation);
         _operatorToolTip.IsEnabled = true;
     }
 
     private static UIElement BuildOperatorCard(OperatorExplanation explanation)
     {
-        var card = new StackPanel { Spacing = 7 };
+        StackPanel card = new() { Spacing = 7 };
         card.Children.Add(new TextBlock
         {
             Text = explanation.Title,
@@ -1878,18 +1879,18 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var p = ToPlanCoordinates(position);
+        Point p = ToPlanCoordinates(position);
 
         // The expander sits on the node's bottom edge, so it has to win the hit test.
-        foreach (var nl in _layout.Nodes)
+        foreach (NodeLayout nl in _layout.Nodes)
         {
             if (!nl.HasChildren)
             {
                 continue;
             }
 
-            var dx = p.X - nl.CenterX;
-            var dy = p.Y - nl.Bottom;
+            double dx = p.X - nl.CenterX;
+            double dy = p.Y - nl.Bottom;
             if ((dx * dx) + (dy * dy) <= 12 * 12)
             {
                 ToggleCollapse(nl.Node);
@@ -1913,7 +1914,7 @@ public sealed partial class PlanCanvas : UserControl
             return false;
         }
 
-        var planPoint = (new Vector2((float)position.X, (float)position.Y) - _minimapPlanOrigin) / _minimapScale;
+        Vector2 planPoint = (new Vector2((float)position.X, (float)position.Y) - _minimapPlanOrigin) / _minimapScale;
         _offset = new Vector2(
             (float)(_canvas.ActualWidth / 2) - (planPoint.X * _scale),
             (float)(_canvas.ActualHeight / 2) - (planPoint.Y * _scale));
@@ -1929,7 +1930,7 @@ public sealed partial class PlanCanvas : UserControl
             return;
         }
 
-        var p = ToPlanCoordinates(e.GetPosition(_canvas));
+        Point p = ToPlanCoordinates(e.GetPosition(_canvas));
         if (_layout.HitTest(p.X, p.Y)?.Node is { } node)
         {
             if (ReferenceEquals(node, _focusRoot))
@@ -1947,25 +1948,25 @@ public sealed partial class PlanCanvas : UserControl
 
     private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
-        var point = e.GetCurrentPoint(_canvas);
-        var delta = point.Properties.MouseWheelDelta;
+        PointerPoint point = e.GetCurrentPoint(_canvas);
+        int delta = point.Properties.MouseWheelDelta;
 
         // Ctrl+wheel and bare wheel both zoom — this canvas has nothing else to scroll.
-        var factor = (float)Math.Pow(1.0015, delta);
+        float factor = (float)Math.Pow(1.0015, delta);
         ZoomAbout(factor, point.Position);
         e.Handled = true;
     }
 
     private void ZoomAbout(float factor, Point center)
     {
-        var newScale = Math.Clamp(_scale * factor, MinScale, MaxScale);
+        float newScale = Math.Clamp(_scale * factor, MinScale, MaxScale);
         if (Math.Abs(newScale - _scale) < float.Epsilon)
         {
             return;
         }
 
         // Keep the plan point under the cursor pinned while the scale changes.
-        var before = ToPlanCoordinates(center);
+        Point before = ToPlanCoordinates(center);
         _scale = newScale;
         _userAdjusted = true;
         _offset = new Vector2(
@@ -2030,13 +2031,13 @@ public sealed partial class PlanCanvas : UserControl
 
     private void MoveSelection(int horizontalOffset, int verticalOffset)
     {
-        var root = _focusRoot ?? Statement?.Root;
+        PlanNode? root = _focusRoot ?? Statement?.Root;
         if (root is null)
         {
             return;
         }
 
-        var current = SelectedNode ?? root;
+        PlanNode current = SelectedNode ?? root;
         PlanNode? target = current;
 
         if (verticalOffset < 0)
@@ -2049,9 +2050,9 @@ public sealed partial class PlanCanvas : UserControl
         }
         else if (horizontalOffset != 0 && FindParent(root, current) is { } parent)
         {
-            var index = Enumerable.Range(0, parent.Children.Count)
+            int index = Enumerable.Range(0, parent.Children.Count)
                 .FirstOrDefault(i => ReferenceEquals(parent.Children[i], current));
-            var next = Math.Clamp(index + horizontalOffset, 0, parent.Children.Count - 1);
+            int next = Math.Clamp(index + horizontalOffset, 0, parent.Children.Count - 1);
             target = parent.Children[next];
         }
 
@@ -2072,7 +2073,7 @@ public sealed partial class PlanCanvas : UserControl
 
     private static PlanNode? FindParent(PlanNode root, PlanNode target)
     {
-        foreach (var child in root.Children)
+        foreach (PlanNode child in root.Children)
         {
             if (ReferenceEquals(child, target))
             {

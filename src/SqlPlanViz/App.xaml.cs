@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using SqlPlanViz.Common;
 
 namespace SqlPlanViz;
 
@@ -19,7 +20,7 @@ public partial class App : Application
     {
         try
         {
-            var folder = AppPaths.DataFolder;
+            string folder = AppPaths.DataFolder;
             Directory.CreateDirectory(folder);
 #pragma warning disable SR5000 // The crash handler needs the real time and must not depend on anything the app set up.
             File.AppendAllText(Path.Combine(folder, "crash.log"), $"{DateTime.Now:O}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
