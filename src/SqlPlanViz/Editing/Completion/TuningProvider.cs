@@ -46,17 +46,17 @@ public sealed class TuningProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (var item in MissingIndexColumns(context))
+        foreach (CompletionItem item in MissingIndexColumns(context))
         {
             yield return item;
         }
 
-        foreach (var item in SargableRewrites(context))
+        foreach (CompletionItem item in SargableRewrites(context))
         {
             yield return item;
         }
 
-        foreach (var item in ExpandStar(context))
+        foreach (CompletionItem item in ExpandStar(context))
         {
             yield return item;
         }
@@ -75,9 +75,9 @@ public sealed class TuningProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (var suggestion in _statement!.MissingIndexes)
+        foreach (MissingIndexSuggestion suggestion in _statement!.MissingIndexes)
         {
-            var target = suggestion.Table.Trim('[', ']');
+            string target = suggestion.Table.Trim('[', ']');
 
             // Only for a table the statement being edited actually references — a finding
             // about a table the edit removed is not advice about this query any more.
@@ -87,7 +87,7 @@ public sealed class TuningProvider : ICompletionProvider
                 continue;
             }
 
-            var relevant = context.Clause switch
+            IEnumerable<string> relevant = context.Clause switch
             {
                 SqlClause.Where or SqlClause.On or SqlClause.Having =>
                     suggestion.EqualityColumns.Concat(suggestion.InequalityColumns),
@@ -95,7 +95,7 @@ public sealed class TuningProvider : ICompletionProvider
                 _ => suggestion.IncludedColumns,
             };
 
-            foreach (var column in relevant.Select(c => c.Trim('[', ']')).Distinct(StringComparer.OrdinalIgnoreCase))
+            foreach (string? column in relevant.Select(c => c.Trim('[', ']')).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 yield return new CompletionItem
                 {
@@ -123,17 +123,17 @@ public sealed class TuningProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (var finding in _statement!.Findings.Where(f => f.RuleId == "non-sargable-predicate"))
+        foreach (PlanFinding? finding in _statement!.Findings.Where(f => f.RuleId == "non-sargable-predicate"))
         {
-            foreach (var fix in finding.Fixes.Where(f => f.Kind == FixKind.Rewrite && f.Snippet is not null))
+            foreach (Fix? fix in finding.Fixes.Where(f => f.Kind == FixKind.Rewrite && f.Snippet is not null))
             {
-                var match = RewriteAfter.Match(fix.Snippet!);
+                Match match = RewriteAfter.Match(fix.Snippet!);
                 if (!match.Success)
                 {
                     continue;
                 }
 
-                var after = match.Groups["after"].Value.Trim();
+                string after = match.Groups["after"].Value.Trim();
                 if (after.Length == 0)
                 {
                     continue;
@@ -141,7 +141,7 @@ public sealed class TuningProvider : ICompletionProvider
 
                 // The rewrite text carries Showplan's bracketed four-part column names; a
                 // person writing this predicate would use the alias in scope.
-                var rewritten = Simplify(after, context);
+                string rewritten = Simplify(after, context);
 
                 yield return new CompletionItem
                 {
@@ -170,7 +170,7 @@ public sealed class TuningProvider : ICompletionProvider
 
         // The star immediately before the caret, ignoring whitespace — this only fires where
         // the user is actually standing on one.
-        var i = context.ReplaceStart;
+        int i = context.ReplaceStart;
         while (i > 0 && context.Text[i - 1] is ' ' or '\t')
         {
             i--;
@@ -181,14 +181,14 @@ public sealed class TuningProvider : ICompletionProvider
             yield break;
         }
 
-        var starOffset = i - 1;
-        var columns = ColumnsInScope(context).ToList();
+        int starOffset = i - 1;
+        List<string> columns = ColumnsInScope(context).ToList();
         if (columns.Count == 0)
         {
             yield break;
         }
 
-        var expansion = string.Join(", ", columns);
+        string expansion = string.Join(", ", columns);
         yield return new CompletionItem
         {
             Label = "Expand * to explicit columns",
@@ -207,14 +207,14 @@ public sealed class TuningProvider : ICompletionProvider
 
     private IEnumerable<string> ColumnsInScope(CompletionContext context)
     {
-        var qualify = context.TablesInScope.Count > 1;
+        bool qualify = context.TablesInScope.Count > 1;
 
-        foreach (var scope in context.TablesInScope)
+        foreach (TableInScope scope in context.TablesInScope)
         {
-            var table = Snapshot.FindTable(scope.Display) ?? Snapshot.FindTable(scope.Name);
+            CatalogTable? table = Snapshot.FindTable(scope.Display) ?? Snapshot.FindTable(scope.Name);
             if (table is not null)
             {
-                foreach (var column in table.Columns)
+                foreach (CatalogColumn column in table.Columns)
                 {
                     yield return qualify && scope.Qualifier.Length > 0
                         ? $"{scope.Qualifier}.{column.Name}"
@@ -230,11 +230,11 @@ public sealed class TuningProvider : ICompletionProvider
             yield break;
         }
 
-        var fromPlan = _statement!.Root.OutputList
+        IEnumerable<string> fromPlan = _statement!.Root.OutputList
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(o => !o.Contains("Expr", StringComparison.Ordinal));
 
-        foreach (var column in fromPlan)
+        foreach (string column in fromPlan)
         {
             yield return column;
         }
@@ -248,10 +248,10 @@ public sealed class TuningProvider : ICompletionProvider
     /// </summary>
     private static string Simplify(string expression, CompletionContext context)
     {
-        var text = Regex.Replace(expression, @"(?:\[[^\]]+\]\.)*\[(?<column>[^\]]+)\]", match =>
+        string text = Regex.Replace(expression, @"(?:\[[^\]]+\]\.)*\[(?<column>[^\]]+)\]", match =>
         {
-            var column = match.Groups["column"].Value;
-            var owner = context.TablesInScope.FirstOrDefault();
+            string column = match.Groups["column"].Value;
+            TableInScope? owner = context.TablesInScope.FirstOrDefault();
             return context.TablesInScope.Count == 1 && owner is { Qualifier.Length: > 0 }
                 ? $"{owner.Qualifier}.{column}"
                 : column;
@@ -259,12 +259,12 @@ public sealed class TuningProvider : ICompletionProvider
 
         return Regex.Replace(text, @"<\(?(?<value>-?\d+)\)?(?<add>\s*\+\s*(?<addend>\d+))?>", match =>
         {
-            if (!long.TryParse(match.Groups["value"].Value, out var value))
+            if (!long.TryParse(match.Groups["value"].Value, out long value))
             {
                 return match.Value;
             }
 
-            if (match.Groups["add"].Success && long.TryParse(match.Groups["addend"].Value, out var addend))
+            if (match.Groups["add"].Success && long.TryParse(match.Groups["addend"].Value, out long addend))
             {
                 value += addend;
             }

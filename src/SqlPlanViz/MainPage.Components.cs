@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using SqlPlanViz.Model;
 using SqlPlanViz.ViewModels;
+using Windows.Foundation;
 
 namespace SqlPlanViz;
 
@@ -39,7 +40,7 @@ public sealed partial class MainPage
 
     private static HyperlinkButton? EntityLinkFrom(DependencyObject? source)
     {
-        for (var current = source; current is not null; current = VisualTreeHelper.GetParent(current))
+        for (DependencyObject? current = source; current is not null; current = VisualTreeHelper.GetParent(current))
         {
             if (current is HyperlinkButton link && EntityNode(link.Tag) is not null)
             {
@@ -58,23 +59,23 @@ public sealed partial class MainPage
         }
 
         e.Handled = true;
-        var menu = new MenuFlyout { AreOpenCloseAnimationsEnabled = !Themes.GaugeMotion.Reduced };
-        var show = new MenuFlyoutItem { Text = "Show in plan" };
+        MenuFlyout menu = new() { AreOpenCloseAnimationsEnabled = !Themes.GaugeMotion.Reduced };
+        MenuFlyoutItem show = new() { Text = "Show in plan" };
         show.Click += (_, _) => ShowNodeInPlan(node);
         menu.Items.Add(show);
 
-        var copyName = new MenuFlyoutItem { Text = "Copy name" };
+        MenuFlyoutItem copyName = new() { Text = "Copy name" };
         copyName.Click += (_, _) => CopyText(node.PhysicalOp);
         menu.Items.Add(copyName);
 
         if (!string.IsNullOrWhiteSpace(node.ObjectName))
         {
-            var copyObject = new MenuFlyoutItem { Text = "Copy object name" };
+            MenuFlyoutItem copyObject = new() { Text = "Copy object name" };
             copyObject.Click += (_, _) => CopyText(node.ObjectName!);
             menu.Items.Add(copyObject);
         }
 
-        if (e.TryGetPosition(link, out var point))
+        if (e.TryGetPosition(link, out Point point))
         {
             menu.ShowAt(link, new FlyoutShowOptions { Position = point });
         }
@@ -96,8 +97,8 @@ public sealed partial class MainPage
     /// <summary>Links to the selected operator report ItemStatus "current"; the rest report nothing.</summary>
     private void MarkCurrentEntityLinks()
     {
-        var selected = ViewModel.SelectedNode;
-        foreach (var root in new UIElement[] { InspectorPane, FixPane, EditorPane })
+        PlanNode? selected = ViewModel.SelectedNode;
+        foreach (UIElement root in new UIElement[] { InspectorPane, FixPane, EditorPane })
         {
             Visit(root);
         }
@@ -109,8 +110,8 @@ public sealed partial class MainPage
                 AutomationProperties.SetItemStatus(link, selected is not null && ReferenceEquals(node, selected) ? "current" : string.Empty);
             }
 
-            var count = VisualTreeHelper.GetChildrenCount(element);
-            for (var i = 0; i < count; i++)
+            int count = VisualTreeHelper.GetChildrenCount(element);
+            for (int i = 0; i < count; i++)
             {
                 Visit(VisualTreeHelper.GetChild(element, i));
             }

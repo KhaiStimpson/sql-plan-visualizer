@@ -44,8 +44,8 @@ public sealed class RuleEngine
     /// <summary>Ranked by <see cref="FindingSeverity"/>, then <see cref="PlanFinding.ImpactFraction"/>, then <see cref="FindingConfidence"/>.</summary>
     public IReadOnlyList<PlanFinding> Analyse(PlanStatement statement)
     {
-        var findings = new List<PlanFinding>();
-        foreach (var rule in _rules)
+        List<PlanFinding> findings = new();
+        foreach (IPlanRule rule in _rules)
         {
             try
             {

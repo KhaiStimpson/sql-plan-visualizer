@@ -1,5 +1,6 @@
 using System.Numerics;
 using Microsoft.Graphics.Canvas;
+using Microsoft.Graphics.Canvas.Geometry;
 using Microsoft.Graphics.Canvas.Text;
 using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI;
@@ -96,7 +97,7 @@ public sealed partial class SqlEditorControl : UserControl
         _verticalScroll.Scroll += (_, e) => SetScroll(_scrollX, e.NewValue);
         _horizontalScroll.Scroll += (_, e) => SetScroll(e.NewValue, _scrollY);
 
-        var grid = new Grid();
+        Grid grid = new();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -241,8 +242,8 @@ public sealed partial class SqlEditorControl : UserControl
     {
         // Gauge code: 12px mono at a 1.6 line height. A uniform line spacing keeps every
         // row the same height, so hit testing stays arithmetic.
-        var lineSpacing = (float)Math.Round(FontSize * 1.6);
-        var baseline = (float)Math.Round(lineSpacing * 0.74);
+        float lineSpacing = (float)Math.Round(FontSize * 1.6);
+        float baseline = (float)Math.Round(lineSpacing * 0.74);
 
         _textFormat = new CanvasTextFormat
         {
@@ -300,8 +301,8 @@ public sealed partial class SqlEditorControl : UserControl
     private void MeasureFont(ICanvasResourceCreator resourceCreator)
     {
         const int probeChars = 32;
-        using var probe = new CanvasTextLayout(resourceCreator, new string('0', probeChars), _textFormat, 0, 0);
-        var caretRegion = probe.GetCaretPosition(probeChars - 1, trailingSideOfCharacter: true);
+        using CanvasTextLayout probe = new(resourceCreator, new string('0', probeChars), _textFormat, 0, 0);
+        Vector2 caretRegion = probe.GetCaretPosition(probeChars - 1, trailingSideOfCharacter: true);
         _charWidth = (float)caretRegion.X / probeChars;
         _lineHeight = (float)Math.Ceiling(probe.LayoutBounds.Height);
         if (_charWidth <= 0)
@@ -338,7 +339,7 @@ public sealed partial class SqlEditorControl : UserControl
             }
             else
             {
-                for (var line = e.StartLine; line <= e.EndLineAfter; line++)
+                for (int line = e.StartLine; line <= e.EndLineAfter; line++)
                 {
                     DisposeLayout(line);
                 }
@@ -360,7 +361,7 @@ public sealed partial class SqlEditorControl : UserControl
 
     private void InvalidateLineCache()
     {
-        foreach (var layout in _lineLayouts.Values)
+        foreach (CanvasTextLayout layout in _lineLayouts.Values)
         {
             layout.Dispose();
         }
@@ -371,7 +372,7 @@ public sealed partial class SqlEditorControl : UserControl
 
     private void DisposeLayout(int line)
     {
-        if (_lineLayouts.Remove(line, out var layout))
+        if (_lineLayouts.Remove(line, out CanvasTextLayout? layout))
         {
             layout.Dispose();
         }
@@ -379,18 +380,18 @@ public sealed partial class SqlEditorControl : UserControl
 
     private CanvasTextLayout GetLineLayout(ICanvasResourceCreator resourceCreator, int line)
     {
-        if (_lineLayouts.TryGetValue(line, out var cached))
+        if (_lineLayouts.TryGetValue(line, out CanvasTextLayout? cached))
         {
             return cached;
         }
 
-        var text = _document.GetLineText(line);
-        var layout = new CanvasTextLayout(resourceCreator, text, _textFormat, 0, 0);
+        string text = _document.GetLineText(line);
+        CanvasTextLayout layout = new(resourceCreator, text, _textFormat, 0, 0);
 
-        foreach (var span in _tokenizer.SpansForLine(line))
+        foreach (ClassifiedSpan span in _tokenizer.SpansForLine(line))
         {
-            var start = Math.Clamp(span.Start, 0, text.Length);
-            var length = Math.Clamp(span.Length, 0, text.Length - start);
+            int start = Math.Clamp(span.Start, 0, text.Length);
+            int length = Math.Clamp(span.Length, 0, text.Length - start);
             if (length > 0)
             {
                 layout.SetColor(start, length, _theme.For(span.Class));
@@ -443,14 +444,14 @@ public sealed partial class SqlEditorControl : UserControl
     /// </summary>
     private float ColumnXExact(int line, int column)
     {
-        var text = _document.GetLineText(line);
-        var clamped = Math.Clamp(column, 0, text.Length);
+        string text = _document.GetLineText(line);
+        int clamped = Math.Clamp(column, 0, text.Length);
 
-        var x = 0f;
+        float x = 0f;
         if (clamped > 0)
         {
-            var layout = GetLineLayout(_canvas, line);
-            var region = layout.GetCaretPosition(clamped - 1, trailingSideOfCharacter: true);
+            CanvasTextLayout layout = GetLineLayout(_canvas, line);
+            Vector2 region = layout.GetCaretPosition(clamped - 1, trailingSideOfCharacter: true);
             x = (float)region.X;
         }
 
@@ -468,37 +469,37 @@ public sealed partial class SqlEditorControl : UserControl
     /// <summary>Document offset under a canvas point, clamped into the document.</summary>
     private int OffsetAt(Point point)
     {
-        var line = Math.Clamp(
+        int line = Math.Clamp(
             (int)Math.Floor((point.Y + _scrollY) / _lineHeight),
             0,
             _document.LineCount - 1);
 
-        var text = _document.GetLineText(line);
-        var localX = (float)(point.X - TextOriginX + _scrollX);
+        string text = _document.GetLineText(line);
+        float localX = (float)(point.X - TextOriginX + _scrollX);
         if (text.Length == 0 || localX <= 0)
         {
             return _document.OffsetOf(line, 0);
         }
 
-        var layout = GetLineLayout(_canvas, line);
-        layout.HitTest(localX, 0f, out var hit, out var trailingSide);
-        var column = hit.CharacterIndex + (trailingSide ? 1 : 0);
+        CanvasTextLayout layout = GetLineLayout(_canvas, line);
+        layout.HitTest(localX, 0f, out CanvasTextLayoutRegion hit, out bool trailingSide);
+        int column = hit.CharacterIndex + (trailingSide ? 1 : 0);
         return _document.OffsetOf(line, Math.Clamp(column, 0, text.Length));
     }
 
     private void UpdateScrollRanges()
     {
-        var contentHeight = _document.LineCount * _lineHeight;
-        var maxScrollY = Math.Max(0, contentHeight - ViewportHeight);
+        float contentHeight = _document.LineCount * _lineHeight;
+        double maxScrollY = Math.Max(0, contentHeight - ViewportHeight);
 
-        var longestLine = 0;
-        for (var i = 0; i < _document.LineCount; i++)
+        int longestLine = 0;
+        for (int i = 0; i < _document.LineCount; i++)
         {
             longestLine = Math.Max(longestLine, _document.GetLineLength(i));
         }
 
-        var contentWidth = (longestLine + 4) * _charWidth;
-        var maxScrollX = Math.Max(0, contentWidth - ViewportWidth);
+        float contentWidth = (longestLine + 4) * _charWidth;
+        double maxScrollX = Math.Max(0, contentWidth - ViewportWidth);
 
         _verticalScroll.Minimum = 0;
         _verticalScroll.Maximum = maxScrollY;
@@ -515,7 +516,7 @@ public sealed partial class SqlEditorControl : UserControl
         _horizontalScroll.Visibility = maxScrollX > 0.5 ? Visibility.Visible : Visibility.Collapsed;
 
         // The gutter grows with the line count so a 4-digit plan does not clip its numbers.
-        var digits = Math.Max(2, _document.LineCount.ToString().Length);
+        int digits = Math.Max(2, _document.LineCount.ToString().Length);
         _gutterWidth = GutterMarkWidth + (digits * _charWidth) + (LineNumberPadding * 2);
 
         SetScroll(Math.Min(_scrollX, maxScrollX), Math.Min(_scrollY, maxScrollY));
@@ -534,9 +535,9 @@ public sealed partial class SqlEditorControl : UserControl
     /// <summary>Brings the caret into view with a line of margin, the way every editor does.</summary>
     public void ScrollToCaret()
     {
-        var (line, column) = _document.PositionOf(_caret);
-        var targetY = _scrollY;
-        var top = line * _lineHeight;
+        (int line, int column) = _document.PositionOf(_caret);
+        double targetY = _scrollY;
+        float top = line * _lineHeight;
 
         if (top < _scrollY)
         {
@@ -547,8 +548,8 @@ public sealed partial class SqlEditorControl : UserControl
             targetY = top + _lineHeight - ViewportHeight;
         }
 
-        var targetX = _scrollX;
-        var caretX = column * _charWidth;
+        double targetX = _scrollX;
+        float caretX = column * _charWidth;
         if (caretX < _scrollX)
         {
             targetX = Math.Max(0, caretX - (_charWidth * 4));
@@ -570,7 +571,7 @@ public sealed partial class SqlEditorControl : UserControl
     /// <summary>Caret rectangle in this control's coordinates — the anchor for the completion popup.</summary>
     public Rect CaretRect()
     {
-        var (line, column) = _document.PositionOf(_caret);
+        (int line, int column) = _document.PositionOf(_caret);
         return new Rect(ColumnXExact(line, column), LineTop(line), 1, _lineHeight);
     }
 
@@ -578,9 +579,9 @@ public sealed partial class SqlEditorControl : UserControl
 
     private void OnDraw(CanvasControl sender, CanvasDrawEventArgs args)
     {
-        var ds = args.DrawingSession;
-        var width = (float)sender.ActualWidth;
-        var height = (float)sender.ActualHeight;
+        CanvasDrawingSession ds = args.DrawingSession;
+        float width = (float)sender.ActualWidth;
+        float height = (float)sender.ActualHeight;
 
         ds.FillRectangle(0, 0, width, height, _theme.Background);
 
@@ -589,16 +590,16 @@ public sealed partial class SqlEditorControl : UserControl
             return;
         }
 
-        var first = FirstVisibleLine;
-        var last = LastVisibleLine;
-        var caretLine = _document.LineOf(_caret);
-        var selectionStart = SelectionStart;
-        var selectionEnd = selectionStart + SelectionLength;
+        int first = FirstVisibleLine;
+        int last = LastVisibleLine;
+        int caretLine = _document.LineOf(_caret);
+        int selectionStart = SelectionStart;
+        int selectionEnd = selectionStart + SelectionLength;
 
         // The clause the selected operator maps to: an accent-dim wash across the whole row.
         if (ClauseLines() is var (clauseFirst, clauseLast))
         {
-            for (var line = Math.Max(first, clauseFirst); line <= Math.Min(last, clauseLast); line++)
+            for (int line = Math.Max(first, clauseFirst); line <= Math.Min(last, clauseLast); line++)
             {
                 ds.FillRectangle(0, LineTop(line), width, _lineHeight, _theme.ClauseFill);
             }
@@ -611,27 +612,27 @@ public sealed partial class SqlEditorControl : UserControl
             ds.FillRectangle(TextOriginX, LineTop(caretLine), width, _lineHeight, _theme.CurrentLineFill);
         }
 
-        for (var line = first; line <= last; line++)
+        for (int line = first; line <= last; line++)
         {
-            var y = LineTop(line);
-            var lineStart = _document.GetLineStart(line);
-            var lineEnd = _document.GetLineEnd(line);
+            float y = LineTop(line);
+            int lineStart = _document.GetLineStart(line);
+            int lineEnd = _document.GetLineEnd(line);
 
             // Selection, clipped to this line. A selection that runs past the end of a line
             // draws one extra column so the newline itself looks selected.
             if (SelectionLength > 0 && selectionEnd > lineStart && selectionStart <= lineEnd)
             {
-                var from = Math.Max(selectionStart, lineStart) - lineStart;
-                var to = Math.Min(selectionEnd, lineEnd) - lineStart;
-                var trailingNewline = selectionEnd > lineEnd ? 1 : 0;
-                var x0 = ColumnXExact(line, from);
-                var x1 = ColumnXExact(line, to + trailingNewline);
+                int from = Math.Max(selectionStart, lineStart) - lineStart;
+                int to = Math.Min(selectionEnd, lineEnd) - lineStart;
+                int trailingNewline = selectionEnd > lineEnd ? 1 : 0;
+                float x0 = ColumnXExact(line, from);
+                float x1 = ColumnXExact(line, to + trailingNewline);
                 ds.FillRectangle(x0, y, Math.Max(2f, x1 - x0), _lineHeight, _theme.SelectionFill);
             }
 
             DrawFindMatchesForLine(ds, line, lineStart, lineEnd, y);
 
-            var layout = GetLineLayout(sender, line);
+            CanvasTextLayout layout = GetLineLayout(sender, line);
             ds.DrawTextLayout(layout, ColumnX(0), y, _theme.Foreground);
 
             DrawSquigglesForLine(ds, line, lineStart, lineEnd, y);
@@ -651,21 +652,21 @@ public sealed partial class SqlEditorControl : UserControl
         // The clause wash continues under the line numbers, with a 2px accent leading edge.
         if (ClauseLines() is var (clauseFirst, clauseLast))
         {
-            for (var line = Math.Max(first, clauseFirst); line <= Math.Min(last, clauseLast); line++)
+            for (int line = Math.Max(first, clauseFirst); line <= Math.Min(last, clauseLast); line++)
             {
                 ds.FillRectangle(0, LineTop(line), _gutterWidth, _lineHeight, _theme.ClauseFill);
                 ds.FillRectangle(0, LineTop(line), 2f, _lineHeight, _theme.ClauseEdge);
             }
         }
 
-        var numberWidth = _gutterWidth - GutterMarkWidth - LineNumberPadding;
+        float numberWidth = _gutterWidth - GutterMarkWidth - LineNumberPadding;
 
-        for (var line = first; line <= last; line++)
+        for (int line = first; line <= last; line++)
         {
-            var y = LineTop(line);
-            var color = line == caretLine ? _theme.LineNumberActive : _theme.LineNumber;
+            float y = LineTop(line);
+            Color color = line == caretLine ? _theme.LineNumberActive : _theme.LineNumber;
 
-            using var layout = new CanvasTextLayout(
+            using CanvasTextLayout layout = new(
                 ds,
                 (line + 1).ToString(System.Globalization.CultureInfo.CurrentCulture),
                 _lineNumberFormat,
@@ -675,16 +676,16 @@ public sealed partial class SqlEditorControl : UserControl
         }
 
         // Marks sit in their own strip at the far left, so they never collide with numbers.
-        foreach (var mark in GutterMarks)
+        foreach (GutterMark mark in GutterMarks)
         {
             if (mark.Line < first || mark.Line > last)
             {
                 continue;
             }
 
-            var y = LineTop(mark.Line);
-            var color = MarkColor(mark.Kind);
-            var cy = y + (_lineHeight / 2);
+            float y = LineTop(mark.Line);
+            Color color = MarkColor(mark.Kind);
+            float cy = y + (_lineHeight / 2);
 
             if (mark.Kind == GutterMarkKind.Added)
             {
@@ -698,15 +699,15 @@ public sealed partial class SqlEditorControl : UserControl
             {
                 // A triangle: up for improved, down for regressed. Direction has to survive
                 // being read in greyscale, so shape carries the meaning as well as colour.
-                var up = mark.Kind == GutterMarkKind.Improved;
-                var tip = up ? cy - 4f : cy + 4f;
-                var baseY = up ? cy + 3f : cy - 3f;
-                using var path = new Microsoft.Graphics.Canvas.Geometry.CanvasPathBuilder(ds);
+                bool up = mark.Kind == GutterMarkKind.Improved;
+                float tip = up ? cy - 4f : cy + 4f;
+                float baseY = up ? cy + 3f : cy - 3f;
+                using CanvasPathBuilder path = new(ds);
                 path.BeginFigure(6f, tip);
                 path.AddLine(1.5f, baseY);
                 path.AddLine(10.5f, baseY);
                 path.EndFigure(Microsoft.Graphics.Canvas.Geometry.CanvasFigureLoop.Closed);
-                using var geometry = Microsoft.Graphics.Canvas.Geometry.CanvasGeometry.CreatePath(path);
+                using CanvasGeometry geometry = Microsoft.Graphics.Canvas.Geometry.CanvasGeometry.CreatePath(path);
                 ds.FillGeometry(geometry, color);
             }
         }
@@ -722,25 +723,25 @@ public sealed partial class SqlEditorControl : UserControl
 
     private void DrawSquigglesForLine(CanvasDrawingSession ds, int line, int lineStart, int lineEnd, float y)
     {
-        foreach (var squiggle in Squiggles)
+        foreach (EditorSquiggle squiggle in Squiggles)
         {
-            var start = squiggle.Start;
-            var end = squiggle.Start + Math.Max(1, squiggle.Length);
+            int start = squiggle.Start;
+            int end = squiggle.Start + Math.Max(1, squiggle.Length);
             if (end <= lineStart || start > lineEnd)
             {
                 continue;
             }
 
-            var from = Math.Max(start, lineStart) - lineStart;
-            var to = Math.Max(from + 1, Math.Min(end, lineEnd) - lineStart);
-            var x0 = ColumnXExact(line, from);
-            var x1 = ColumnXExact(line, to);
-            var baseline = y + _lineHeight - 2f;
+            int from = Math.Max(start, lineStart) - lineStart;
+            int to = Math.Max(from + 1, Math.Min(end, lineEnd) - lineStart);
+            float x0 = ColumnXExact(line, from);
+            float x1 = ColumnXExact(line, to);
+            float baseline = y + _lineHeight - 2f;
 
             // Hand-drawn zig-zag: Win2D has no squiggle stroke style, and a flat underline
             // is too easily mistaken for a hyperlink.
-            var up = true;
-            for (var x = x0; x < x1; x += 3f)
+            bool up = true;
+            for (float x = x0; x < x1; x += 3f)
             {
                 ds.DrawLine(x, up ? baseline : baseline - 2.5f, Math.Min(x + 3f, x1), up ? baseline - 2.5f : baseline, _theme.Error, 1.2f);
                 up = !up;
@@ -755,7 +756,7 @@ public sealed partial class SqlEditorControl : UserControl
             return;
         }
 
-        foreach (var annotation in InlineAnnotations)
+        foreach (InlineAnnotation annotation in InlineAnnotations)
         {
             if (annotation.Line != line || string.IsNullOrWhiteSpace(annotation.Text))
             {
@@ -764,10 +765,10 @@ public sealed partial class SqlEditorControl : UserControl
 
             // Right-aligned at the pane's edge (14px in), unless the code runs that far, in
             // which case it trails the line. Always fg-2: the gutter mark carries direction.
-            using var layout = new CanvasTextLayout(ds, annotation.Text, _annotationFormat, 0, 0);
-            var textWidth = (float)layout.LayoutBounds.Width;
-            var codeEnd = ColumnXExact(line, lineLength) + 24f;
-            var x = Math.Max(codeEnd, (float)ActualWidth - 14f - textWidth);
+            using CanvasTextLayout layout = new(ds, annotation.Text, _annotationFormat, 0, 0);
+            float textWidth = (float)layout.LayoutBounds.Width;
+            float codeEnd = ColumnXExact(line, lineLength) + 24f;
+            float x = Math.Max(codeEnd, (float)ActualWidth - 14f - textWidth);
             ds.DrawTextLayout(layout, x, y, _theme.Annotation);
         }
     }
@@ -800,8 +801,8 @@ public sealed partial class SqlEditorControl : UserControl
             return null;
         }
 
-        var start = Math.Clamp(_clauseStart, 0, _document.Length);
-        var end = Math.Clamp(_clauseStart + _clauseLength - 1, start, Math.Max(start, _document.Length - 1));
+        int start = Math.Clamp(_clauseStart, 0, _document.Length);
+        int end = Math.Clamp(_clauseStart + _clauseLength - 1, start, Math.Max(start, _document.Length - 1));
         return (_document.LineOf(start), _document.LineOf(end));
     }
 
@@ -812,7 +813,7 @@ public sealed partial class SqlEditorControl : UserControl
             return;
         }
 
-        var rect = CaretRect();
+        Rect rect = CaretRect();
         if (rect.X < _gutterWidth)
         {
             return;

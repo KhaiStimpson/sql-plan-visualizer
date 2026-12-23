@@ -35,7 +35,7 @@ public sealed class PasswordVaultStore
 
         try
         {
-            var credential = new PasswordVault().Retrieve(Resource, AccountFor(server, userId));
+            PasswordCredential credential = new PasswordVault().Retrieve(Resource, AccountFor(server, userId));
             credential.RetrievePassword();
             return credential.Password;
         }
@@ -57,7 +57,7 @@ public sealed class PasswordVaultStore
 
         try
         {
-            var vault = new PasswordVault();
+            PasswordVault vault = new();
             RemoveFrom(vault, server, userId);
             vault.Add(new PasswordCredential(Resource, AccountFor(server, userId), password));
         }
@@ -88,7 +88,7 @@ public sealed class PasswordVaultStore
     {
         try
         {
-            var existing = vault.Retrieve(Resource, AccountFor(server, userId));
+            PasswordCredential existing = vault.Retrieve(Resource, AccountFor(server, userId));
             vault.Remove(existing);
         }
         catch (Exception)

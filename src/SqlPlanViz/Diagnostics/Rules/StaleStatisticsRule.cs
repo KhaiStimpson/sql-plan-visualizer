@@ -21,25 +21,25 @@ public sealed class StaleStatisticsRule : IPlanRule
             return [];
         }
 
-        var totalCost = statement.Summary.TotalSubtreeCost;
-        var findings = new List<PlanFinding>();
+        double totalCost = statement.Summary.TotalSubtreeCost;
+        List<PlanFinding> findings = new();
 
-        foreach (var stats in statement.Summary.StatisticsUsed)
+        foreach (StatisticsUsage stats in statement.Summary.StatisticsUsed)
         {
             if (stats.ModificationCount is not long mods || mods < HighModificationCount)
             {
                 continue;
             }
 
-            var target = $"{stats.Schema}.{stats.Table}".Trim('.');
-            var worst = statement.AllNodes
+            string target = $"{stats.Schema}.{stats.Table}".Trim('.');
+            PlanNode worst = statement.AllNodes
                 .Where(n => n.HasBadEstimate && string.Equals(n.ObjectName, target, StringComparison.OrdinalIgnoreCase)
                             || (n.ObjectName?.StartsWith(target, StringComparison.OrdinalIgnoreCase) ?? false))
                 .OrderByDescending(n => n.EstimateErrorFactor)
                 .FirstOrDefault()
                 ?? statement.AllNodes.Where(n => n.HasBadEstimate).OrderByDescending(n => n.EstimateErrorFactor).First();
 
-            var impact = totalCost > 0 ? Math.Clamp(worst.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            double impact = totalCost > 0 ? Math.Clamp(worst.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
 
             findings.Add(new PlanFinding
             {
@@ -65,16 +65,16 @@ public sealed class StaleStatisticsRule : IPlanRule
             });
         }
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
-            var warning = node.Warnings.FirstOrDefault(w => w.Type == "ColumnsWithNoStatistics");
+            PlanWarning? warning = node.Warnings.FirstOrDefault(w => w.Type == "ColumnsWithNoStatistics");
             if (warning is null || !node.HasBadEstimate)
             {
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = node.ObjectName ?? node.PhysicalOp;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = node.ObjectName ?? node.PhysicalOp;
 
             findings.Add(new PlanFinding
             {

@@ -56,8 +56,8 @@ public static class SqlParameterExtractor
         PlanStatement? statement = null,
         SqlParserVersion? parserVersion = null)
     {
-        var planTypes = PlanParameters(statement);
-        var fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
+        Dictionary<string, ParameterInfo> planTypes = PlanParameters(statement);
+        TSqlFragment? fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
 
         if (fragment is null)
         {
@@ -66,20 +66,20 @@ public static class SqlParameterExtractor
             return FromTokens(sql, planTypes, parserVersion);
         }
 
-        var visitor = new ParameterVisitor();
+        ParameterVisitor visitor = new();
         fragment.Accept(visitor);
 
-        var result = new List<RequiredParameter>();
-        foreach (var (name, use) in visitor.Uses)
+        List<RequiredParameter> result = new();
+        foreach ((string? name, VariableUse? use) in visitor.Uses)
         {
             if (visitor.Declared.Contains(name))
             {
                 continue;
             }
 
-            planTypes.TryGetValue(name, out var planParameter);
+            planTypes.TryGetValue(name, out ParameterInfo? planParameter);
 
-            var (dataType, source) = planParameter?.DataType is { Length: > 0 } planType
+            (string? dataType, ParameterTypeSource source) = planParameter?.DataType is { Length: > 0 } planType
                 ? (planType, ParameterTypeSource.Plan)
                 : use.InferredType is { Length: > 0 } inferred
                     ? (inferred, ParameterTypeSource.Inferred)
@@ -102,13 +102,13 @@ public static class SqlParameterExtractor
 
     private static Dictionary<string, ParameterInfo> PlanParameters(PlanStatement? statement)
     {
-        var result = new Dictionary<string, ParameterInfo>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, ParameterInfo> result = new(StringComparer.OrdinalIgnoreCase);
         if (statement is null)
         {
             return result;
         }
 
-        foreach (var parameter in statement.Summary.Parameters)
+        foreach (ParameterInfo parameter in statement.Summary.Parameters)
         {
             if (!string.IsNullOrEmpty(parameter.Name))
             {
@@ -131,7 +131,7 @@ public static class SqlParameterExtractor
             return null;
         }
 
-        var text = showplanValue.Trim();
+        string text = showplanValue.Trim();
         while (text.Length >= 2 && text[0] == '(' && text[^1] == ')')
         {
             text = text[1..^1].Trim();
@@ -172,7 +172,7 @@ public static class SqlParameterExtractor
 
         private VariableUse Use(string name, int offset)
         {
-            if (!Uses.TryGetValue(name, out var use))
+            if (!Uses.TryGetValue(name, out VariableUse? use))
             {
                 use = new VariableUse();
                 Uses[name] = use;
@@ -192,7 +192,7 @@ public static class SqlParameterExtractor
 
         public override void Visit(DeclareVariableStatement node)
         {
-            foreach (var declaration in node.Declarations)
+            foreach (DeclareVariableElement? declaration in node.Declarations)
             {
                 if (declaration.VariableName?.Value is { Length: > 0 } name)
                 {
@@ -270,7 +270,7 @@ public static class SqlParameterExtractor
 
         public override void Visit(InPredicate node)
         {
-            foreach (var value in node.Values)
+            foreach (ScalarExpression? value in node.Values)
             {
                 Infer(value, node.Expression);
             }
@@ -297,7 +297,7 @@ public static class SqlParameterExtractor
                 return;
             }
 
-            var use = Use(name, target.StartOffset);
+            VariableUse use = Use(name, target.StartOffset);
             use.InferredType ??= TypeOf(other);
         }
 
@@ -398,7 +398,7 @@ public static class SqlParameterExtractor
         IList<TSqlParserToken> tokens;
         try
         {
-            using var reader = new StringReader(sql);
+            using StringReader reader = new(sql);
             tokens = TSqlParserFactory.Create(parserVersion).GetTokenStream(reader, out _);
         }
         catch (Exception)
@@ -406,11 +406,11 @@ public static class SqlParameterExtractor
             return [];
         }
 
-        var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var used = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        var previousWasDeclare = false;
+        HashSet<string> declared = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, int> used = new(StringComparer.OrdinalIgnoreCase);
+        bool previousWasDeclare = false;
 
-        foreach (var token in tokens)
+        foreach (TSqlParserToken token in tokens)
         {
             switch (token.TokenType)
             {
@@ -447,7 +447,7 @@ public static class SqlParameterExtractor
             .OrderBy(pair => pair.Value)
             .Select(pair =>
             {
-                planTypes.TryGetValue(pair.Key, out var planParameter);
+                planTypes.TryGetValue(pair.Key, out ParameterInfo? planParameter);
                 return new RequiredParameter
                 {
                     Name = pair.Key,

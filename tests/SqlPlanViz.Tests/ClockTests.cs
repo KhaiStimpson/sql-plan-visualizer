@@ -33,7 +33,7 @@ public class ClockTests
     [Fact]
     public void TypingWithinTheWindowIsOneUndoStep()
     {
-        var document = new SqlDocument(_clock);
+        SqlDocument document = new(_clock);
         document.Insert(0, "a");
         _clock.Advance(900);
         document.Insert(1, "b");
@@ -49,7 +49,7 @@ public class ClockTests
     [Fact]
     public void TypingAfterAPauseIsANewUndoStep()
     {
-        var document = new SqlDocument(_clock);
+        SqlDocument document = new(_clock);
         document.Insert(0, "a");
         _clock.Advance(901);
         document.Insert(1, "b");
@@ -61,9 +61,9 @@ public class ClockTests
     [Fact]
     public void ATimeWithNoDateGetsTodaysLocalDate()
     {
-        var editor = new SqlEditorViewModel(_clock) { Text = "DECLARE @unused int; SELECT 1 WHERE @from > 0" };
+        SqlEditorViewModel editor = new(_clock) { Text = "DECLARE @unused int; SELECT 1 WHERE @from > 0" };
         editor.RefreshParameters();
-        var parameter = Assert.Single(editor.Parameters);
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
         parameter.Value = string.Empty;
 
         parameter.TimeText = "09:15:00";
@@ -74,7 +74,7 @@ public class ClockTests
     [Fact]
     public void ATimeKeepsTheDateAlreadyEntered()
     {
-        var parameter = new ParameterBindingItem(new RequiredParameter { Name = "@from", DataType = "datetime2" }, _clock)
+        ParameterBindingItem parameter = new(new RequiredParameter { Name = "@from", DataType = "datetime2" }, _clock)
         {
             Value = "2020-02-03 04:05:06",
         };
@@ -87,12 +87,12 @@ public class ClockTests
     [Fact]
     public void ARegressionBaselineIsStampedInUtc()
     {
-        var path = Path.GetTempFileName();
+        string path = Path.GetTempFileName();
         try
         {
             PlanRegressionBaselineStore.Save(Statement(), path, _clock);
 
-            using var json = JsonDocument.Parse(File.ReadAllText(path));
+            using JsonDocument json = JsonDocument.Parse(File.ReadAllText(path));
             Assert.Equal("2026-12-23T22:30:00Z", json.RootElement.GetProperty("CreatedUtc").GetString());
             Assert.True(PlanRegressionBaselineStore.Check(Statement(), path).Success);
         }
@@ -105,7 +105,7 @@ public class ClockTests
     [Fact]
     public void ARegressionBaselineWithoutATimestampStillChecks()
     {
-        var path = Path.GetTempFileName();
+        string path = Path.GetTempFileName();
         try
         {
             File.WriteAllText(path, $$"""{ "Fingerprint": "{{Statement().Fingerprint}}" }""");

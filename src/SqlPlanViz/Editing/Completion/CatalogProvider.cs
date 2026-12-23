@@ -32,7 +32,7 @@ public sealed class CatalogProvider : ICompletionProvider
 
         if (context.IsAfterDot)
         {
-            foreach (var item in AfterDot(context))
+            foreach (CompletionItem item in AfterDot(context))
             {
                 yield return item;
             }
@@ -40,10 +40,10 @@ public sealed class CatalogProvider : ICompletionProvider
             yield break;
         }
 
-        var wantsTables = context.Clause is SqlClause.From or SqlClause.Join
+        bool wantsTables = context.Clause is SqlClause.From or SqlClause.Join
             or SqlClause.Into or SqlClause.Update or SqlClause.Unknown;
 
-        foreach (var table in Snapshot.Tables)
+        foreach (CatalogTable table in Snapshot.Tables)
         {
             // Schema-qualified, because that is what should be written; dbo tables also get
             // their bare name, because that is what people actually type.
@@ -72,7 +72,7 @@ public sealed class CatalogProvider : ICompletionProvider
 
         if (context.Clause is SqlClause.Declare)
         {
-            foreach (var type in Snapshot.TableTypes)
+            foreach (CatalogTableType type in Snapshot.TableTypes)
             {
                 yield return new CompletionItem
                 {
@@ -87,14 +87,14 @@ public sealed class CatalogProvider : ICompletionProvider
 
         // Columns of the tables the statement already has in scope. Everything else in the
         // database would drown them.
-        foreach (var scope in context.TablesInScope)
+        foreach (TableInScope scope in context.TablesInScope)
         {
             if (Snapshot.FindTable(scope.Display) is not { } table)
             {
                 continue;
             }
 
-            foreach (var column in table.Columns)
+            foreach (CatalogColumn column in table.Columns)
             {
                 yield return new CompletionItem
                 {
@@ -110,7 +110,7 @@ public sealed class CatalogProvider : ICompletionProvider
             }
         }
 
-        foreach (var schema in Snapshot.Schemas)
+        foreach (string schema in Snapshot.Schemas)
         {
             yield return new CompletionItem
             {
@@ -128,13 +128,13 @@ public sealed class CatalogProvider : ICompletionProvider
     {
         // "o." where o is an alias in scope, or "dbo.Orders." — both resolve to a table whose
         // columns are the only sensible thing to offer.
-        var table = context.QualifiedTable is { } scoped
+        CatalogTable? table = context.QualifiedTable is { } scoped
             ? Snapshot.FindTable(scoped.Display) ?? Snapshot.FindTable(scoped.Name)
             : Snapshot.FindTable(context.Qualifier);
 
         if (table is not null)
         {
-            foreach (var column in table.Columns)
+            foreach (CatalogColumn column in table.Columns)
             {
                 yield return new CompletionItem
                 {
@@ -155,7 +155,7 @@ public sealed class CatalogProvider : ICompletionProvider
             yield break;
         }
 
-        foreach (var candidate in Snapshot.Tables.Where(t =>
+        foreach (CatalogTable? candidate in Snapshot.Tables.Where(t =>
                      string.Equals(t.Schema, context.Qualifier, StringComparison.OrdinalIgnoreCase)))
         {
             yield return new CompletionItem
@@ -170,7 +170,7 @@ public sealed class CatalogProvider : ICompletionProvider
 
         // A schema-qualified name in a DECLARE is a table type, not a table — "dbo." after
         // AS is how every table-valued parameter is written.
-        foreach (var type in Snapshot.TableTypes.Where(t =>
+        foreach (CatalogTableType? type in Snapshot.TableTypes.Where(t =>
                      string.Equals(t.Schema, context.Qualifier, StringComparison.OrdinalIgnoreCase)))
         {
             yield return new CompletionItem
@@ -186,7 +186,7 @@ public sealed class CatalogProvider : ICompletionProvider
 
     private static string DescribeTable(CatalogTable table)
     {
-        var parts = new List<string> { table.IsView ? "view" : "table", $"{table.Columns.Count} columns" };
+        List<string> parts = new() { table.IsView ? "view" : "table", $"{table.Columns.Count} columns" };
 
         if (table.Indexes.Count > 0)
         {

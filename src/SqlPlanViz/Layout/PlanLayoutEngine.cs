@@ -71,7 +71,7 @@ public sealed class PlanLayout
         if (_byNode is null)
         {
             _byNode = new Dictionary<PlanNode, NodeLayout>(Nodes.Count);
-            foreach (var n in Nodes)
+            foreach (NodeLayout n in Nodes)
             {
                 _byNode[n.Node] = n;
             }
@@ -83,7 +83,7 @@ public sealed class PlanLayout
     /// <summary>Topmost node containing the point, or null. Used for click hit-testing.</summary>
     public NodeLayout? HitTest(double x, double y)
     {
-        for (var i = Nodes.Count - 1; i >= 0; i--)
+        for (int i = Nodes.Count - 1; i >= 0; i--)
         {
             if (Nodes[i].Contains(x, y))
             {
@@ -128,21 +128,21 @@ public sealed class PlanLayoutEngine
     {
         collapsedNodeIds ??= new HashSet<int>();
 
-        var tree = Build(root, collapsedNodeIds, depth: 0, parent: null, number: 1);
+        TreeNode tree = Build(root, collapsedNodeIds, depth: 0, parent: null, number: 1);
 
         FirstWalk(tree);
         SecondWalk(tree, -tree.Prelim, 0);
 
-        var all = Flatten(tree).ToList();
+        List<TreeNode> all = Flatten(tree).ToList();
 
         // Buchheim centres the root on zero, so shift everything into positive space.
-        var minX = all.Min(t => t.X);
-        var minY = all.Min(t => t.Y);
-        var offsetX = Margin - minX;
-        var offsetY = Margin - minY;
+        double minX = all.Min(t => t.X);
+        double minY = all.Min(t => t.Y);
+        double offsetX = Margin - minX;
+        double offsetY = Margin - minY;
 
-        var layouts = new Dictionary<TreeNode, NodeLayout>(all.Count);
-        foreach (var t in all)
+        Dictionary<TreeNode, NodeLayout> layouts = new(all.Count);
+        foreach (TreeNode? t in all)
         {
             layouts[t] = new NodeLayout
             {
@@ -157,13 +157,13 @@ public sealed class PlanLayoutEngine
             };
         }
 
-        var edges = new List<EdgeLayout>();
-        foreach (var t in all)
+        List<EdgeLayout> edges = new();
+        foreach (TreeNode? t in all)
         {
-            foreach (var c in t.Children)
+            foreach (TreeNode c in t.Children)
             {
                 // Rows on the edge are the rows the child produced, which is what flows up.
-                var actual = c.Plan.ActualRows;
+                double? actual = c.Plan.ActualRows;
                 edges.Add(new EdgeLayout
                 {
                     Parent = layouts[t],
@@ -174,7 +174,7 @@ public sealed class PlanLayoutEngine
             }
         }
 
-        var nodes = layouts.Values.ToList();
+        List<NodeLayout> nodes = layouts.Values.ToList();
         return new PlanLayout
         {
             Nodes = nodes,
@@ -187,8 +187,8 @@ public sealed class PlanLayoutEngine
 
     private TreeNode Build(PlanNode plan, IReadOnlySet<int> collapsed, int depth, TreeNode? parent, int number)
     {
-        var isCollapsed = collapsed.Contains(plan.NodeId) && plan.Children.Count > 0;
-        var node = new TreeNode
+        bool isCollapsed = collapsed.Contains(plan.NodeId) && plan.Children.Count > 0;
+        TreeNode node = new()
         {
             Plan = plan,
             Depth = depth,
@@ -204,8 +204,8 @@ public sealed class PlanLayoutEngine
 
         if (!isCollapsed)
         {
-            var i = 1;
-            foreach (var childPlan in plan.Children)
+            int i = 1;
+            foreach (PlanNode childPlan in plan.Children)
             {
                 node.Children.Add(Build(childPlan, collapsed, depth + 1, node, i++));
             }
@@ -224,8 +224,8 @@ public sealed class PlanLayoutEngine
             return;
         }
 
-        var defaultAncestor = v.Children[0];
-        foreach (var w in v.Children)
+        TreeNode defaultAncestor = v.Children[0];
+        foreach (TreeNode w in v.Children)
         {
             FirstWalk(w);
             Apportion(w, ref defaultAncestor);
@@ -233,7 +233,7 @@ public sealed class PlanLayoutEngine
 
         ExecuteShifts(v);
 
-        var midpoint = (v.Children[0].Prelim + v.Children[^1].Prelim) / 2;
+        double midpoint = (v.Children[0].Prelim + v.Children[^1].Prelim) / 2;
         if (v.LeftSibling is { } left)
         {
             v.Prelim = left.Prelim + Distance;
@@ -253,15 +253,15 @@ public sealed class PlanLayoutEngine
         }
 
         // "ip"/"im" = inner right/left contour, "op"/"om" = outer right/left contour.
-        var vip = v;
-        var vop = v;
-        var vim = w;
-        var vom = vip.LeftmostSibling!;
+        TreeNode vip = v;
+        TreeNode vop = v;
+        TreeNode vim = w;
+        TreeNode vom = vip.LeftmostSibling!;
 
-        var sip = vip.Mod;
-        var sop = vop.Mod;
-        var sim = vim.Mod;
-        var som = vom.Mod;
+        double sip = vip.Mod;
+        double sop = vop.Mod;
+        double sim = vim.Mod;
+        double som = vom.Mod;
 
         while (NextRight(vim) is { } nr && NextLeft(vip) is { } nl)
         {
@@ -271,7 +271,7 @@ public sealed class PlanLayoutEngine
             vop = NextRight(vop)!;
             vop.Ancestor = v;
 
-            var shift = (vim.Prelim + sim) - (vip.Prelim + sip) + Distance;
+            double shift = (vim.Prelim + sim) - (vip.Prelim + sip) + Distance;
             if (shift > 0)
             {
                 MoveSubtree(Ancestor(vim, v, defaultAncestor), v, shift);
@@ -305,7 +305,7 @@ public sealed class PlanLayoutEngine
 
     private static void MoveSubtree(TreeNode wm, TreeNode wp, double shift)
     {
-        var subtrees = wp.Number - wm.Number;
+        int subtrees = wp.Number - wm.Number;
         if (subtrees == 0)
         {
             return;
@@ -322,9 +322,9 @@ public sealed class PlanLayoutEngine
     {
         double shift = 0;
         double change = 0;
-        for (var i = v.Children.Count - 1; i >= 0; i--)
+        for (int i = v.Children.Count - 1; i >= 0; i--)
         {
-            var w = v.Children[i];
+            TreeNode w = v.Children[i];
             w.Prelim += shift;
             w.Mod += shift;
             change += w.Change;
@@ -341,7 +341,7 @@ public sealed class PlanLayoutEngine
     {
         v.X = v.Prelim + m;
         v.Y = depth * (NodeHeight + LevelGap);
-        foreach (var c in v.Children)
+        foreach (TreeNode c in v.Children)
         {
             SecondWalk(c, m + v.Mod, depth + 1);
         }
@@ -349,13 +349,13 @@ public sealed class PlanLayoutEngine
 
     private static IEnumerable<TreeNode> Flatten(TreeNode root)
     {
-        var stack = new Stack<TreeNode>();
+        Stack<TreeNode> stack = new();
         stack.Push(root);
         while (stack.Count > 0)
         {
-            var n = stack.Pop();
+            TreeNode n = stack.Pop();
             yield return n;
-            foreach (var c in n.Children)
+            foreach (TreeNode c in n.Children)
             {
                 stack.Push(c);
             }

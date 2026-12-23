@@ -14,19 +14,19 @@ public sealed class ImplicitConversionRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
-            var warning = node.Warnings.FirstOrDefault(w => w.Type == "PlanAffectingConvert");
+            PlanWarning? warning = node.Warnings.FirstOrDefault(w => w.Type == "PlanAffectingConvert");
             if (warning is null)
             {
                 continue;
             }
 
-            var (expression, issue) = ParseDetail(warning.Detail);
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = node.ObjectName ?? node.PhysicalOp;
+            (string? expression, string? issue) = ParseDetail(warning.Detail);
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = node.ObjectName ?? node.PhysicalOp;
 
             yield return new PlanFinding
             {
@@ -69,7 +69,7 @@ public sealed class ImplicitConversionRule : IPlanRule
 
         // Detail is formatted as "{ConvertIssue}: {Expression}" by ShowplanParser, e.g.
         // "Seek Plan: CONVERT_IMPLICIT(nvarchar(4000),[dbo].[Orders].[OrderId],0)=@p1".
-        var parts = detail.Split(':', 2, StringSplitOptions.TrimEntries);
+        string[] parts = detail.Split(':', 2, StringSplitOptions.TrimEntries);
         return parts.Length == 2 ? (parts[1], parts[0]) : (detail, null);
     }
 }

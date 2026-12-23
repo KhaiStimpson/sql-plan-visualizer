@@ -64,7 +64,7 @@ public sealed class LoadingGate
             return;
         }
 
-        var remaining = _minimum - (_now() - _shownAt);
+        TimeSpan remaining = _minimum - (_now() - _shownAt);
         if (remaining <= TimeSpan.Zero)
         {
             Hide();

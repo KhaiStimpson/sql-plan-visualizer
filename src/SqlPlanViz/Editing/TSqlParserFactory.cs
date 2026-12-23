@@ -103,8 +103,8 @@ public static class TSqlParserFactory
 
         try
         {
-            using var reader = new StringReader(sql);
-            var fragment = Create(version).Parse(reader, out errors);
+            using StringReader reader = new(sql);
+            TSqlFragment fragment = Create(version).Parse(reader, out errors);
             return errors is { Count: > 0 } ? null : fragment;
         }
         catch (Exception)

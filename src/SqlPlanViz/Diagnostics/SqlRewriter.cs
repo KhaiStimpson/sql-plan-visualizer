@@ -50,23 +50,23 @@ public static class SqlRewriter
 
     public static IReadOnlyList<SqlRewrite> FindSargableRewrites(string sql, SqlParserVersion? parserVersion = null)
     {
-        var fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
+        TSqlFragment? fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
         if (fragment is null)
         {
             return [];
         }
 
-        var declared = new DeclaredTypeVisitor();
+        DeclaredTypeVisitor declared = new();
         fragment.Accept(declared);
 
-        var finder = new PredicateFinder(sql, declared.Types);
+        PredicateFinder finder = new(sql, declared.Types);
         fragment.Accept(finder);
 
         // Comparisons never nest inside one another in the shapes matched here, but an edit
         // list that overlaps would corrupt the text, so it is enforced rather than assumed.
-        var result = new List<SqlRewrite>();
-        var end = -1;
-        foreach (var rewrite in finder.Rewrites.OrderBy(r => r.Edit.Start))
+        List<SqlRewrite> result = new();
+        int end = -1;
+        foreach (SqlRewrite? rewrite in finder.Rewrites.OrderBy(r => r.Edit.Start))
         {
             if (rewrite.Edit.Start < end)
             {
@@ -118,7 +118,7 @@ public static class SqlRewriter
             switch (expression)
             {
                 case BooleanBinaryExpression binary:
-                    var isOr = binary.BinaryExpressionType == BooleanBinaryExpressionType.Or;
+                    bool isOr = binary.BinaryExpressionType == BooleanBinaryExpressionType.Or;
                     WalkBoolean(binary.FirstExpression, context with { DirectlyUnderOrOrNot = isOr });
                     WalkBoolean(binary.SecondExpression, context with { DirectlyUnderOrOrNot = isOr });
                     break;
@@ -186,19 +186,19 @@ public static class SqlRewriter
             BooleanComparisonExpression comparison, ColumnReferenceExpression column, ScalarExpression value,
             Context context, string kind, string function)
         {
-            var col = Text(column);
+            string col = Text(column);
             string lower;
             string upper;
 
             switch (Unparen(value))
             {
-                case IntegerLiteral literal when int.TryParse(literal.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var year)
+                case IntegerLiteral literal when int.TryParse(literal.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int year)
                                                  && year is >= 1 and <= 9998:
                     lower = $"'{year:D4}-01-01'";
                     upper = $"'{year + 1:D4}-01-01'";
                     break;
                 case VariableReference or GlobalVariableExpression:
-                    var parameter = Text(value);
+                    string parameter = Text(value);
                     lower = $"DATEFROMPARTS({parameter}, 1, 1)";
                     upper = $"DATEFROMPARTS({parameter} + 1, 1, 1)";
                     break;
@@ -206,7 +206,7 @@ public static class SqlRewriter
                     return null;
             }
 
-            var after = Wrap($"{col} >= {lower} AND {col} < {upper}", context);
+            string after = Wrap($"{col} >= {lower} AND {col} < {upper}", context);
             return Build(comparison, kind, col, after,
                 $"Wrapping a column in {function} hides it from the index; a date range returns the same rows and lets the index find them directly.");
         }
@@ -222,15 +222,15 @@ public static class SqlRewriter
             {
                 case StringLiteral literal when PureDateLiteral.IsMatch(literal.Value):
                     break;
-                case VariableReference variable when !declaredTypes.TryGetValue(variable.Name, out var type) || IsDate(type):
+                case VariableReference variable when !declaredTypes.TryGetValue(variable.Name, out DataTypeReference? type) || IsDate(type):
                     break;
                 default:
                     return null;
             }
 
-            var col = Text(column);
-            var x = Text(value);
-            var after = Wrap($"{col} >= {x} AND {col} < DATEADD(day, 1, {x})", context);
+            string col = Text(column);
+            string x = Text(value);
+            string after = Wrap($"{col} >= {x} AND {col} < DATEADD(day, 1, {x})", context);
             return Build(comparison, kind, col, after,
                 "Converting the column to a date hides it from the index; a one-day range returns the same rows and lets the index find them directly.");
         }
@@ -240,7 +240,7 @@ public static class SqlRewriter
             BooleanComparisonExpression comparison, ColumnReferenceExpression column, IntegerLiteral length, ScalarExpression value)
         {
             if (Unparen(value) is not StringLiteral literal
-                || !int.TryParse(length.Value, NumberStyles.None, CultureInfo.InvariantCulture, out var n)
+                || !int.TryParse(length.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int n)
                 || n <= 0
                 || literal.Value.Length != n
                 || literal.Value.IndexOfAny(['%', '_', '[']) >= 0
@@ -250,14 +250,14 @@ public static class SqlRewriter
                 return null;
             }
 
-            var literalText = Text(literal);
+            string literalText = Text(literal);
             if (!literalText.EndsWith('\''))
             {
                 return null;
             }
 
-            var col = Text(column);
-            var after = $"{col} LIKE {literalText[..^1]}%'";
+            string col = Text(column);
+            string after = $"{col} LIKE {literalText[..^1]}%'";
             return Build(comparison, LeftKind, col, after,
                 "Cutting the column with LEFT() hides it from the index; LIKE with a trailing % matches the same rows and can still use the index.");
         }
@@ -274,15 +274,15 @@ public static class SqlRewriter
                 return null;
             }
 
-            var col = Text(column);
-            var after = $"{col} = {Text(value)}";
+            string col = Text(column);
+            string after = $"{col} = {Text(value)}";
             return Build(comparison, IsNullKind, col, after,
                 "Wrapping the column in ISNULL() hides it from the index; the fallback value can never match, so comparing the column directly returns the same rows.");
         }
 
         private SqlRewrite Build(BooleanComparisonExpression comparison, string kind, string column, string after, string reason)
         {
-            var before = Text(comparison);
+            string before = Text(comparison);
             return new SqlRewrite(
                 new SqlEdit(comparison.StartOffset, comparison.FragmentLength, after),
                 kind, column, before, after, reason);
@@ -300,7 +300,7 @@ public static class SqlRewriter
         /// <summary>DATEPART's first argument parses as an identifier literal (older parsers: a bare column name).</summary>
         private static bool IsYearDatePart(ScalarExpression part)
         {
-            var name = Unparen(part) switch
+            string? name = Unparen(part) switch
             {
                 IdentifierLiteral literal => literal.Value,
                 ColumnReferenceExpression { MultiPartIdentifier.Identifiers: [var identifier] } => identifier.Value,
@@ -335,8 +335,8 @@ public static class SqlRewriter
                 case (StringLiteral x, StringLiteral y):
                     return !string.Equals(x.Value.TrimEnd(' '), y.Value.TrimEnd(' '), StringComparison.OrdinalIgnoreCase);
                 case (IntegerLiteral or NumericLiteral, IntegerLiteral or NumericLiteral):
-                    return decimal.TryParse(((Literal)a).Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var m)
-                           && decimal.TryParse(((Literal)b).Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var n)
+                    return decimal.TryParse(((Literal)a).Value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal m)
+                           && decimal.TryParse(((Literal)b).Value, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal n)
                            && m != n;
                 default:
                     return false;

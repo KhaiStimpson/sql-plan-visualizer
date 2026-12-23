@@ -22,20 +22,20 @@ public sealed class SpillRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
-        var grant = statement.Root.MemoryGrant;
+        double totalCost = statement.Summary.TotalSubtreeCost;
+        MemoryGrantInfo? grant = statement.Root.MemoryGrant;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
-            var warning = node.Warnings.FirstOrDefault(w => SpillWarningTypes.Contains(w.Type));
+            PlanWarning? warning = node.Warnings.FirstOrDefault(w => SpillWarningTypes.Contains(w.Type));
             if (warning is null)
             {
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
 
-            var grantText = grant is { GrantedMemoryKb: double granted }
+            string grantText = grant is { GrantedMemoryKb: double granted }
                 ? $" The statement's memory grant was {granted:N0}KB"
                   + (grant.MaxUsedMemoryKb is double used ? $", used {used:N0}KB." : ".")
                 : string.Empty;

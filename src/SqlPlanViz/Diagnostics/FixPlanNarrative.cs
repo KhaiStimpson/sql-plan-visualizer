@@ -23,20 +23,20 @@ internal sealed class SqlFacts
 
     public static SqlFacts Read(string sql, SqlParserVersion? parserVersion)
     {
-        var fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
+        TSqlFragment? fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
         if (fragment is null)
         {
             return new SqlFacts();
         }
 
-        var visitor = new Visitor();
+        Visitor visitor = new();
         fragment.Accept(visitor);
         return new SqlFacts { OrderBy = visitor.OrderBy, Equalities = visitor.Equalities };
     }
 
     private static ColumnRef Ref(ColumnReferenceExpression column)
     {
-        var parts = column.MultiPartIdentifier?.Identifiers ?? [];
+        IList<Identifier> parts = column.MultiPartIdentifier?.Identifiers ?? [];
         return parts.Count switch
         {
             0 => new ColumnRef(string.Empty, string.Empty),
@@ -53,7 +53,7 @@ internal sealed class SqlFacts
 
         public override void Visit(OrderByClause node)
         {
-            foreach (var item in node.OrderByElements)
+            foreach (ExpressionWithSortOrder? item in node.OrderByElements)
             {
                 if (item.Expression is ColumnReferenceExpression column)
                 {
@@ -96,28 +96,28 @@ internal static class Narrative
     public static (string Verdict, string Summary) Write(
         FixPlan plan, List<FindingGroup> groups, List<PlannedChange> changes, PlanFacts facts, int findingCount)
     {
-        var top = groups.FirstOrDefault(g => !g.Informational);
+        FindingGroup? top = groups.FirstOrDefault(g => !g.Informational);
         if (top is null)
         {
             return InformationalOnly(groups[0], facts);
         }
 
-        var details = Details.Of(top, facts);
-        var topChanges = changes.Where(c => c.Groups.Contains(top)).ToList();
-        var verdict = VerdictLead(top, details, facts) + " " + Actions(topChanges.Count > 0 ? topChanges : changes);
+        Details details = Details.Of(top, facts);
+        List<PlannedChange> topChanges = changes.Where(c => c.Groups.Contains(top)).ToList();
+        string verdict = VerdictLead(top, details, facts) + " " + Actions(topChanges.Count > 0 ? topChanges : changes);
 
-        var causeCount = groups.Count(g => !g.Informational);
-        var explained = top.Findings.Count;
-        var lead = causeCount == 1
+        int causeCount = groups.Count(g => !g.Informational);
+        int explained = top.Findings.Count;
+        string lead = causeCount == 1
             ? explained == findingCount
                 ? $"One cause explains all {findingCount} findings: "
                 : $"One cause explains {explained} of the {findingCount} findings: "
             : $"{causeCount} causes explain the {findingCount} findings; the biggest: ";
-        var summary = lead + Clause(top, details, facts) + ".";
+        string summary = lead + Clause(top, details, facts) + ".";
 
         if (top.Share > 0)
         {
-            var percent = Math.Round(top.Share * 100).ToString("0", Invariant) + "%";
+            string percent = Math.Round(top.Share * 100).ToString("0", Invariant) + "%";
             summary += facts.TotalTime is double total
                 ? $" That is {percent} of the {Time(total)}."
                 : $" That is {percent} of the plan's estimated cost.";
@@ -128,7 +128,7 @@ internal static class Narrative
 
     public static string CauseTitle(FindingGroup group, PlanFacts facts)
     {
-        var details = Details.Of(group, facts);
+        Details details = Details.Of(group, facts);
         return group.Primary.RuleId switch
         {
             "non-sargable-predicate" => Capitalise(details.Subject) + " can't use an index",
@@ -151,7 +151,7 @@ internal static class Narrative
 
     private static string VerdictLead(FindingGroup group, Details d, PlanFacts facts)
     {
-        var reads = facts.IsEstimated ? "is expected to read" : "reads";
+        string reads = facts.IsEstimated ? "is expected to read" : "reads";
         return group.Primary.RuleId switch
         {
             "non-sargable-predicate" when d.Rows > 0 => $"This query {reads} {Count(d.Rows)} {d.Noun} to return {d.Target}.",
@@ -192,7 +192,7 @@ internal static class Narrative
     /// <summary>The first two changes for this cause, as one imperative sentence.</summary>
     private static string Actions(List<PlannedChange> changes)
     {
-        var phrases = changes
+        List<string> phrases = changes
             .OrderBy(c => c.Change.Kind == ChangeKind.Hint)
             .Take(2)
             .Select(c => c.Change.Kind switch
@@ -217,7 +217,7 @@ internal static class Narrative
     {
         if (group.Primary.RuleId == "wait-dominated" && facts.TotalTime is double total)
         {
-            var waited = facts.Statement.Summary.Waits.Sum(w => w.WaitTimeMs);
+            double waited = facts.Statement.Summary.Waits.Sum(w => w.WaitTimeMs);
             return ("Most of this query's time was spent waiting on other work, not running. Changing the query won't fix that.",
                 $"{Time(waited)} of the {Time(total)} was spent waiting.");
         }
@@ -255,50 +255,50 @@ internal static class Narrative
     {
         public static Details Of(FindingGroup group, PlanFacts facts)
         {
-            var access = group.Nodes.Where(PlanFacts.IsDataAccess).ToList();
-            var driver = access.Where(n => !n.PhysicalOp.Contains("Lookup", StringComparison.Ordinal))
+            List<PlanNode> access = group.Nodes.Where(PlanFacts.IsDataAccess).ToList();
+            PlanNode? driver = access.Where(n => !n.PhysicalOp.Contains("Lookup", StringComparison.Ordinal))
                              .MaxBy(n => n.ActualRows ?? n.EstimatedRowsTotal)
                          ?? access.MaxBy(n => n.ActualRows ?? n.EstimatedRowsTotal);
-            var rows = driver is null ? 0 : driver.ActualRows ?? driver.EstimatedRowsTotal;
+            double rows = driver is null ? 0 : driver.ActualRows ?? driver.EstimatedRowsTotal;
 
-            var rewrite = facts.Rewrites
+            SqlRewrite? rewrite = facts.Rewrites
                 .Where(r => driver is null || facts.MatchesQualifier(driver, ColumnRef.Parse(r.Column).Qualifier))
                 .OrderByDescending(r => r.IsRange)
                 .FirstOrDefault();
-            var subject = rewrite switch
+            string subject = rewrite switch
             {
                 { IsRange: true } => "the date filter",
                 not null => $"the filter on {rewrite.Column}",
                 _ => "a filter",
             };
-            var target = rewrite?.Kind switch
+            string target = rewrite?.Kind switch
             {
                 SqlRewriter.YearKind or SqlRewriter.DatePartKind => "one year of them",
                 SqlRewriter.CastDateKind or SqlRewriter.ConvertDateKind => "one day of them",
                 _ => "only some of them",
             };
 
-            var others = driver is null ? 0 : facts.Sql.Equalities.Count(c => facts.MatchesQualifier(driver, c.Qualifier));
-            var otherFilters = others switch
+            int others = driver is null ? 0 : facts.Sql.Equalities.Count(c => facts.MatchesQualifier(driver, c.Qualifier));
+            string otherFilters = others switch
             {
                 0 => string.Empty,
                 1 => " the other filter matches",
                 _ => " the other filters match",
             };
 
-            var lookup = group.Findings.FirstOrDefault(f => f.RuleId == "key-lookup-storm")?.Nodes.FirstOrDefault();
-            var verbs = new List<string> { lookup is not null ? "fetched one by one" : "read", "checked" };
+            PlanNode? lookup = group.Findings.FirstOrDefault(f => f.RuleId == "key-lookup-storm")?.Nodes.FirstOrDefault();
+            List<string> verbs = new() { lookup is not null ? "fetched one by one" : "read", "checked" };
             if (group.Nodes.Any(n => n.PhysicalOp == "Sort"))
             {
                 verbs.Add("sorted");
             }
 
-            var loopFinding = group.Findings.FirstOrDefault(f => f.RuleId is "key-lookup-storm" or "fat-inner-side-loop");
-            var executions = lookup?.ActualExecutions
+            PlanFinding? loopFinding = group.Findings.FirstOrDefault(f => f.RuleId is "key-lookup-storm" or "fat-inner-side-loop");
+            double executions = lookup?.ActualExecutions
                              ?? (loopFinding?.Nodes.LastOrDefault() is { } inner ? inner.ActualExecutions ?? inner.EstimatedExecutions : 0);
 
-            var origin = group.Findings.FirstOrDefault(f => f.RuleId is "estimate-blowup-origin" or "stale-statistics")?.Nodes.FirstOrDefault();
-            var spill = group.Findings.FirstOrDefault(f => f.RuleId == "spill-to-tempdb")?.Nodes.FirstOrDefault();
+            PlanNode? origin = group.Findings.FirstOrDefault(f => f.RuleId is "estimate-blowup-origin" or "stale-statistics")?.Nodes.FirstOrDefault();
+            PlanNode? spill = group.Findings.FirstOrDefault(f => f.RuleId == "spill-to-tempdb")?.Nodes.FirstOrDefault();
 
             return new Details(
                 rows,
@@ -321,7 +321,7 @@ internal static class Narrative
                 return "rows";
             }
 
-            var words = Regex.Replace(table, "(?<=[a-z])(?=[A-Z])", " ").Replace('_', ' ').ToLowerInvariant();
+            string words = Regex.Replace(table, "(?<=[a-z])(?=[A-Z])", " ").Replace('_', ' ').ToLowerInvariant();
             return words.EndsWith('s') ? words : $"rows from {table}";
         }
     }

@@ -25,9 +25,9 @@ public static class GaugeTransitions
         GaugeMotion.ReducedChanged += (_, _) =>
         {
             Tracked.RemoveAll(reference => !reference.TryGetTarget(out _));
-            foreach (var reference in Tracked)
+            foreach (WeakReference<UIElement> reference in Tracked)
             {
-                if (reference.TryGetTarget(out var element))
+                if (reference.TryGetTarget(out UIElement? element))
                 {
                     Apply(element);
                 }
@@ -54,10 +54,10 @@ public static class GaugeTransitions
 
     private static void Apply(UIElement element)
     {
-        var reduced = GaugeMotion.Reduced;
+        bool reduced = GaugeMotion.Reduced;
         if (GetBackground(element))
         {
-            var transition = reduced ? null : new Microsoft.UI.Xaml.BrushTransition { Duration = GaugeMotion.Fast };
+            BrushTransition? transition = reduced ? null : new Microsoft.UI.Xaml.BrushTransition { Duration = GaugeMotion.Fast };
             switch (element)
             {
                 case Panel panel:

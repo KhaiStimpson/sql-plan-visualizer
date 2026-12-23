@@ -1,4 +1,5 @@
 using SqlPlanViz.Layout;
+using SqlPlanViz.Model;
 using SqlPlanViz.Parsing;
 using Xunit;
 
@@ -16,9 +17,9 @@ public class PlanLayoutEngineTests
     [InlineData(SampleLoader.NestedLoopLookupStorm)]
     public void AllNodesShareTheConfiguredHeight(string sampleFileName)
     {
-        var plan = ShowplanParser.Parse(SampleLoader.Load(sampleFileName), sampleFileName);
-        var engine = new PlanLayoutEngine();
-        var layout = engine.Layout(plan.Statements[0].Root);
+        ExecutionPlan plan = ShowplanParser.Parse(SampleLoader.Load(sampleFileName), sampleFileName);
+        PlanLayoutEngine engine = new();
+        PlanLayout layout = engine.Layout(plan.Statements[0].Root);
 
         Assert.All(layout.Nodes, n => Assert.Equal(engine.NodeHeight, n.Height));
     }
@@ -26,15 +27,15 @@ public class PlanLayoutEngineTests
     [Fact]
     public void DepthSpacingNeverLetsCardsOverlap()
     {
-        var plan = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual));
-        var engine = new PlanLayoutEngine();
-        var layout = engine.Layout(plan.Statements[0].Root);
+        ExecutionPlan plan = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual));
+        PlanLayoutEngine engine = new();
+        PlanLayout layout = engine.Layout(plan.Statements[0].Root);
 
-        var byDepth = layout.Nodes.GroupBy(n => n.Depth).OrderBy(g => g.Key).ToList();
-        for (var i = 1; i < byDepth.Count; i++)
+        List<IGrouping<int, NodeLayout>> byDepth = layout.Nodes.GroupBy(n => n.Depth).OrderBy(g => g.Key).ToList();
+        for (int i = 1; i < byDepth.Count; i++)
         {
-            var shallowerBottom = byDepth[i - 1].Max(n => n.Y) + engine.NodeHeight;
-            var deeperTop = byDepth[i].Min(n => n.Y);
+            double shallowerBottom = byDepth[i - 1].Max(n => n.Y) + engine.NodeHeight;
+            double deeperTop = byDepth[i].Min(n => n.Y);
             Assert.True(
                 deeperTop >= shallowerBottom,
                 $"Depth {byDepth[i].Key} starts at {deeperTop} but depth {byDepth[i - 1].Key} cards extend to {shallowerBottom}.");

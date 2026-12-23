@@ -21,7 +21,7 @@ public sealed record CatalogColumn
     {
         get
         {
-            var parts = new List<string> { DataType, IsNullable ? "null" : "not null" };
+            List<string> parts = new() { DataType, IsNullable ? "null" : "not null" };
 
             if (KeyOfIndexes.Count > 0)
             {
@@ -102,7 +102,7 @@ public sealed record CatalogSnapshot
             return null;
         }
 
-        var parts = name.Split('.', StringSplitOptions.RemoveEmptyEntries)
+        List<string> parts = name.Split('.', StringSplitOptions.RemoveEmptyEntries)
             .Select(p => p.Trim('[', ']'))
             .ToList();
         if (parts.Count == 0)
@@ -112,7 +112,7 @@ public sealed record CatalogSnapshot
 
         if (parts.Count >= 2)
         {
-            var qualified = Tables.FirstOrDefault(t =>
+            CatalogTable? qualified = Tables.FirstOrDefault(t =>
                 string.Equals(t.Schema, parts[^2], StringComparison.OrdinalIgnoreCase)
                 && string.Equals(t.Name, parts[^1], StringComparison.OrdinalIgnoreCase));
             if (qualified is not null)
@@ -131,7 +131,7 @@ public sealed record CatalogSnapshot
             return null;
         }
 
-        var parts = name.Split('.', StringSplitOptions.RemoveEmptyEntries)
+        List<string> parts = name.Split('.', StringSplitOptions.RemoveEmptyEntries)
             .Select(p => p.Trim('[', ']'))
             .ToList();
 
@@ -220,13 +220,13 @@ public sealed class CatalogMetadataService
             return CatalogSnapshot.Empty;
         }
 
-        var key = CacheKey(settings);
-        if (!forceRefresh && _cache.TryGetValue(key, out var cached))
+        string key = CacheKey(settings);
+        if (!forceRefresh && _cache.TryGetValue(key, out CatalogSnapshot? cached))
         {
             return cached;
         }
 
-        var snapshot = await LoadAsync(settings, cancellationToken).ConfigureAwait(false);
+        CatalogSnapshot snapshot = await LoadAsync(settings, cancellationToken).ConfigureAwait(false);
         _cache[key] = snapshot;
         return snapshot;
     }
@@ -247,20 +247,20 @@ public sealed class CatalogMetadataService
 
     private static async Task<CatalogSnapshot> LoadAsync(ConnectionSettings settings, CancellationToken cancellationToken)
     {
-        var schemas = new List<string>();
-        var tables = new Dictionary<string, TableBuilder>(StringComparer.OrdinalIgnoreCase);
-        var tableTypes = new Dictionary<string, TableTypeBuilder>(StringComparer.OrdinalIgnoreCase);
+        List<string> schemas = new();
+        Dictionary<string, TableBuilder> tables = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, TableTypeBuilder> tableTypes = new(StringComparer.OrdinalIgnoreCase);
 
         try
         {
-            await using var connection = new SqlConnection(PlanCaptureService.BuildConnectionString(settings));
+            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-            await using var command = connection.CreateCommand();
+            await using SqlCommand command = connection.CreateCommand();
             command.CommandText = CatalogSql;
             command.CommandTimeout = settings.CommandTimeoutSeconds;
 
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
 
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
@@ -270,7 +270,7 @@ public sealed class CatalogMetadataService
             await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var builder = new TableBuilder
+                TableBuilder builder = new()
                 {
                     Schema = reader.GetString(0),
                     Name = reader.GetString(1),
@@ -282,7 +282,7 @@ public sealed class CatalogMetadataService
             await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (tables.TryGetValue($"{reader.GetString(0)}.{reader.GetString(1)}", out var builder))
+                if (tables.TryGetValue($"{reader.GetString(0)}.{reader.GetString(1)}", out TableBuilder? builder))
                 {
                     builder.Columns.Add(new ColumnBuilder
                     {
@@ -297,13 +297,13 @@ public sealed class CatalogMetadataService
             await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                if (!tables.TryGetValue($"{reader.GetString(0)}.{reader.GetString(1)}", out var builder))
+                if (!tables.TryGetValue($"{reader.GetString(0)}.{reader.GetString(1)}", out TableBuilder? builder))
                 {
                     continue;
                 }
 
-                var indexName = reader.GetString(2);
-                var index = builder.Indexes.FirstOrDefault(i => i.Name == indexName);
+                string indexName = reader.GetString(2);
+                IndexBuilder? index = builder.Indexes.FirstOrDefault(i => i.Name == indexName);
                 if (index is null)
                 {
                     index = new IndexBuilder
@@ -315,7 +315,7 @@ public sealed class CatalogMetadataService
                     builder.Indexes.Add(index);
                 }
 
-                var column = reader.GetString(5);
+                string column = reader.GetString(5);
                 if (reader.GetBoolean(6))
                 {
                     index.IncludedColumns.Add(column);
@@ -329,8 +329,8 @@ public sealed class CatalogMetadataService
             await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var key = $"{reader.GetString(0)}.{reader.GetString(1)}";
-                if (!tableTypes.TryGetValue(key, out var builder))
+                string key = $"{reader.GetString(0)}.{reader.GetString(1)}";
+                if (!tableTypes.TryGetValue(key, out TableTypeBuilder? builder))
                 {
                     builder = new TableTypeBuilder { Schema = reader.GetString(0), Name = reader.GetString(1) };
                     tableTypes[key] = builder;
@@ -370,7 +370,7 @@ public sealed class CatalogMetadataService
     /// </summary>
     private static string FormatType(string typeName, short maxLength, byte precision, byte scale)
     {
-        var name = typeName.ToLowerInvariant();
+        string name = typeName.ToLowerInvariant();
 
         switch (name)
         {

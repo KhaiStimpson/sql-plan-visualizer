@@ -13,8 +13,8 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeSources_HashMatchJoin_NamesBothSidesInOrdersActual()
     {
-        var statement = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual)).Statements[0];
-        var hashMatch = Find(statement, 2); // Hash Match / Inner Join
+        PlanStatement statement = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual)).Statements[0];
+        PlanNode hashMatch = Find(statement, 2); // Hash Match / Inner Join
 
         Assert.Equal("Customers ⋈ Orders", NodeLabeller.DescribeSources(hashMatch));
     }
@@ -22,8 +22,8 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeSources_NestedLoops_NamesBothSidesInLookupStorm()
     {
-        var statement = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.NestedLoopLookupStorm)).Statements[0];
-        var nestedLoops = Find(statement, 1); // Nested Loops / Inner Join
+        PlanStatement statement = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.NestedLoopLookupStorm)).Statements[0];
+        PlanNode nestedLoops = Find(statement, 1); // Nested Loops / Inner Join
 
         Assert.Equal("Orders ⋈ Orders", NodeLabeller.DescribeSources(nestedLoops));
     }
@@ -31,8 +31,8 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeSources_NodeWithOwnObject_ReturnsNull()
     {
-        var statement = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual)).Statements[0];
-        var indexSeek = Find(statement, 3); // Index Seek on Customers — has its own object
+        PlanStatement statement = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual)).Statements[0];
+        PlanNode indexSeek = Find(statement, 3); // Index Seek on Customers — has its own object
 
         Assert.Null(NodeLabeller.DescribeSources(indexSeek));
     }
@@ -40,7 +40,7 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeSources_ZeroSources_ReturnsNull()
     {
-        var node = new PlanNode { PhysicalOp = "Constant Scan", LogicalOp = "Constant Scan" };
+        PlanNode node = new() { PhysicalOp = "Constant Scan", LogicalOp = "Constant Scan" };
 
         Assert.Null(NodeLabeller.DescribeSources(node));
     }
@@ -48,7 +48,7 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeSources_ThreeOrMoreSources_ReportsCount()
     {
-        var node = new PlanNode
+        PlanNode node = new()
         {
             PhysicalOp = "Concatenation",
             LogicalOp = "Concatenation",
@@ -62,7 +62,7 @@ public class NodeLabellerTests
     public void DescribeSources_PassesThroughAmbiguousShapes()
     {
         // Nested Loops -> [Table Spool wrapping Orders, Parallelism wrapping Customers]
-        var node = new PlanNode
+        PlanNode node = new()
         {
             PhysicalOp = "Nested Loops",
             LogicalOp = "Inner Join",
@@ -82,7 +82,7 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeJoinKeys_MatchingColumnNames_ReturnsShortForm()
     {
-        var node = new PlanNode
+        PlanNode node = new()
         {
             PhysicalOp = "Merge Join",
             LogicalOp = "Inner Join",
@@ -96,7 +96,7 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeJoinKeys_DifferingColumnNames_ReturnsBothSides()
     {
-        var node = new PlanNode
+        PlanNode node = new()
         {
             PhysicalOp = "Merge Join",
             LogicalOp = "Inner Join",
@@ -110,7 +110,7 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeJoinKeys_NonEqualityPredicate_ReturnsNull()
     {
-        var node = new PlanNode
+        PlanNode node = new()
         {
             PhysicalOp = "Merge Join",
             LogicalOp = "Inner Join",
@@ -123,7 +123,7 @@ public class NodeLabellerTests
     [Fact]
     public void DescribeJoinKeys_NonJoinNode_ReturnsNull()
     {
-        var node = new PlanNode
+        PlanNode node = new()
         {
             PhysicalOp = "Filter",
             LogicalOp = "Filter",
@@ -138,8 +138,8 @@ public class NodeLabellerTests
     {
         // Documents the known limitation: real Showplan usually carries the join key on a
         // child SeekPredicate/HashKeys element, not on the join RelOp's own Predicate.
-        var actual = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual)).Statements[0];
-        var storm = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.NestedLoopLookupStorm)).Statements[0];
+        PlanStatement actual = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.OrdersActual)).Statements[0];
+        PlanStatement storm = ShowplanParser.Parse(SampleLoader.Load(SampleLoader.NestedLoopLookupStorm)).Statements[0];
 
         Assert.Null(NodeLabeller.DescribeJoinKeys(Find(actual, 2)));
         Assert.Null(NodeLabeller.DescribeJoinKeys(Find(storm, 1)));

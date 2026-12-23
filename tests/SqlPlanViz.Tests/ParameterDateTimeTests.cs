@@ -12,9 +12,9 @@ public class ParameterDateTimeTests
     [Fact]
     public void TypingATimeNeverRewritesTheText()
     {
-        var parameter = Parameter();
+        ParameterBindingItem parameter = Parameter();
 
-        foreach (var typed in Keystrokes("14:30:15"))
+        foreach (string typed in Keystrokes("14:30:15"))
         {
             parameter.TimeText = typed;
             Assert.Equal(typed, parameter.TimeText);
@@ -28,10 +28,10 @@ public class ParameterDateTimeTests
     [Fact]
     public void TypingATimeKeepsTheDateAlreadyChosen()
     {
-        var parameter = Parameter("2020-02-03 04:05:06");
+        ParameterBindingItem parameter = Parameter("2020-02-03 04:05:06");
 
         parameter.TimeText = string.Empty;
-        foreach (var typed in Keystrokes("14:30"))
+        foreach (string typed in Keystrokes("14:30"))
         {
             parameter.TimeText = typed;
             Assert.Equal(new DateTime(2020, 2, 3), parameter.DateValue?.Date);
@@ -51,8 +51,8 @@ public class ParameterDateTimeTests
     [InlineData("noon")]
     public void AnUnfinishedOrInvalidTimeStaysVisibleAndBlocksTheRun(string typed)
     {
-        var editor = Editor();
-        var parameter = Assert.Single(editor.Parameters);
+        SqlEditorViewModel editor = Editor();
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
 
         parameter.TimeText = typed;
 
@@ -64,7 +64,7 @@ public class ParameterDateTimeTests
     [Fact]
     public void TheBatchCarriesTheTimeAsSoonAsItIsTyped()
     {
-        var editor = Editor();
+        SqlEditorViewModel editor = Editor();
 
         Assert.Single(editor.Parameters).TimeText = "14:30";
 
@@ -78,7 +78,7 @@ public class ParameterDateTimeTests
     [Fact]
     public void ClearingAnUnfinishedTimeLeavesNoValue()
     {
-        var parameter = Parameter();
+        ParameterBindingItem parameter = Parameter();
 
         parameter.TimeText = "1";
         parameter.TimeText = string.Empty;
@@ -91,7 +91,7 @@ public class ParameterDateTimeTests
     [Fact]
     public void ChoosingADateAloneMeansMidnight()
     {
-        var parameter = Parameter();
+        ParameterBindingItem parameter = Parameter();
 
         parameter.DateValue = new DateTimeOffset(new DateTime(2020, 2, 3, 17, 45, 0));
 
@@ -102,7 +102,7 @@ public class ParameterDateTimeTests
     [Fact]
     public void ChoosingADateKeepsAnUnfinishedTime()
     {
-        var parameter = Parameter();
+        ParameterBindingItem parameter = Parameter();
         parameter.TimeText = "14:";
 
         parameter.DateValue = new DateTimeOffset(new DateTime(2020, 2, 3));
@@ -114,7 +114,7 @@ public class ParameterDateTimeTests
     [Fact]
     public void ThePickerWritingBackTheSameDateIsNotAnEdit()
     {
-        var parameter = Parameter("2020-02-03 04:05:06.1234567");
+        ParameterBindingItem parameter = Parameter("2020-02-03 04:05:06.1234567");
 
         parameter.DateValue = parameter.DateValue;
 
@@ -124,7 +124,7 @@ public class ParameterDateTimeTests
     [Fact]
     public void ResettingReplacesAnUnfinishedTime()
     {
-        var parameter = new ParameterBindingItem(
+        ParameterBindingItem parameter = new(
             new RequiredParameter { Name = "@from", DataType = "datetime2", PlanCompiledValue = "2020-02-03 04:05:06" },
             _clock)
         {
@@ -146,9 +146,9 @@ public class ParameterDateTimeTests
 
     private SqlEditorViewModel Editor()
     {
-        var editor = new SqlEditorViewModel(_clock) { Text = "SELECT 1 WHERE @from > 0" };
+        SqlEditorViewModel editor = new(_clock) { Text = "SELECT 1 WHERE @from > 0" };
         editor.RefreshParameters();
-        var parameter = Assert.Single(editor.Parameters);
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
         parameter.DataType = "datetime2";
         parameter.IsNull = false;
         return editor;

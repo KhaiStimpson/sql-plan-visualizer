@@ -1,3 +1,4 @@
+using SqlPlanViz.Model;
 using SqlPlanViz.Parsing;
 using Xunit;
 
@@ -11,8 +12,8 @@ public class ProjectReferenceSmokeTests
     [InlineData(SampleLoader.OrdersEstimated)]
     public void SampleLoaderLoadsAndParsesEmbeddedFixture(string sampleFileName)
     {
-        var xml = SampleLoader.Load(sampleFileName);
-        var plan = ShowplanParser.Parse(xml, sampleFileName);
+        string xml = SampleLoader.Load(sampleFileName);
+        ExecutionPlan plan = ShowplanParser.Parse(xml, sampleFileName);
 
         Assert.NotEmpty(plan.Statements);
     }
@@ -20,8 +21,8 @@ public class ProjectReferenceSmokeTests
     [Fact]
     public void EstimatedOnlyFixtureHasNoRuntimeStats()
     {
-        var xml = SampleLoader.Load(SampleLoader.OrdersEstimated);
-        var plan = ShowplanParser.Parse(xml, SampleLoader.OrdersEstimated);
+        string xml = SampleLoader.Load(SampleLoader.OrdersEstimated);
+        ExecutionPlan plan = ShowplanParser.Parse(xml, SampleLoader.OrdersEstimated);
 
         Assert.False(plan.HasRuntimeStats);
         Assert.All(plan.Statements[0].AllNodes, node => Assert.Null(node.ActualRows));

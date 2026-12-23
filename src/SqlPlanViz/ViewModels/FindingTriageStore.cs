@@ -33,7 +33,7 @@ public sealed class FindingTriageStore
 
     public void Save(string planPath, IReadOnlyDictionary<string, FixTriageState> states)
     {
-        var retained = states.Where(pair => pair.Value != FixTriageState.Untried).ToDictionary();
+        Dictionary<string, FixTriageState> retained = states.Where(pair => pair.Value != FixTriageState.Untried).ToDictionary();
         File.WriteAllText(PathFor(planPath), JsonSerializer.Serialize(retained, Options));
     }
 

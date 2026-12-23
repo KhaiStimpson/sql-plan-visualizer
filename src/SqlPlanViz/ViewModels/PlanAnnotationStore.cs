@@ -16,7 +16,7 @@ public sealed class PlanAnnotationStore
 
         try
         {
-            var json = File.ReadAllText(SidecarPath(planPath));
+            string json = File.ReadAllText(SidecarPath(planPath));
             return JsonSerializer.Deserialize<Dictionary<int, string>>(json, JsonOptions)
                    ?? new Dictionary<int, string>();
         }
@@ -29,7 +29,7 @@ public sealed class PlanAnnotationStore
 
     public void Save(string planPath, IReadOnlyDictionary<int, string> annotations)
     {
-        var retained = annotations
+        Dictionary<int, string> retained = annotations
             .Where(pair => !string.IsNullOrWhiteSpace(pair.Value))
             .ToDictionary(pair => pair.Key, pair => pair.Value.Trim());
         File.WriteAllText(SidecarPath(planPath), JsonSerializer.Serialize(retained, JsonOptions));

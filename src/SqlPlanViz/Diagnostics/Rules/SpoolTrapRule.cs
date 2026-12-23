@@ -15,9 +15,9 @@ public sealed class SpoolTrapRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
             if (!node.PhysicalOp.Contains("Spool", StringComparison.OrdinalIgnoreCase))
             {
@@ -26,13 +26,13 @@ public sealed class SpoolTrapRule : IPlanRule
 
             // Rebinds ≈ executions - 1 for a node whose EstimatedExecutions already folds in
             // rebinds+rewinds+1; approximate rebind count from actual executions.
-            var rebinds = (node.ActualExecutions ?? 0) - 1;
+            int rebinds = (node.ActualExecutions ?? 0) - 1;
             if (rebinds < HighRebindThreshold)
             {
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
 
             yield return new PlanFinding
             {

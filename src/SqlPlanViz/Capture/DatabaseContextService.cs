@@ -68,13 +68,13 @@ public sealed class DatabaseContextService
     {
         try
         {
-            await using var connection = new SqlConnection(PlanCaptureService.BuildConnectionString(settings));
+            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
-            await using var command = connection.CreateCommand();
+            await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = QueryStoreSql;
-            var entries = new List<QueryStorePlanEntry>();
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            List<QueryStorePlanEntry> entries = new();
+            await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 entries.Add(new QueryStorePlanEntry
@@ -104,32 +104,32 @@ public sealed class DatabaseContextService
     {
         try
         {
-            await using var connection = new SqlConnection(PlanCaptureService.BuildConnectionString(settings));
+            await using SqlConnection connection = new(PlanCaptureService.BuildConnectionString(settings));
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
-            await using var command = connection.CreateCommand();
+            await using SqlCommand command = connection.CreateCommand();
             command.CommandTimeout = settings.CommandTimeoutSeconds;
             command.CommandText = ContextSql;
             command.Parameters.AddWithValue("@objectName", NormalizeObjectName(objectName));
 
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using SqlDataReader reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
                 return null;
             }
 
-            var schema = reader.GetString(0);
-            var table = reader.GetString(1);
-            var rowCount = reader.GetInt64(2);
-            var reservedMb = reader.GetDouble(3);
-            var usedMb = reader.GetDouble(4);
+            string schema = reader.GetString(0);
+            string table = reader.GetString(1);
+            long rowCount = reader.GetInt64(2);
+            double reservedMb = reader.GetDouble(3);
+            double usedMb = reader.GetDouble(4);
 
-            var indexRows = new Dictionary<int, MutableIndex>();
+            Dictionary<int, MutableIndex> indexRows = new();
             await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
-                var indexId = reader.GetInt32(0);
-                if (!indexRows.TryGetValue(indexId, out var index))
+                int indexId = reader.GetInt32(0);
+                if (!indexRows.TryGetValue(indexId, out MutableIndex? index))
                 {
                     index = new MutableIndex(reader.GetString(1), reader.GetBoolean(2), reader.GetBoolean(3));
                     indexRows[indexId] = index;
@@ -137,7 +137,7 @@ public sealed class DatabaseContextService
 
                 if (!reader.IsDBNull(4))
                 {
-                    var column = reader.GetString(4);
+                    string column = reader.GetString(4);
                     if (reader.GetBoolean(5))
                     {
                         index.Included.Add(column);
@@ -149,7 +149,7 @@ public sealed class DatabaseContextService
                 }
             }
 
-            var statistics = new List<DatabaseStatisticInfo>();
+            List<DatabaseStatisticInfo> statistics = new();
             await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {

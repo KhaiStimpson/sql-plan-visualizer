@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using SqlPlanViz.Themes;
+using Windows.Foundation;
 using Xunit;
 
 namespace SqlPlanViz.Tests;
@@ -10,36 +11,36 @@ public class GaugeMotionTests
 {
     private static JsonElement Tokens()
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        DirectoryInfo? dir = new(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "docs", "design", "gauge", "tokens.json")))
         {
             dir = dir.Parent;
         }
 
         Assert.NotNull(dir);
-        var json = File.ReadAllText(Path.Combine(dir!.FullName, "docs", "design", "gauge", "tokens.json"));
+        string json = File.ReadAllText(Path.Combine(dir!.FullName, "docs", "design", "gauge", "tokens.json"));
         return JsonDocument.Parse(json).RootElement;
     }
 
     private static TimeSpan Ms(JsonElement group, string key)
     {
-        var text = group.GetProperty(key).GetString()!;
+        string text = group.GetProperty(key).GetString()!;
         Assert.EndsWith("ms", text);
         return TimeSpan.FromMilliseconds(int.Parse(text[..^2], CultureInfo.InvariantCulture));
     }
 
     private static (double, double, double, double) Bezier(JsonElement group, string key)
     {
-        var text = group.GetProperty(key).GetString()!;
-        var inner = text["cubic-bezier(".Length..^1];
-        var n = inner.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        string text = group.GetProperty(key).GetString()!;
+        string inner = text["cubic-bezier(".Length..^1];
+        double[] n = inner.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
         return (n[0], n[1], n[2], n[3]);
     }
 
     [Fact]
     public void DurationsMatchTokens()
     {
-        var motion = Tokens().GetProperty("motion");
+        JsonElement motion = Tokens().GetProperty("motion");
         Assert.Equal(TimeSpan.FromMilliseconds(120), GaugeMotion.Fast);
         Assert.Equal(Ms(motion, "motion-fast"), GaugeMotion.Fast);
         Assert.Equal(Ms(motion, "motion-base"), GaugeMotion.Base);
@@ -53,7 +54,7 @@ public class GaugeMotionTests
     [Fact]
     public void ReducedDurationsMatchTokens()
     {
-        var reduced = Tokens().GetProperty("reduced-motion");
+        JsonElement reduced = Tokens().GetProperty("reduced-motion");
         Assert.Equal(Ms(reduced, "motion-fast"), GaugeMotion.ReducedFast);
         Assert.Equal(Ms(reduced, "motion-base"), GaugeMotion.ReducedBase);
         Assert.Equal(Ms(reduced, "motion-slow"), GaugeMotion.ReducedSlow);
@@ -65,8 +66,8 @@ public class GaugeMotionTests
     [InlineData("ease-exit")]
     public void EasingsMatchTokens(string key)
     {
-        var expected = Bezier(Tokens().GetProperty("motion"), key);
-        var actual = key switch
+        (double, double, double, double) expected = Bezier(Tokens().GetProperty("motion"), key);
+        (Point P1, Point P2) actual = key switch
         {
             "ease-standard" => GaugeMotion.EaseStandard,
             "ease-enter" => GaugeMotion.EaseEnter,

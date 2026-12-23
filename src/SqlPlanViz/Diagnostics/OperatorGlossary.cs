@@ -60,7 +60,7 @@ public static class OperatorGlossary
 
     public static OperatorExplanation Explain(PlanNode node, ExplanationVerbosity verbosity = ExplanationVerbosity.Expansive)
     {
-        var description = Descriptions.TryGetValue(node.PhysicalOp, out var known)
+        string description = Descriptions.TryGetValue(node.PhysicalOp, out string? known)
             ? known
             : $"The {DisplayOperator(node.PhysicalOp)} operator performs the {DisplayOperator(node.LogicalOp)} step selected by SQL Server for this part of the plan.";
 
@@ -76,27 +76,27 @@ public static class OperatorGlossary
 
     private static string RuntimeEvidence(PlanNode node, ExplanationVerbosity verbosity)
     {
-        var executions = Math.Max(node.ActualExecutions ?? 1, 1);
-        var executionText = executions == 1 ? "once" : $"{Format.Rows(executions)} times";
+        int executions = Math.Max(node.ActualExecutions ?? 1, 1);
+        string executionText = executions == 1 ? "once" : $"{Format.Rows(executions)} times";
 
         if (node.ActualRows is double actual)
         {
-            var estimate = node.EstimatedRowsTotal;
-            var timing = node.ActualElapsedMs is double elapsed
+            double estimate = node.EstimatedRowsTotal;
+            string timing = node.ActualElapsedMs is double elapsed
                 ? $" in {Format.Milliseconds(elapsed)}"
                 : string.Empty;
-            var estimateText = node.EstimateErrorFactor is double factor && factor >= 1.5
+            string estimateText = node.EstimateErrorFactor is double factor && factor >= 1.5
                 ? $", versus {Format.Rows(estimate)} estimated ({Format.Factor(factor)} off)"
                 : $", versus {Format.Rows(estimate)} estimated";
 
-            var evidence = $"Here it ran {executionText} and produced {Format.Rows(actual)} rows{timing}{estimateText}.";
+            string evidence = $"Here it ran {executionText} and produced {Format.Rows(actual)} rows{timing}{estimateText}.";
             return verbosity == ExplanationVerbosity.Terse
                 ? evidence
                 : $"{evidence} Its estimated operator cost is {Format.Cost(node.EstimatedOperatorCost)}, "
                     + $"or {Format.Percent(node.EstimatedSubtreeCost <= 0 ? 0 : node.EstimatedOperatorCost / node.EstimatedSubtreeCost)} of this subtree's cost.";
         }
 
-        var estimated = $"Here SQL Server estimates {Format.Rows(node.EstimatedRowsTotal)} rows across {Format.Rows(executions)} execution{(executions == 1 ? string.Empty : "s")}; runtime figures are not available for this plan.";
+        string estimated = $"Here SQL Server estimates {Format.Rows(node.EstimatedRowsTotal)} rows across {Format.Rows(executions)} execution{(executions == 1 ? string.Empty : "s")}; runtime figures are not available for this plan.";
         return verbosity == ExplanationVerbosity.Terse
             ? estimated
             : $"{estimated} Its estimated operator cost is {Format.Cost(node.EstimatedOperatorCost)}.";

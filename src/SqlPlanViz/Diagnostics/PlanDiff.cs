@@ -41,25 +41,25 @@ public static class PlanDiff
 {
     public static PlanDiffResult Compare(PlanStatement before, PlanStatement after)
     {
-        var beforeGroups = IndexByShape(before.Root);
-        var afterGroups = IndexByShape(after.Root);
-        var deltas = new List<PlanNodeDelta>();
+        Dictionary<string, List<PlanNode>> beforeGroups = IndexByShape(before.Root);
+        Dictionary<string, List<PlanNode>> afterGroups = IndexByShape(after.Root);
+        List<PlanNodeDelta> deltas = new();
 
-        foreach (var key in beforeGroups.Keys.Union(afterGroups.Keys, StringComparer.Ordinal))
+        foreach (string? key in beforeGroups.Keys.Union(afterGroups.Keys, StringComparer.Ordinal))
         {
-            var beforeNodes = beforeGroups.GetValueOrDefault(key) ?? [];
-            var afterNodes = afterGroups.GetValueOrDefault(key) ?? [];
-            var paired = Math.Min(beforeNodes.Count, afterNodes.Count);
+            List<PlanNode> beforeNodes = beforeGroups.GetValueOrDefault(key) ?? [];
+            List<PlanNode> afterNodes = afterGroups.GetValueOrDefault(key) ?? [];
+            int paired = Math.Min(beforeNodes.Count, afterNodes.Count);
 
-            for (var i = 0; i < paired; i++)
+            for (int i = 0; i < paired; i++)
             {
-                var oldNode = beforeNodes[i];
-                var newNode = afterNodes[i];
-                var costDelta = newNode.EstimatedOperatorCost - oldNode.EstimatedOperatorCost;
+                PlanNode oldNode = beforeNodes[i];
+                PlanNode newNode = afterNodes[i];
+                double costDelta = newNode.EstimatedOperatorCost - oldNode.EstimatedOperatorCost;
                 double? rowsDelta = newNode.ActualRows is double newRows && oldNode.ActualRows is double oldRows
                     ? newRows - oldRows
                     : null;
-                var changed = MateriallyDifferent(oldNode.EstimatedOperatorCost, newNode.EstimatedOperatorCost, 0.20)
+                bool changed = MateriallyDifferent(oldNode.EstimatedOperatorCost, newNode.EstimatedOperatorCost, 0.20)
                               || (oldNode.ActualRows is double a && newNode.ActualRows is double b && MateriallyDifferent(a, b, 0.50));
 
                 deltas.Add(new PlanNodeDelta
@@ -72,12 +72,12 @@ public static class PlanDiff
                 });
             }
 
-            for (var i = paired; i < beforeNodes.Count; i++)
+            for (int i = paired; i < beforeNodes.Count; i++)
             {
                 deltas.Add(new PlanNodeDelta { Before = beforeNodes[i], Kind = PlanDiffKind.Removed });
             }
 
-            for (var i = paired; i < afterNodes.Count; i++)
+            for (int i = paired; i < afterNodes.Count; i++)
             {
                 deltas.Add(new PlanNodeDelta { After = afterNodes[i], Kind = PlanDiffKind.Added });
             }
@@ -88,13 +88,13 @@ public static class PlanDiff
 
     private static Dictionary<string, List<PlanNode>> IndexByShape(PlanNode root)
     {
-        var result = new Dictionary<string, List<PlanNode>>(StringComparer.Ordinal);
+        Dictionary<string, List<PlanNode>> result = new(StringComparer.Ordinal);
 
         string Visit(PlanNode node)
         {
-            var childShapes = node.Children.Select(Visit);
-            var shape = $"{node.PhysicalOp}|{NormalizeObject(node.ObjectName)}|({string.Join(',', childShapes)})";
-            if (!result.TryGetValue(shape, out var matches))
+            IEnumerable<string> childShapes = node.Children.Select(Visit);
+            string shape = $"{node.PhysicalOp}|{NormalizeObject(node.ObjectName)}|({string.Join(',', childShapes)})";
+            if (!result.TryGetValue(shape, out List<PlanNode>? matches))
             {
                 matches = [];
                 result[shape] = matches;
@@ -113,7 +113,7 @@ public static class PlanDiff
 
     private static bool MateriallyDifferent(double before, double after, double threshold)
     {
-        var baseline = Math.Max(Math.Abs(before), 0.000001);
+        double baseline = Math.Max(Math.Abs(before), 0.000001);
         return Math.Abs(after - before) / baseline >= threshold;
     }
 }

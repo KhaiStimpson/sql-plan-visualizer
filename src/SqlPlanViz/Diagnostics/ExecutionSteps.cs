@@ -52,26 +52,26 @@ public static class ExecutionSteps
     public static IReadOnlyList<ExecutionStep> Build(PlanStatement statement, string? sql = null, SqlParserVersion? parserVersion = null)
     {
         sql ??= statement.Summary.StatementText;
-        var index = string.IsNullOrWhiteSpace(sql) ? null : SqlAstIndex.Build(sql, parserVersion);
+        SqlAstIndex? index = string.IsNullOrWhiteSpace(sql) ? null : SqlAstIndex.Build(sql, parserVersion);
 
-        var measured = statement.HasRuntimeStats;
-        var elapsed = PlainLanguage.Elapsed(statement);
-        var totalCost = statement.Summary.TotalSubtreeCost > 0
+        bool measured = statement.HasRuntimeStats;
+        double? elapsed = PlainLanguage.Elapsed(statement);
+        double totalCost = statement.Summary.TotalSubtreeCost > 0
             ? statement.Summary.TotalSubtreeCost
             : statement.Root.EstimatedSubtreeCost;
 
-        var findingsByNode = statement.Findings
+        ILookup<PlanNode, PlanFinding> findingsByNode = statement.Findings
             .Where(f => !StatementLevelRules.Contains(f.RuleId))
             .SelectMany(f => f.Nodes.Select(n => (Node: n, Finding: f)))
             .ToLookup(p => p.Node, p => p.Finding);
 
-        var orderBy = statement.AllNodes.Count(n => n.PhysicalOp == "Sort") == 1 ? TrailingOrderBy(sql) : null;
+        string? orderBy = statement.AllNodes.Count(n => n.PhysicalOp == "Sort") == 1 ? TrailingOrderBy(sql) : null;
 
-        var rangeRoots = RangeSubtrees(statement.Root);
-        var folded = rangeRoots.SelectMany(r => Flatten(r).Where(n => !ReferenceEquals(n, r))).ToHashSet();
+        HashSet<PlanNode> rangeRoots = RangeSubtrees(statement.Root);
+        HashSet<PlanNode> folded = rangeRoots.SelectMany(r => Flatten(r).Where(n => !ReferenceEquals(n, r))).ToHashSet();
 
-        var steps = new List<ExecutionStep>();
-        foreach (var node in PostOrder(statement.Root))
+        List<ExecutionStep> steps = new();
+        foreach (PlanNode node in PostOrder(statement.Root))
         {
             if (folded.Contains(node))
             {
@@ -84,13 +84,13 @@ public static class ExecutionSteps
                 continue;
             }
 
-            var sentence = PlainLanguage.NodeSentence(node, sql);
+            string sentence = PlainLanguage.NodeSentence(node, sql);
             if (orderBy is not null && node.PhysicalOp == "Sort" && sentence == "Sort the rows")
             {
                 sentence += $" by {orderBy}";
             }
 
-            var timeMs = measured ? node.SelfTimeMs : null;
+            double? timeMs = measured ? node.SelfTimeMs : null;
             double share = 0;
             if (measured && timeMs is double self && elapsed is double total && total > 0)
             {
@@ -101,8 +101,8 @@ public static class ExecutionSteps
                 share = Math.Clamp(node.EstimatedOperatorCost / totalCost, 0, 1);
             }
 
-            var findings = findingsByNode[node].ToList();
-            var note = ProblemNote(node, findings, statement);
+            List<PlanFinding> findings = findingsByNode[node].ToList();
+            string? note = ProblemNote(node, findings, statement);
 
             steps.Add(new ExecutionStep
             {
@@ -134,7 +134,7 @@ public static class ExecutionSteps
     /// </summary>
     private static HashSet<PlanNode> RangeSubtrees(PlanNode root)
     {
-        var roots = new HashSet<PlanNode>();
+        HashSet<PlanNode> roots = new();
         Visit(root);
         return roots;
 
@@ -148,7 +148,7 @@ public static class ExecutionSteps
                 roots.Add(outer);
             }
 
-            foreach (var child in node.Children)
+            foreach (PlanNode child in node.Children)
             {
                 Visit(child);
             }
@@ -161,9 +161,9 @@ public static class ExecutionSteps
 
     private static ExecutionStep RangeStep(PlanNode root, int number, bool measured, double? elapsed, double totalCost, string? sql, SqlAstIndex? index)
     {
-        var nodes = Flatten(root).ToList();
-        var time = measured ? nodes.Sum(n => n.SelfTimeMs ?? 0) : (double?)null;
-        var share = measured && elapsed is > 0
+        List<PlanNode> nodes = Flatten(root).ToList();
+        double? time = measured ? nodes.Sum(n => n.SelfTimeMs ?? 0) : (double?)null;
+        double share = measured && elapsed is > 0
             ? Math.Clamp((time ?? 0) / elapsed.Value, 0, 1)
             : totalCost > 0 ? Math.Clamp(nodes.Sum(n => n.EstimatedOperatorCost) / totalCost, 0, 1) : 0;
 
@@ -181,9 +181,9 @@ public static class ExecutionSteps
 
     private static IEnumerable<PlanNode> PostOrder(PlanNode node)
     {
-        foreach (var child in node.Children)
+        foreach (PlanNode child in node.Children)
         {
-            foreach (var n in PostOrder(child))
+            foreach (PlanNode n in PostOrder(child))
             {
                 yield return n;
             }
@@ -213,13 +213,13 @@ public static class ExecutionSteps
             return estimate;
         }
 
-        var preferred = findings.FirstOrDefault(f => f.RuleId != "cost-model-divergence") ?? findings.FirstOrDefault();
+        PlanFinding? preferred = findings.FirstOrDefault(f => f.RuleId != "cost-model-divergence") ?? findings.FirstOrDefault();
         if (preferred is not null)
         {
             return PlainLanguage.Title(preferred);
         }
 
-        var warning = node.Warnings.OrderByDescending(w => w.Severity).FirstOrDefault();
+        PlanWarning? warning = node.Warnings.OrderByDescending(w => w.Severity).FirstOrDefault();
         return warning?.Type switch
         {
             null => null,
@@ -238,14 +238,14 @@ public static class ExecutionSteps
             return null;
         }
 
-        var span = SqlNodeMapper.Map(sql, node, index);
+        SqlTextSpan? span = SqlNodeMapper.Map(sql, node, index);
         if (span is null || span.Confidence < SqlNodeMapper.MinimumUsefulConfidence || span.Start < 0 || span.Start > sql.Length)
         {
             return null;
         }
 
-        var line = 1;
-        for (var i = 0; i < span.Start; i++)
+        int line = 1;
+        for (int i = 0; i < span.Start; i++)
         {
             if (sql[i] == '\n')
             {
@@ -267,16 +267,16 @@ public static class ExecutionSteps
             return null;
         }
 
-        var matches = Regex.Matches(sql, @"\bORDER\s+BY\s+", RegexOptions.IgnoreCase);
+        MatchCollection matches = Regex.Matches(sql, @"\bORDER\s+BY\s+", RegexOptions.IgnoreCase);
         if (matches.Count == 0)
         {
             return null;
         }
 
-        var last = matches[^1];
-        var rest = sql[(last.Index + last.Length)..];
-        var end = Regex.Match(rest, @";|\bOPTION\b|\bOFFSET\b|\bFOR\s+(?:XML|JSON)\b", RegexOptions.IgnoreCase);
-        var list = end.Success ? rest[..end.Index] : rest;
+        Match last = matches[^1];
+        string rest = sql[(last.Index + last.Length)..];
+        Match end = Regex.Match(rest, @";|\bOPTION\b|\bOFFSET\b|\bFOR\s+(?:XML|JSON)\b", RegexOptions.IgnoreCase);
+        string list = end.Success ? rest[..end.Index] : rest;
 
         // Inside a subquery or OVER(): not the statement's own order.
         if (list.Contains(')'))

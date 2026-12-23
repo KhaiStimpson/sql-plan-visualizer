@@ -101,22 +101,22 @@ public sealed partial class SqlEditorControl
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
     {
         Focus(FocusState.Pointer);
-        var point = e.GetCurrentPoint(_canvas);
+        PointerPoint point = e.GetCurrentPoint(_canvas);
         if (!point.Properties.IsLeftButtonPressed)
         {
             return;
         }
 
-        var position = point.Position;
+        Point position = point.Position;
 
         // The gutter is a click target of its own: a mark selects the operator it blames.
         if (position.X < _gutterWidth)
         {
-            var line = Math.Clamp(
+            int line = Math.Clamp(
                 (int)((position.Y + _scrollY) / _lineHeight),
                 0,
                 _document.LineCount - 1);
-            var mark = GutterMarks.FirstOrDefault(m => m.Line == line);
+            GutterMark? mark = GutterMarks.FirstOrDefault(m => m.Line == line);
             if (mark is not null)
             {
                 GutterMarkClicked?.Invoke(this, mark);
@@ -133,29 +133,29 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var now = Stopwatch.GetTimestamp();
-        var near = Math.Abs(position.X - _lastClickPoint.X) < 4 && Math.Abs(position.Y - _lastClickPoint.Y) < 4;
+        long now = Stopwatch.GetTimestamp();
+        bool near = Math.Abs(position.X - _lastClickPoint.X) < 4 && Math.Abs(position.Y - _lastClickPoint.Y) < 4;
         _clickCount = Stopwatch.GetElapsedTime(_lastClickTimestamp, now) <= MultiClickWindow && near ? _clickCount + 1 : 1;
         _lastClickTimestamp = now;
         _lastClickPoint = position;
 
-        var offset = OffsetAt(position);
+        int offset = OffsetAt(position);
         _document.EndUndoGroup();
 
         switch (_clickCount)
         {
             case 2:
                 {
-                    var (start, length) = _document.WordAt(offset);
+                    (int start, int length) = _document.WordAt(offset);
                     SelectRange(start, length);
                     break;
                 }
 
             case >= 3:
                 {
-                    var line = _document.LineOf(offset);
-                    var start = _document.GetLineStart(line);
-                    var end = line + 1 < _document.LineCount ? _document.GetLineStart(line + 1) : _document.Length;
+                    int line = _document.LineOf(offset);
+                    int start = _document.GetLineStart(line);
+                    int end = line + 1 < _document.LineCount ? _document.GetLineStart(line + 1) : _document.Length;
                     SelectRange(start, end - start);
                     break;
                 }
@@ -178,7 +178,7 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var position = e.GetCurrentPoint(_canvas).Position;
+        Point position = e.GetCurrentPoint(_canvas).Position;
 
         // Dragging past an edge scrolls, so a selection can run beyond the viewport.
         if (position.Y < 0)
@@ -204,7 +204,7 @@ public sealed partial class SqlEditorControl
 
         if (position.X < _gutterWidth && _document.LineCount > 0)
         {
-            var line = Math.Clamp((int)((position.Y + _scrollY) / _lineHeight), 0, _document.LineCount - 1);
+            int line = Math.Clamp((int)((position.Y + _scrollY) / _lineHeight), 0, _document.LineCount - 1);
             hovered = GutterMarks.FirstOrDefault(m => m.Line == line);
         }
 
@@ -237,7 +237,7 @@ public sealed partial class SqlEditorControl
 
     private void OnPointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
-        var delta = e.GetCurrentPoint(_canvas).Properties.MouseWheelDelta;
+        int delta = e.GetCurrentPoint(_canvas).Properties.MouseWheelDelta;
 
         if (IsDown(VirtualKey.Shift))
         {
@@ -302,8 +302,8 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var ctrl = IsDown(VirtualKey.Control);
-        var shift = IsDown(VirtualKey.Shift);
+        bool ctrl = IsDown(VirtualKey.Control);
+        bool shift = IsDown(VirtualKey.Shift);
 
         // The completion list owns the arrows, Enter, Tab and Esc while it is open.
         if (HandleCompletionKey(e.Key))
@@ -348,8 +348,8 @@ public sealed partial class SqlEditorControl
 
                     // Home toggles between the first non-blank column and column 0, which is what
                     // makes it useful in indented SQL.
-                    var line = _document.LineOf(_caret);
-                    var smart = _document.FirstNonWhitespace(line);
+                    int line = _document.LineOf(_caret);
+                    int smart = _document.FirstNonWhitespace(line);
                     MoveCaret(_caret == smart ? _document.GetLineStart(line) : smart, shift);
                     break;
                 }
@@ -435,7 +435,7 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var c = e.Character;
+        char c = e.Character;
         if (char.IsControl(c) && c is not '\t')
         {
             return;
@@ -451,8 +451,8 @@ public sealed partial class SqlEditorControl
 
     private void MoveCaret(int offset, bool extendSelection, bool keepDesiredColumn = false)
     {
-        var clamped = Math.Clamp(offset, 0, _document.Length);
-        var moved = clamped != _caret;
+        int clamped = Math.Clamp(offset, 0, _document.Length);
+        bool moved = clamped != _caret;
 
         _caret = clamped;
         if (!extendSelection)
@@ -481,13 +481,13 @@ public sealed partial class SqlEditorControl
 
     private void MoveCaretByLine(int delta, bool extendSelection)
     {
-        var (line, column) = _document.PositionOf(_caret);
+        (int line, int column) = _document.PositionOf(_caret);
         if (_desiredColumn < 0)
         {
             _desiredColumn = column;
         }
 
-        var targetLine = Math.Clamp(line + delta, 0, _document.LineCount - 1);
+        int targetLine = Math.Clamp(line + delta, 0, _document.LineCount - 1);
         MoveCaret(_document.OffsetOf(targetLine, _desiredColumn), extendSelection, keepDesiredColumn: true);
     }
 
@@ -522,7 +522,7 @@ public sealed partial class SqlEditorControl
 
         // Whatever the caret sat inside has just moved. Holding the offset is the honest
         // approximation — undo restores the real position, and the caller usually reselects.
-        var caret = _caret;
+        int caret = _caret;
 
         DismissCompletion(CompletionDismissReason.DocumentReplaced);
         _document.EndUndoGroup();
@@ -584,8 +584,8 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var start = SelectionStart;
-        var length = SelectionLength;
+        int start = SelectionStart;
+        int length = SelectionLength;
         if (length > 0)
         {
             _document.EndUndoGroup();
@@ -641,7 +641,7 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var from = wholeWord ? _document.NextWordBoundary(_caret, -1) : PreviousCaretStop(_caret);
+        int from = wholeWord ? _document.NextWordBoundary(_caret, -1) : PreviousCaretStop(_caret);
         _document.CaretHint = _caret;
         _document.Replace(from, _caret - from, string.Empty);
         _caret = _anchor = from;
@@ -669,7 +669,7 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var to = wholeWord ? _document.NextWordBoundary(_caret, 1) : NextCaretStop(_caret);
+        int to = wholeWord ? _document.NextWordBoundary(_caret, 1) : NextCaretStop(_caret);
         _document.CaretHint = _caret;
         _document.Replace(_caret, to - _caret, string.Empty);
         NotifySelectionChangedToEditContext();
@@ -678,8 +678,8 @@ public sealed partial class SqlEditorControl
 
     private void DeleteSelection()
     {
-        var start = SelectionStart;
-        var length = SelectionLength;
+        int start = SelectionStart;
+        int length = SelectionLength;
         if (length == 0)
         {
             return;
@@ -733,9 +733,9 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var line = _document.LineOf(SelectionStart);
-        var lineText = _document.GetLineText(line);
-        var indent = new string(lineText.TakeWhile(char.IsWhiteSpace).ToArray());
+        int line = _document.LineOf(SelectionStart);
+        string lineText = _document.GetLineText(line);
+        string indent = new(lineText.TakeWhile(char.IsWhiteSpace).ToArray());
 
         _document.EndUndoGroup();
         TypeText("\r\n" + indent);
@@ -750,10 +750,10 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var start = SelectionStart;
-        var end = start + SelectionLength;
-        var firstLine = _document.LineOf(start);
-        var lastLine = _document.LineOf(Math.Max(start, end - 1));
+        int start = SelectionStart;
+        int end = start + SelectionLength;
+        int firstLine = _document.LineOf(start);
+        int lastLine = _document.LineOf(Math.Max(start, end - 1));
 
         // No selection, or one inside a single line: Tab is a literal indent, not a block shift.
         if (!outdent && firstLine == lastLine)
@@ -763,14 +763,14 @@ public sealed partial class SqlEditorControl
         }
 
         _document.EndUndoGroup();
-        for (var line = lastLine; line >= firstLine; line--)
+        for (int line = lastLine; line >= firstLine; line--)
         {
-            var lineStart = _document.GetLineStart(line);
-            var text = _document.GetLineText(line);
+            int lineStart = _document.GetLineStart(line);
+            string text = _document.GetLineText(line);
 
             if (outdent)
             {
-                var strip = 0;
+                int strip = 0;
                 while (strip < IndentWidth && strip < text.Length && text[strip] is ' ')
                 {
                     strip++;
@@ -809,15 +809,15 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var start = SelectionStart;
-        var end = start + SelectionLength;
-        var firstLine = _document.LineOf(start);
-        var lastLine = _document.LineOf(Math.Max(start, end - 1));
+        int start = SelectionStart;
+        int end = start + SelectionLength;
+        int firstLine = _document.LineOf(start);
+        int lastLine = _document.LineOf(Math.Max(start, end - 1));
 
-        var allCommented = true;
-        for (var line = firstLine; line <= lastLine; line++)
+        bool allCommented = true;
+        for (int line = firstLine; line <= lastLine; line++)
         {
-            var trimmed = _document.GetLineText(line).TrimStart();
+            string trimmed = _document.GetLineText(line).TrimStart();
             if (trimmed.Length == 0)
             {
                 continue;
@@ -831,15 +831,15 @@ public sealed partial class SqlEditorControl
         }
 
         _document.EndUndoGroup();
-        for (var line = lastLine; line >= firstLine; line--)
+        for (int line = lastLine; line >= firstLine; line--)
         {
-            var lineStart = _document.GetLineStart(line);
-            var text = _document.GetLineText(line);
+            int lineStart = _document.GetLineStart(line);
+            string text = _document.GetLineText(line);
 
             if (allCommented)
             {
-                var indentLength = text.Length - text.TrimStart().Length;
-                var afterIndent = text[indentLength..];
+                int indentLength = text.Length - text.TrimStart().Length;
+                string afterIndent = text[indentLength..];
                 if (afterIndent.StartsWith("-- ", StringComparison.Ordinal))
                 {
                     _document.Replace(lineStart + indentLength, 3, string.Empty);
@@ -869,7 +869,7 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+        DataPackage package = new() { RequestedOperation = DataPackageOperation.Copy };
         package.SetText(SelectedText);
         Clipboard.SetContent(package);
     }
@@ -894,13 +894,13 @@ public sealed partial class SqlEditorControl
 
         try
         {
-            var content = Clipboard.GetContent();
+            DataPackageView content = Clipboard.GetContent();
             if (!content.Contains(StandardDataFormats.Text))
             {
                 return;
             }
 
-            var text = await content.GetTextAsync();
+            string text = await content.GetTextAsync();
             if (string.IsNullOrEmpty(text))
             {
                 return;
@@ -922,7 +922,7 @@ public sealed partial class SqlEditorControl
     {
         try
         {
-            var manager = CoreTextServicesManager.GetForCurrentView();
+            CoreTextServicesManager manager = CoreTextServicesManager.GetForCurrentView();
             _editContext = manager.CreateEditContext();
             _editContext.InputPaneDisplayPolicy = CoreTextInputPaneDisplayPolicy.Automatic;
             _editContext.InputScope = CoreTextInputScope.Text;
@@ -945,9 +945,9 @@ public sealed partial class SqlEditorControl
 
     private void OnTextRequested(CoreTextEditContext sender, CoreTextTextRequestedEventArgs args)
     {
-        var request = args.Request;
-        var start = Math.Clamp(request.Range.StartCaretPosition, 0, _document.Length);
-        var end = Math.Clamp(request.Range.EndCaretPosition, start, _document.Length);
+        CoreTextTextRequest request = args.Request;
+        int start = Math.Clamp(request.Range.StartCaretPosition, 0, _document.Length);
+        int end = Math.Clamp(request.Range.EndCaretPosition, start, _document.Length);
         request.Text = _document.GetText(start, end - start);
     }
 
@@ -966,8 +966,8 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var start = Math.Clamp(args.Range.StartCaretPosition, 0, _document.Length);
-        var end = Math.Clamp(args.Range.EndCaretPosition, start, _document.Length);
+        int start = Math.Clamp(args.Range.StartCaretPosition, 0, _document.Length);
+        int end = Math.Clamp(args.Range.EndCaretPosition, start, _document.Length);
 
         _applyingEditContextUpdate = true;
         try
@@ -1002,8 +1002,8 @@ public sealed partial class SqlEditorControl
 
     private void OnLayoutRequested(CoreTextEditContext sender, CoreTextLayoutRequestedEventArgs args)
     {
-        var caret = CaretRect();
-        var control = new Rect(0, 0, ActualWidth, ActualHeight);
+        Rect caret = CaretRect();
+        Rect control = new(0, 0, ActualWidth, ActualHeight);
 
         args.Request.LayoutBounds.TextBounds = ClientToScreen?.Invoke(caret) ?? caret;
         args.Request.LayoutBounds.ControlBounds = ClientToScreen?.Invoke(control) ?? control;
@@ -1016,13 +1016,13 @@ public sealed partial class SqlEditorControl
             return;
         }
 
-        var modified = new CoreTextRange
+        CoreTextRange modified = new()
         {
             StartCaretPosition = e.Offset,
             EndCaretPosition = e.Offset + e.RemovedLength,
         };
 
-        var selection = new CoreTextRange
+        CoreTextRange selection = new()
         {
             StartCaretPosition = Math.Clamp(SelectionStart, 0, _document.Length),
             EndCaretPosition = Math.Clamp(SelectionStart + SelectionLength, 0, _document.Length),

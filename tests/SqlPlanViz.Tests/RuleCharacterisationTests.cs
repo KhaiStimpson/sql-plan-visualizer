@@ -21,14 +21,14 @@ public class RuleCharacterisationTests
 
     private static void AssertTitles(IPlanRule rule, PlanStatement statement, params string[] expectedTitles)
     {
-        var titles = rule.Analyse(statement).Select(f => f.Title).ToList();
+        List<string> titles = rule.Analyse(statement).Select(f => f.Title).ToList();
         Assert.Equal(expectedTitles, titles);
     }
 
     [Fact]
     public void EstimateBlowupOrigin()
     {
-        var rule = new EstimateBlowupOriginRule();
+        EstimateBlowupOriginRule rule = new();
         AssertTitles(rule, OrdersActual(),
             "Row estimate first goes wrong here — 206.4x under at the dbo.Orders AS o.PK_Orders");
         AssertTitles(rule, LookupStorm(),
@@ -38,7 +38,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void KeyLookupStorm()
     {
-        var rule = new KeyLookupStormRule();
+        KeyLookupStormRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "Key Lookup storm on dbo.Orders AS o.PK_Orders — 50,000 executions");
@@ -47,7 +47,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void ResidualPredicateScan()
     {
-        var rule = new ResidualPredicateScanRule();
+        ResidualPredicateScanRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm());
     }
@@ -55,7 +55,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void ImplicitConversion()
     {
-        var rule = new ImplicitConversionRule();
+        ImplicitConversionRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "Implicit conversion on CONVERT_IMPLICIT(int,[@CustomerId],0)");
@@ -64,7 +64,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void Spill()
     {
-        var rule = new SpillRule();
+        SpillRule rule = new();
         AssertTitles(rule, OrdersActual(), "Sort spilled to tempdb");
         AssertTitles(rule, LookupStorm(), "Sort spilled to tempdb");
     }
@@ -72,7 +72,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void NonSargablePredicate()
     {
-        var rule = new NonSargablePredicateRule();
+        NonSargablePredicateRule rule = new();
         AssertTitles(rule, OrdersActual());
 
         // Showplan writes YEAR(o.OrderDate) as datepart(YEAR,…); the rule reads that form too.
@@ -83,7 +83,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void ParameterSniffing()
     {
-        var rule = new ParameterSniffingRule();
+        ParameterSniffingRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "Parameter sniffing likely — @CustomerId compiled for a different value than it ran with");
@@ -92,7 +92,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void ParallelismSkew()
     {
-        var rule = new ParallelismSkewRule();
+        ParallelismSkewRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm());
     }
@@ -100,7 +100,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void StaleStatistics()
     {
-        var rule = new StaleStatisticsRule();
+        StaleStatisticsRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "Stale statistics on dbo.Orders.IX_Orders_CustomerId — 812,400 modifications since last update");
@@ -109,7 +109,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void OptimizerGaveUp()
     {
-        var rule = new OptimizerGaveUpRule();
+        OptimizerGaveUpRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "Optimizer gave up early (TimeOut)");
@@ -118,7 +118,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void FatInnerSideLoop()
     {
-        var rule = new FatInnerSideLoopRule();
+        FatInnerSideLoopRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "Expensive inner side of Nested Loop — dbo.Orders AS o.PK_Orders runs 50,000 times");
@@ -127,7 +127,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void SpoolTrap()
     {
-        var rule = new SpoolTrapRule();
+        SpoolTrapRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm());
     }
@@ -135,7 +135,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void ScalarUdf()
     {
-        var rule = new ScalarUdfRule();
+        ScalarUdfRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm());
     }
@@ -143,7 +143,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void WaitDominated()
     {
-        var rule = new WaitDominatedRule();
+        WaitDominatedRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "This is not a plan problem — most of the time was spent waiting");
@@ -152,7 +152,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void WideUpdate()
     {
-        var rule = new WideUpdateRule();
+        WideUpdateRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm());
     }
@@ -160,7 +160,7 @@ public class RuleCharacterisationTests
     [Fact]
     public void MissingIndexMerge()
     {
-        var rule = new MissingIndexMergeRule();
+        MissingIndexMergeRule rule = new();
         AssertTitles(rule, OrdersActual());
         AssertTitles(rule, LookupStorm(),
             "2 overlapping index suggestions on dbo.Orders can merge into one");

@@ -76,8 +76,8 @@ public sealed partial class MainViewModel
     /// <summary>Rebuilds the Fix plan, steps and outcome for the plan on screen.</summary>
     public void RefreshFix()
     {
-        var statement = SelectedStatement;
-        var sql = statement is null ? string.Empty : FixSourceSql(statement);
+        PlanStatement? statement = SelectedStatement;
+        string sql = statement is null ? string.Empty : FixSourceSql(statement);
 
         // The "today" steps of a comparison need the SQL the baseline was planned from, which
         // is whatever the editor held while the baseline was the plan on screen.
@@ -110,9 +110,9 @@ public sealed partial class MainViewModel
     /// </summary>
     public async Task ExecuteFixScriptsAsync(IReadOnlyList<ProposedChange> changes, CancellationToken cancellationToken = default)
     {
-        foreach (var change in changes)
+        foreach (ProposedChange change in changes)
         {
-            foreach (var batch in FixDiff.SplitBatches(change.Script))
+            foreach (string batch in FixDiff.SplitBatches(change.Script))
             {
                 await _capture.ExecuteScriptAsync(Connection, batch, cancellationToken).ConfigureAwait(true);
             }
@@ -128,12 +128,12 @@ public sealed partial class MainViewModel
     /// </summary>
     public void RecordFixFeedback(bool helped)
     {
-        var state = helped ? FixTriageState.Fixed : FixTriageState.DidNotHelp;
-        var statement = TuningSession.Baseline ?? SelectedStatement;
-        foreach (var finding in Fix.AppliedFindings)
+        FixTriageState state = helped ? FixTriageState.Fixed : FixTriageState.DidNotHelp;
+        PlanStatement? statement = TuningSession.Baseline ?? SelectedStatement;
+        foreach (PlanFinding finding in Fix.AppliedFindings)
         {
-            var key = FindingItem.CreatePersistenceKey(finding);
-            var item = Findings.FirstOrDefault(f => f.PersistenceKey == key)
+            string key = FindingItem.CreatePersistenceKey(finding);
+            FindingItem? item = Findings.FirstOrDefault(f => f.PersistenceKey == key)
                        ?? (statement is null ? null : CreateFindingItem(finding, statement, ExplanationVerbosity));
             if (item is not null)
             {

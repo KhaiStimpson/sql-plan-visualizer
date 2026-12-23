@@ -25,7 +25,7 @@ public static class GaugeBrushes
     private static SolidColorBrush Brush(Color color) => new(color);
 
     private static SolidColorBrush System(string key, Color fallback) =>
-        Application.Current.Resources.TryGetValue(key, out var value) && value is Color c
+        Application.Current.Resources.TryGetValue(key, out object? value) && value is Color c
             ? new SolidColorBrush(c)
             : new SolidColorBrush(fallback);
 

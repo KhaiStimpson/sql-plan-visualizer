@@ -15,17 +15,17 @@ public class LoadingGateTests
 
         public IDisposable Schedule(TimeSpan delay, Action run)
         {
-            var handle = new Handle();
+            Handle handle = new();
             _timers.Add((Now + delay, run, handle));
             return handle;
         }
 
         public void Advance(int ms)
         {
-            var until = Now.AddMilliseconds(ms);
+            DateTime until = Now.AddMilliseconds(ms);
             while (true)
             {
-                var due = _timers.Where(t => !t.Handle.Disposed && t.At <= until).OrderBy(t => t.At).FirstOrDefault();
+                (DateTime At, Action Run, Handle Handle) due = _timers.Where(t => !t.Handle.Disposed && t.At <= until).OrderBy(t => t.At).FirstOrDefault();
                 if (due.Run is null)
                 {
                     break;
@@ -49,9 +49,9 @@ public class LoadingGateTests
 
     private static (LoadingGate Gate, FakeTime Time, List<(bool Shown, DateTime At)> Log) Create()
     {
-        var time = new FakeTime();
-        var log = new List<(bool, DateTime)>();
-        var gate = new LoadingGate(
+        FakeTime time = new();
+        List<(bool, DateTime)> log = new();
+        LoadingGate gate = new(
             shown => log.Add((shown, time.Now)),
             time.Schedule,
             () => time.Now,
@@ -63,7 +63,7 @@ public class LoadingGateTests
     [Fact]
     public void WorkUnder300MsShowsNothing()
     {
-        var (gate, time, log) = Create();
+        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
         gate.SetActive(true);
         time.Advance(250);
         gate.SetActive(false);
@@ -76,8 +76,8 @@ public class LoadingGateTests
     [Fact]
     public void WorkOf350MsShowsForAtLeast400Ms()
     {
-        var (gate, time, log) = Create();
-        var start = time.Now;
+        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
+        DateTime start = time.Now;
         gate.SetActive(true);
         time.Advance(350);
         gate.SetActive(false);
@@ -93,7 +93,7 @@ public class LoadingGateTests
     [Fact]
     public void LongWorkHidesAsSoonAsItEnds()
     {
-        var (gate, time, log) = Create();
+        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
         gate.SetActive(true);
         time.Advance(2000);
         gate.SetActive(false);
@@ -105,7 +105,7 @@ public class LoadingGateTests
     [Fact]
     public void RestartingDuringTheMinimumKeepsItShown()
     {
-        var (gate, time, log) = Create();
+        (LoadingGate? gate, FakeTime? time, List<(bool Shown, DateTime At)>? log) = Create();
         gate.SetActive(true);
         time.Advance(320);
         gate.SetActive(false);
@@ -120,9 +120,9 @@ public class LoadingGateTests
     [Fact]
     public void DefaultsComeFromTheMotionTokens()
     {
-        var time = new FakeTime();
-        var shown = false;
-        var gate = new LoadingGate(s => shown = s, time.Schedule, () => time.Now);
+        FakeTime time = new();
+        bool shown = false;
+        LoadingGate gate = new(s => shown = s, time.Schedule, () => time.Now);
         gate.SetActive(true);
         time.Advance((int)Themes.GaugeMotion.LoadingDelay.TotalMilliseconds - 1);
         Assert.False(shown);

@@ -287,7 +287,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return ["No plan loaded"];
             }
 
-            var parts = new List<string>
+            List<string> parts = new()
             {
                 $"{s.AllNodes.Count} operators",
                 $"cost {Format.Cost(s.Summary.TotalSubtreeCost)}",
@@ -328,7 +328,7 @@ public sealed partial class MainViewModel : ObservableObject
                 return string.Empty;
             }
 
-            var kind = s.HasRuntimeStats ? "actual plan" : "estimated plan";
+            string kind = s.HasRuntimeStats ? "actual plan" : "estimated plan";
             return SessionPlans.FirstOrDefault(p => p.IsCurrent) is { } current
                 ? $"{kind} · captured {current.CapturedAt:t}"
                 : kind;
@@ -345,7 +345,7 @@ public sealed partial class MainViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
-            var plan = ShowplanParser.Parse(xml, sourceName);
+            ExecutionPlan plan = ShowplanParser.Parse(xml, sourceName);
             SetPlan(plan, sourcePath);
         }
         catch (ShowplanParseException ex)
@@ -400,7 +400,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            var plan = await _capture.CaptureAsync(Connection, query, mode, cancellationToken)
+            ExecutionPlan plan = await _capture.CaptureAsync(Connection, query, mode, cancellationToken)
                 .ConfigureAwait(true);
             _lastCapturedQuery = query;
             _lastCaptureMode = mode;
@@ -439,7 +439,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var previousCount = SessionPlans.Count;
+        int previousCount = SessionPlans.Count;
         await CaptureAsync(_lastCapturedQuery, _lastCaptureMode, cancellationToken).ConfigureAwait(true);
         if (SessionPlans.Count == previousCount + 1 && SessionPlans.Count >= 2)
         {
@@ -460,7 +460,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsLoadingQueryStore = true;
         try
         {
-            foreach (var entry in await _databaseContext.GetQueryStoreHistoryAsync(Connection, cancellationToken).ConfigureAwait(true))
+            foreach (QueryStorePlanEntry entry in await _databaseContext.GetQueryStoreHistoryAsync(Connection, cancellationToken).ConfigureAwait(true))
             {
                 QueryStorePlans.Add(entry);
             }
@@ -488,7 +488,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void SetPlan(ExecutionPlan plan, string? sourcePath)
     {
-        var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = sourcePath, CapturedAt = _timeProvider.GetLocalNow().DateTime };
+        SessionPlanItem sessionItem = new() { Plan = plan, SourcePath = sourcePath, CapturedAt = _timeProvider.GetLocalNow().DateTime };
         Fix.ClearApplied();
         SessionPlans.Add(sessionItem);
         ActivateSessionPlan(sessionItem);
@@ -508,19 +508,19 @@ public sealed partial class MainViewModel : ObservableObject
     public void ActivateSessionPlan(SessionPlanItem item, string? preferredFingerprint, int? preferredIndex)
     {
         CurrentDiff = null;
-        foreach (var sessionPlan in SessionPlans)
+        foreach (SessionPlanItem sessionPlan in SessionPlans)
         {
             sessionPlan.IsCurrent = ReferenceEquals(sessionPlan, item);
         }
 
-        var plan = item.Plan;
+        ExecutionPlan plan = item.Plan;
         Plan = plan;
         _planSourcePath = item.SourcePath;
         _annotations = new Dictionary<int, string>(_annotationStore.Load(item.SourcePath));
         _triage = _triageStore.Load(item.SourcePath);
 
         Statements.Clear();
-        foreach (var s in plan.Statements)
+        foreach (PlanStatement s in plan.Statements)
         {
             Statements.Add(s);
         }
@@ -545,7 +545,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (preferredFingerprint is { Length: > 0 })
         {
-            var match = plan.Statements.FirstOrDefault(s =>
+            PlanStatement? match = plan.Statements.FirstOrDefault(s =>
                 string.Equals(s.Fingerprint, preferredFingerprint, StringComparison.Ordinal));
             if (match is not null)
             {
@@ -587,7 +587,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     public BatchSafetyReport AnalyseBatchSafety()
     {
-        var batch = Editor.Compose();
+        ComposedBatch batch = Editor.Compose();
 
         // Classify the composed batch, prelude included: the DECLARE statements are part of
         // what will run, and a table-valued parameter's generated INSERTs are real INSERTs.
@@ -607,7 +607,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var batch = Editor.Compose();
+        ComposedBatch batch = Editor.Compose();
         if (!batch.IsValid)
         {
             Editor.ApplyError(string.Join(Environment.NewLine, batch.Errors));
@@ -615,13 +615,13 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         // The statement the user is looking at, so the same one can be reselected afterwards.
-        var preferredFingerprint = SelectedStatement?.Fingerprint;
-        var preferredIndex = SelectedStatement is null ? null : (int?)Statements.IndexOf(SelectedStatement);
+        string? preferredFingerprint = SelectedStatement?.Fingerprint;
+        int? preferredIndex = SelectedStatement is null ? null : (int?)Statements.IndexOf(SelectedStatement);
 
         _replanCancellation?.Cancel();
         _replanCancellation?.Dispose();
         _replanCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var token = _replanCancellation.Token;
+        CancellationToken token = _replanCancellation.Token;
 
         Editor.ClearError();
         Editor.IsBusy = true;
@@ -633,7 +633,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            var plan = await _capture
+            ExecutionPlan plan = await _capture
                 .CaptureAsync(Connection, batch.Text, mode, token)
                 .ConfigureAwait(true);
 
@@ -642,7 +642,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             // Straight through the session-plan machinery, so a re-plan is a first-class
             // entry in history and stays inspectable and comparable like any other.
-            var sessionItem = new SessionPlanItem { Plan = plan, SourcePath = null, CapturedAt = _timeProvider.GetLocalNow().DateTime };
+            SessionPlanItem sessionItem = new() { Plan = plan, SourcePath = null, CapturedAt = _timeProvider.GetLocalNow().DateTime };
             SessionPlans.Add(sessionItem);
 
             // The editor's text is the source of this plan, not a thing to be overwritten by
@@ -717,11 +717,11 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var beforeItem = SessionPlans[^2];
-        var afterItem = SessionPlans[^1];
+        SessionPlanItem beforeItem = SessionPlans[^2];
+        SessionPlanItem afterItem = SessionPlans[^1];
         ActivateSessionPlan(afterItem);
-        var before = beforeItem.Plan.Statements.OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
-        var after = afterItem.Plan.Statements.OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
+        PlanStatement before = beforeItem.Plan.Statements.OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
+        PlanStatement after = afterItem.Plan.Statements.OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
         CurrentDiff = Diagnostics.PlanDiff.Compare(before, after);
     }
 
@@ -735,9 +735,9 @@ public sealed partial class MainViewModel : ObservableObject
             _ => DiffDeltas.OrderByDescending(item => item.Delta.CostDelta),
         };
 
-        var snapshot = sorted.ToList();
+        List<PlanDeltaItem> snapshot = sorted.ToList();
         DiffDeltas.Clear();
-        foreach (var item in snapshot)
+        foreach (PlanDeltaItem? item in snapshot)
         {
             DiffDeltas.Add(item);
         }
@@ -831,13 +831,13 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var orderedNodes = RankOperatorsByDivergence
+        IOrderedEnumerable<PlanNode> orderedNodes = RankOperatorsByDivergence
             ? statement.AllNodes.OrderByDescending(n =>
                 CostModelDivergenceRule.ComputeShares(n, statement)?.Delta ?? -1)
             : statement.AllNodes.OrderByDescending(n => n.SelfTimeMs ?? n.EstimatedOperatorCost);
 
-        var rank = 1;
-        foreach (var node in orderedNodes)
+        int rank = 1;
+        foreach (PlanNode? node in orderedNodes)
         {
             RankedOperators.Add(new OperatorRankItem { Rank = rank++, Node = node, Statement = statement, IsSelected = ReferenceEquals(node, SelectedNode) });
         }
@@ -873,7 +873,7 @@ public sealed partial class MainViewModel : ObservableObject
         _objectContextCancellation?.Cancel();
         _objectContextCancellation?.Dispose();
         _objectContextCancellation = new CancellationTokenSource();
-        var token = _objectContextCancellation.Token;
+        CancellationToken token = _objectContextCancellation.Token;
 
         SelectedObjectContext = null;
         ObjectContextMessage = node?.ObjectName is null
@@ -930,21 +930,21 @@ public sealed partial class MainViewModel : ObservableObject
 
         if (!Connection.HasTarget)
         {
-            foreach (var item in MissingIndexes)
+            foreach (IndexSuggestionItem item in MissingIndexes)
             {
                 item.MarkUnavailable("No live connection is available; DDL is hidden until the suggestion can be checked against sys.indexes.");
             }
             return;
         }
 
-        var contexts = new Dictionary<string, DatabaseObjectContext?>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in MissingIndexes)
+        Dictionary<string, DatabaseObjectContext?> contexts = new(StringComparer.OrdinalIgnoreCase);
+        foreach (IndexSuggestionItem item in MissingIndexes)
         {
             item.IsChecking = true;
             item.VerificationText = "Checking table size and existing indexes…";
             try
             {
-                if (!contexts.TryGetValue(item.DisplayTarget, out var context))
+                if (!contexts.TryGetValue(item.DisplayTarget, out DatabaseObjectContext? context))
                 {
                     context = await _databaseContext
                         .GetObjectContextAsync(Connection, item.DisplayTarget)
@@ -987,7 +987,7 @@ public sealed partial class MainViewModel : ObservableObject
             return "Open a plan file before saving a regression baseline.";
         }
 
-        var path = PlanRegressionBaselineStore.PathFor(_planSourcePath);
+        string path = PlanRegressionBaselineStore.PathFor(_planSourcePath);
         PlanRegressionBaselineStore.Save(SelectedStatement, path, _timeProvider);
         return $"Saved baseline beside the plan as {Path.GetFileName(path)}.";
     }
@@ -1045,7 +1045,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     private FindingItem CreateFindingItem(PlanFinding finding, PlanStatement statement, ExplanationVerbosity verbosity)
     {
-        var key = FindingItem.CreatePersistenceKey(finding);
+        string key = FindingItem.CreatePersistenceKey(finding);
         return new FindingItem(finding, statement, verbosity, _triage.GetValueOrDefault(key), CanPersistTriage);
     }
 

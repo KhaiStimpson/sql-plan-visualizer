@@ -17,32 +17,32 @@ public sealed class FatInnerSideLoopRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
             if (node.PhysicalOp != "Nested Loops" || node.Children.Count < 2)
             {
                 continue;
             }
 
-            var outer = node.Children[0];
-            var inner = node.Children[1];
+            PlanNode outer = node.Children[0];
+            PlanNode inner = node.Children[1];
 
-            var executions = outer.ActualRows ?? outer.EstimatedRowsTotal;
+            double executions = outer.ActualRows ?? outer.EstimatedRowsTotal;
             if (executions <= 1)
             {
                 continue;
             }
 
-            var effectiveCost = inner.EstimatedSubtreeCost * executions;
+            double effectiveCost = inner.EstimatedSubtreeCost * executions;
             if (effectiveCost < MinEffectiveCost || effectiveCost < totalCost * 0.3)
             {
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = inner.ObjectName ?? inner.PhysicalOp;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = inner.ObjectName ?? inner.PhysicalOp;
 
             yield return new PlanFinding
             {

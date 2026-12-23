@@ -14,17 +14,17 @@ public sealed class ScalarUdfRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
-            var isUdf = node.PhysicalOp.Contains("UDF", StringComparison.OrdinalIgnoreCase)
+            bool isUdf = node.PhysicalOp.Contains("UDF", StringComparison.OrdinalIgnoreCase)
                         || node.LogicalOp.Contains("UDF", StringComparison.OrdinalIgnoreCase);
 
             // A multi-statement TVF that SQL Server hasn't inlined always estimates a fixed
             // 100 rows (or 1, depending on version) regardless of the function's actual
             // output — the classic giveaway that inlining didn't happen.
-            var looksLikeUninlinedTvf = !isUdf
+            bool looksLikeUninlinedTvf = !isUdf
                 && node.PhysicalOp.Contains("Table Valued Function", StringComparison.OrdinalIgnoreCase)
                 && (node.EstimatedRows is 100 or 1);
 
@@ -33,8 +33,8 @@ public sealed class ScalarUdfRule : IPlanRule
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = node.ObjectName ?? node.PhysicalOp;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = node.ObjectName ?? node.PhysicalOp;
 
             yield return new PlanFinding
             {

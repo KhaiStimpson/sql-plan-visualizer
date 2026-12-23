@@ -22,7 +22,7 @@ public static class WhatIfEstimator
             return null;
         }
 
-        var retainedFraction = finding.RuleId switch
+        double retainedFraction = finding.RuleId switch
         {
             "key-lookup-storm" => 0.06,
             "residual-predicate-scan" => 0.15,
@@ -34,8 +34,8 @@ public static class WhatIfEstimator
             _ => 0.65,
         };
 
-        var projected = finding.ImpactFraction * retainedFraction;
-        var reduction = statement.Summary.TotalSubtreeCost * (finding.ImpactFraction - projected);
+        double projected = finding.ImpactFraction * retainedFraction;
+        double reduction = statement.Summary.TotalSubtreeCost * (finding.ImpactFraction - projected);
         return new WhatIfEstimate(finding.ImpactFraction, projected, Math.Max(0, reduction));
     }
 }

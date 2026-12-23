@@ -84,17 +84,17 @@ public static class SqlBatchComposer
     public static ComposedBatch Compose(string userText, IReadOnlyList<ParameterBinding> bindings)
     {
         userText ??= string.Empty;
-        var errors = new List<string>();
+        List<string> errors = new();
 
         if (bindings.Count == 0)
         {
             return new ComposedBatch { Text = userText, PreludeLength = 0, PreludeLines = 0 };
         }
 
-        var prelude = new StringBuilder();
+        StringBuilder prelude = new();
         prelude.AppendLine("/* Parameters supplied by Sagaro PlanLens. */");
 
-        foreach (var binding in bindings)
+        foreach (ParameterBinding binding in bindings)
         {
             if (binding.IsTableValued)
             {
@@ -108,7 +108,7 @@ public static class SqlBatchComposer
 
         prelude.AppendLine();
 
-        var preludeText = prelude.ToString();
+        string preludeText = prelude.ToString();
         return new ComposedBatch
         {
             Text = preludeText + userText,
@@ -120,7 +120,7 @@ public static class SqlBatchComposer
 
     private static void AppendScalar(StringBuilder prelude, ParameterBinding binding, List<string> errors)
     {
-        var literal = SqlLiteral.Format(binding.Value, binding.DataType, binding.IsNull);
+        LiteralResult literal = SqlLiteral.Format(binding.Value, binding.DataType, binding.IsNull);
         if (!literal.IsValid)
         {
             errors.Add($"{binding.Name}: {literal.Error}");
@@ -157,19 +157,19 @@ public static class SqlBatchComposer
 
         // Rows are rendered before anything is emitted, so a grid where every row fails
         // produces no INSERT at all rather than one with an empty VALUES list.
-        var rendered = new List<string>();
-        foreach (var row in binding.Rows)
+        List<string> rendered = new();
+        foreach (IReadOnlyList<string?> row in binding.Rows)
         {
-            var cells = new List<string>(binding.Columns.Count);
-            var rowValid = true;
+            List<string> cells = new(binding.Columns.Count);
+            bool rowValid = true;
 
-            for (var i = 0; i < binding.Columns.Count; i++)
+            for (int i = 0; i < binding.Columns.Count; i++)
             {
-                var value = i < row.Count ? row[i] : null;
+                string? value = i < row.Count ? row[i] : null;
 
                 // A null cell is a NULL; an empty string is an empty string. Same distinction
                 // as the scalar IsNull toggle, one level down.
-                var literal = SqlLiteral.Format(value, binding.Columns[i].DataType, isNull: value is null);
+                LiteralResult literal = SqlLiteral.Format(value, binding.Columns[i].DataType, isNull: value is null);
                 if (!literal.IsValid)
                 {
                     errors.Add($"{binding.Name}, row {rendered.Count + 1}, {binding.Columns[i].Name}: {literal.Error}");
@@ -191,11 +191,11 @@ public static class SqlBatchComposer
             return;
         }
 
-        var columnList = "(" + string.Join(", ", binding.Columns.Select(c => SqlLiteral.QuoteIdentifier(c.Name))) + ")";
+        string columnList = "(" + string.Join(", ", binding.Columns.Select(c => SqlLiteral.QuoteIdentifier(c.Name))) + ")";
 
         // SQL Server caps a VALUES list at 1000 rows, so longer grids become several INSERTs.
         const int batchSize = 1000;
-        for (var i = 0; i < rendered.Count; i += batchSize)
+        for (int i = 0; i < rendered.Count; i += batchSize)
         {
             prelude.Append("INSERT INTO ")
                 .Append(binding.Name)
@@ -214,13 +214,13 @@ public static class SqlBatchComposer
     /// </summary>
     private static string NormalizeType(string dataType)
     {
-        var text = (dataType ?? string.Empty).Trim();
+        string text = (dataType ?? string.Empty).Trim();
         if (text.Length == 0)
         {
             return "nvarchar(100)";
         }
 
-        var baseType = SqlLiteral.BaseType(text);
+        string baseType = SqlLiteral.BaseType(text);
         if (SqlLanguage.IsDataType(baseType))
         {
             return text;
@@ -232,7 +232,7 @@ public static class SqlBatchComposer
     /// <summary>Brackets each part of a possibly schema-qualified type name.</summary>
     private static string QualifyTypeName(string name)
     {
-        var parts = (name ?? string.Empty)
+        List<string> parts = (name ?? string.Empty)
             .Split('.', StringSplitOptions.RemoveEmptyEntries)
             .Select(p => p.Trim().Trim('[', ']'))
             .Where(p => p.Length > 0)
@@ -245,8 +245,8 @@ public static class SqlBatchComposer
 
     private static int CountLines(string text)
     {
-        var lines = 0;
-        for (var i = 0; i < text.Length; i++)
+        int lines = 0;
+        for (int i = 0; i < text.Length; i++)
         {
             if (text[i] == '\n')
             {

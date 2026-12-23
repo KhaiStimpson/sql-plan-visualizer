@@ -32,7 +32,7 @@ public sealed partial class SettingsView : UserControl
     {
         Sync();
         ProfilesList.ItemsSource = profiles;
-        var any = profiles.Count > 0;
+        bool any = profiles.Count > 0;
         ProfilesTable.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
         NoProfilesText.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -40,7 +40,7 @@ public sealed partial class SettingsView : UserControl
     /// <summary>Puts keyboard focus on the selected theme segment.</summary>
     public void FocusFirst()
     {
-        var selected = new[] { ThemeSystem, ThemeLight, ThemeDark }.FirstOrDefault(r => r.IsChecked == true) ?? ThemeSystem;
+        RadioButton selected = new[] { ThemeSystem, ThemeLight, ThemeDark }.FirstOrDefault(r => r.IsChecked == true) ?? ThemeSystem;
         selected.Focus(FocusState.Programmatic);
     }
 
@@ -49,7 +49,7 @@ public sealed partial class SettingsView : UserControl
         _syncing = true;
         try
         {
-            var settings = SettingsService.Current;
+            SettingsService settings = SettingsService.Current;
             ThemeSystem.IsChecked = settings.Theme == ThemePreference.System;
             ThemeLight.IsChecked = settings.Theme == ThemePreference.Light;
             ThemeDark.IsChecked = settings.Theme == ThemePreference.Dark;
@@ -65,7 +65,7 @@ public sealed partial class SettingsView : UserControl
 
     private void OnThemeChecked(object sender, RoutedEventArgs e)
     {
-        if (!_syncing && sender is RadioButton { Tag: string tag } && Enum.TryParse<ThemePreference>(tag, out var theme))
+        if (!_syncing && sender is RadioButton { Tag: string tag } && Enum.TryParse<ThemePreference>(tag, out ThemePreference theme))
         {
             // Applied straight away; ThemeService writes the Theme key.
             ThemeService.SetPreference(theme);
@@ -74,7 +74,7 @@ public sealed partial class SettingsView : UserControl
 
     private void OnMotionChecked(object sender, RoutedEventArgs e)
     {
-        if (!_syncing && sender is RadioButton { Tag: string tag } && Enum.TryParse<ReducedMotionPreference>(tag, out var motion))
+        if (!_syncing && sender is RadioButton { Tag: string tag } && Enum.TryParse<ReducedMotionPreference>(tag, out ReducedMotionPreference motion))
         {
             SettingsService.Current.ReducedMotion = motion;
             GaugeMotion.Preference = motion;

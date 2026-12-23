@@ -13,40 +13,40 @@ public class KeyChordTests
     [Fact]
     public void GThenRWithinTheWindowCompletes()
     {
-        var chord = Create();
-        Assert.Null(chord.Press('G', out var first));
+        KeyChord chord = Create();
+        Assert.Null(chord.Press('G', out bool first));
         Assert.True(first);
         _now = _now.AddMilliseconds(1100);
-        Assert.Equal('R', chord.Press('r', out var second));
+        Assert.Equal('R', chord.Press('r', out bool second));
         Assert.True(second);
     }
 
     [Fact]
     public void GThenRAfter1300MsDoesNothing()
     {
-        var chord = Create();
+        KeyChord chord = Create();
         chord.Press('G', out _);
         _now = _now.AddMilliseconds(1300);
-        Assert.Null(chord.Press('R', out var consumed));
+        Assert.Null(chord.Press('R', out bool consumed));
         Assert.False(consumed);
     }
 
     [Fact]
     public void ALetterWithoutGIsNotConsumed()
     {
-        var chord = Create();
-        Assert.Null(chord.Press('F', out var consumed));
+        KeyChord chord = Create();
+        Assert.Null(chord.Press('F', out bool consumed));
         Assert.False(consumed);
     }
 
     [Fact]
     public void ResetAbandonsThePendingChord()
     {
-        var chord = Create();
+        KeyChord chord = Create();
         chord.Press('G', out _);
         chord.Reset();
         Assert.False(chord.IsPending);
-        Assert.Null(chord.Press('C', out var consumed));
+        Assert.Null(chord.Press('C', out bool consumed));
         Assert.False(consumed);
     }
 }
@@ -58,10 +58,10 @@ public class SelectionHistoryTests
     [Fact]
     public void BackAndForwardWalkTheSelections()
     {
-        var history = new SelectionHistory<Item>();
-        var a = new Item("A");
-        var b = new Item("B");
-        var c = new Item("C");
+        SelectionHistory<Item> history = new();
+        Item a = new("A");
+        Item b = new("B");
+        Item c = new("C");
         history.Push(a);
         history.Push(b);
         history.Push(c);
@@ -75,11 +75,11 @@ public class SelectionHistoryTests
     [Fact]
     public void SelectingAfterGoingBackDropsTheForwardHistory()
     {
-        var history = new SelectionHistory<Item>();
-        var a = new Item("A");
-        var b = new Item("B");
-        var c = new Item("C");
-        var d = new Item("D");
+        SelectionHistory<Item> history = new();
+        Item a = new("A");
+        Item b = new("B");
+        Item c = new("C");
+        Item d = new("D");
         history.Push(a);
         history.Push(b);
         history.Push(c);
@@ -96,11 +96,11 @@ public class SelectionHistoryTests
     [Fact]
     public void HistoryIsCappedAt100()
     {
-        var history = new SelectionHistory<Item>();
-        var items = Enumerable.Range(0, 150).Select(i => new Item(i.ToString())).ToList();
+        SelectionHistory<Item> history = new();
+        List<Item> items = Enumerable.Range(0, 150).Select(i => new Item(i.ToString())).ToList();
         items.ForEach(history.Push);
 
-        var steps = 0;
+        int steps = 0;
         while (history.Back() is not null)
         {
             steps++;
@@ -113,7 +113,7 @@ public class SelectionHistoryTests
     [Fact]
     public void ClearForgetsEverything()
     {
-        var history = new SelectionHistory<Item>();
+        SelectionHistory<Item> history = new();
         history.Push(new Item("A"));
         history.Push(new Item("B"));
         history.Clear();

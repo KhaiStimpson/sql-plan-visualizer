@@ -46,17 +46,17 @@ public sealed class PlanObjectProvider : ICompletionProvider
             return;
         }
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
             HarvestObjectName(node.ObjectName);
 
-            foreach (var output in node.OutputList)
+            foreach (string output in node.OutputList)
             {
                 HarvestColumn(output);
             }
         }
 
-        foreach (var parameter in statement.Summary.Parameters)
+        foreach (ParameterInfo parameter in statement.Summary.Parameters)
         {
             if (!string.IsNullOrEmpty(parameter.Name) && !_parameters.Contains(parameter.Name, StringComparer.OrdinalIgnoreCase))
             {
@@ -66,10 +66,10 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
         // Missing-index findings name columns the plan never output; they are still real
         // columns of a real table and are exactly what you are about to type.
-        foreach (var suggestion in statement.MissingIndexes)
+        foreach (MissingIndexSuggestion suggestion in statement.MissingIndexes)
         {
-            var qualifier = suggestion.Table.Trim('[', ']');
-            foreach (var column in suggestion.EqualityColumns
+            string qualifier = suggestion.Table.Trim('[', ']');
+            foreach (string? column in suggestion.EqualityColumns
                          .Concat(suggestion.InequalityColumns)
                          .Concat(suggestion.IncludedColumns))
             {
@@ -90,16 +90,16 @@ public sealed class PlanObjectProvider : ICompletionProvider
             return;
         }
 
-        var text = objectName;
-        var alias = string.Empty;
-        var asIndex = text.IndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
+        string text = objectName;
+        string alias = string.Empty;
+        int asIndex = text.IndexOf(" AS ", StringComparison.OrdinalIgnoreCase);
         if (asIndex >= 0)
         {
-            var tail = text[(asIndex + 4)..];
+            string tail = text[(asIndex + 4)..];
             text = text[..asIndex];
 
             // The index, when present, is dotted onto the alias rather than the table.
-            var dot = tail.IndexOf('.');
+            int dot = tail.IndexOf('.');
             if (dot >= 0)
             {
                 alias = tail[..dot];
@@ -111,7 +111,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
             }
         }
 
-        var parts = text.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        string[] parts = text.Split('.', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length == 0)
         {
             return;
@@ -125,7 +125,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
             parts = parts[..^1];
         }
 
-        var table = new HarvestedTable(
+        HarvestedTable table = new(
             parts.Length > 1 ? parts[^2] : string.Empty,
             parts[^1]);
 
@@ -151,9 +151,9 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
     private void HarvestColumn(string output)
     {
-        var dot = output.LastIndexOf('.');
-        var qualifier = dot > 0 ? output[..dot] : string.Empty;
-        var column = dot > 0 ? output[(dot + 1)..] : output;
+        int dot = output.LastIndexOf('.');
+        string qualifier = dot > 0 ? output[..dot] : string.Empty;
+        string column = dot > 0 ? output[(dot + 1)..] : output;
         AddColumn(qualifier, column);
     }
 
@@ -178,7 +178,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
             return;
         }
 
-        if (!_columnsByQualifier.TryGetValue(qualifier, out var list))
+        if (!_columnsByQualifier.TryGetValue(qualifier, out List<string>? list))
         {
             list = [];
             _columnsByQualifier[qualifier] = list;
@@ -194,7 +194,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
     {
         if (context.IsVariableContext)
         {
-            foreach (var parameter in _parameters)
+            foreach (string parameter in _parameters)
             {
                 yield return new CompletionItem
                 {
@@ -211,7 +211,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
         if (context.IsAfterDot)
         {
-            foreach (var item in ColumnsFor(context))
+            foreach (CompletionItem item in ColumnsFor(context))
             {
                 yield return item;
             }
@@ -221,7 +221,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
         // Aliases the statement already declares beat everything: after typing "o" in a WHERE
         // clause of a query that says "FROM dbo.Orders AS o", "o" is the answer.
-        foreach (var table in context.TablesInScope)
+        foreach (TableInScope table in context.TablesInScope)
         {
             if (string.IsNullOrEmpty(table.Alias))
             {
@@ -238,10 +238,10 @@ public sealed class PlanObjectProvider : ICompletionProvider
             };
         }
 
-        var wantsTables = context.Clause is SqlClause.From or SqlClause.Join
+        bool wantsTables = context.Clause is SqlClause.From or SqlClause.Join
             or SqlClause.Into or SqlClause.Update or SqlClause.Unknown;
 
-        foreach (var table in _tables)
+        foreach (HarvestedTable table in _tables)
         {
             yield return new CompletionItem
             {
@@ -256,7 +256,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
         if (context.Clause is SqlClause.From or SqlClause.Join)
         {
             // Index names only make sense in a hint, which is a FROM-clause construct.
-            foreach (var (name, table) in _indexes)
+            foreach ((string? name, string? table) in _indexes)
             {
                 yield return new CompletionItem
                 {
@@ -269,7 +269,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
             }
         }
 
-        foreach (var column in _allColumns)
+        foreach (string column in _allColumns)
         {
             yield return new CompletionItem
             {
@@ -284,10 +284,10 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
     private IEnumerable<CompletionItem> ColumnsFor(CompletionContext context)
     {
-        var qualifier = context.Qualifier;
-        var names = new List<string>();
+        string qualifier = context.Qualifier;
+        List<string> names = new();
 
-        if (_columnsByQualifier.TryGetValue(qualifier, out var direct))
+        if (_columnsByQualifier.TryGetValue(qualifier, out List<string>? direct))
         {
             names.AddRange(direct);
         }
@@ -296,16 +296,16 @@ public sealed class PlanObjectProvider : ICompletionProvider
         // alias differs, fall back to the table the alias resolves to.
         if (context.QualifiedTable is { } table)
         {
-            foreach (var key in new[] { table.Name, table.Display, table.Alias })
+            foreach (string? key in new[] { table.Name, table.Display, table.Alias })
             {
-                if (!string.IsNullOrEmpty(key) && _columnsByQualifier.TryGetValue(key, out var viaTable))
+                if (!string.IsNullOrEmpty(key) && _columnsByQualifier.TryGetValue(key, out List<string>? viaTable))
                 {
                     names.AddRange(viaTable.Except(names, StringComparer.OrdinalIgnoreCase));
                 }
             }
         }
 
-        foreach (var column in names.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string? column in names.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             yield return new CompletionItem
             {
@@ -320,7 +320,7 @@ public sealed class PlanObjectProvider : ICompletionProvider
 
     private string OwnerOf(string column)
     {
-        foreach (var (qualifier, columns) in _columnsByQualifier)
+        foreach ((string? qualifier, List<string>? columns) in _columnsByQualifier)
         {
             if (columns.Contains(column, StringComparer.OrdinalIgnoreCase))
             {

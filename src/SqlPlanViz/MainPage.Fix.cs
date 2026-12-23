@@ -83,13 +83,13 @@ public sealed partial class MainPage
         }
 
         _applyingFix = true;
-        var fix = ViewModel.Fix;
+        FixViewModel fix = ViewModel.Fix;
         try
         {
             fix.ErrorMessage = null;
-            var textBefore = SqlEditor.Text;
-            var plan = ViewModel.RebuildFixForApply(textBefore);
-            var rewrites = FixViewModel.Rewrites(plan);
+            string textBefore = SqlEditor.Text;
+            FixPlan plan = ViewModel.RebuildFixForApply(textBefore);
+            IReadOnlyList<ProposedChange> rewrites = FixViewModel.Rewrites(plan);
             IReadOnlyList<ProposedChange> scripts = includeDatabaseChanges ? FixViewModel.DatabaseScripts(plan) : [];
             if (rewrites.Count == 0 && scripts.Count == 0)
             {
@@ -97,7 +97,7 @@ public sealed partial class MainPage
                 return;
             }
 
-            var connected = ViewModel.Connection.HasTarget;
+            bool connected = ViewModel.Connection.HasTarget;
             if (scripts.Count > 0 && connected && !await ConfirmScriptsAsync(scripts))
             {
                 return;
@@ -106,7 +106,7 @@ public sealed partial class MainPage
             string? textAfter = null;
             if (rewrites.Count > 0)
             {
-                var rewritten = plan.ApplyEdits(rewrites);
+                string rewritten = plan.ApplyEdits(rewrites);
                 if (SqlEditor.ReplaceAll(rewritten))
                 {
                     textAfter = rewritten;
@@ -177,8 +177,8 @@ public sealed partial class MainPage
     /// <summary>The Gauge confirmation for database scripts: server named, scripts listed, a tick box first.</summary>
     private async Task<bool> ConfirmScriptsAsync(IReadOnlyList<ProposedChange> scripts)
     {
-        var view = new ConfirmScriptDialog(ViewModel.Connection, scripts);
-        var dialog = CreateDialog("Change the database?", view.Subtitle, view);
+        ConfirmScriptDialog view = new(ViewModel.Connection, scripts);
+        ContentDialog dialog = CreateDialog("Change the database?", view.Subtitle, view);
         dialog.PrimaryButtonText = view.RunButtonText;
         dialog.CloseButtonText = "Cancel";
 
@@ -202,14 +202,14 @@ public sealed partial class MainPage
     /// </summary>
     private async Task RevertFixAsync()
     {
-        var fix = ViewModel.Fix;
+        FixViewModel fix = ViewModel.Fix;
         if (!fix.CanRevert || ViewModel.Editor.IsBusy)
         {
             return;
         }
 
-        var before = fix.TextBeforeApply!;
-        var undone = fix.TextAfterApply is { } after
+        string before = fix.TextBeforeApply!;
+        bool undone = fix.TextAfterApply is { } after
                      && SqlEditor.Text == after
                      && SqlEditor.Undo()
                      && SqlEditor.Text == before;
@@ -242,9 +242,9 @@ public sealed partial class MainPage
             return;
         }
 
-        var plan = ViewModel.RebuildFixForApply(SqlEditor.Text);
-        var rewrites = FixViewModel.Rewrites(plan);
-        var sql = rewrites.Count > 0 ? plan.ApplyEdits(rewrites) : SqlEditor.Text;
+        FixPlan plan = ViewModel.RebuildFixForApply(SqlEditor.Text);
+        IReadOnlyList<ProposedChange> rewrites = FixViewModel.Rewrites(plan);
+        string sql = rewrites.Count > 0 ? plan.ApplyEdits(rewrites) : SqlEditor.Text;
         CopyText(FixDiff.ComposeCopyText(sql, FixViewModel.DatabaseScripts(plan)));
     }
 
@@ -267,7 +267,7 @@ public sealed partial class MainPage
             return;
         }
 
-        var package = new DataPackage();
+        DataPackage package = new();
         package.SetText(text);
         Clipboard.SetContent(package);
     }
@@ -313,7 +313,7 @@ public sealed partial class MainPage
         }
         else if (step.Line is int line && line >= 1 && line <= SqlEditor.Document.LineCount)
         {
-            var start = SqlEditor.Document.GetLineStart(line - 1);
+            int start = SqlEditor.Document.GetLineStart(line - 1);
             SqlEditor.HighlightClause(start, SqlEditor.Document.GetLineLength(line - 1));
             SqlEditor.SelectRange(start, 0);
         }
@@ -366,7 +366,7 @@ public sealed partial class MainPage
             return;
         }
 
-        var none = new RoutedEventArgs();
+        RoutedEventArgs none = new();
         commands.Add(new("View", "Toggle blame colouring", () =>
         {
             SetViewMode(ViewMode.Tree);
@@ -379,14 +379,14 @@ public sealed partial class MainPage
         }));
 
         string[] metrics = ["Subtree cost", "Operator cost", "Actual rows", "Elapsed time", "Self time", "Efficiency", "Estimate skew"];
-        for (var i = 0; i < metrics.Length; i++)
+        for (int i = 0; i < metrics.Length; i++)
         {
             if (i >= 2 && !ViewModel.RuntimeMetricsAvailable)
             {
                 break;
             }
 
-            var index = i;
+            int index = i;
             commands.Add(new("View", $"Weigh nodes by {metrics[i].ToLowerInvariant()}", () =>
             {
                 SetViewMode(ViewMode.Tree);

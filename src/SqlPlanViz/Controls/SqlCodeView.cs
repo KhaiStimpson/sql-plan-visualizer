@@ -76,7 +76,7 @@ public sealed class SqlCodeView : UserControl
     /// clicking through operators does not rebuild the pane each time.</summary>
     public void SetSource(string? sql, bool formatted)
     {
-        var source = sql ?? string.Empty;
+        string source = sql ?? string.Empty;
         if (_source == source && _formatted == formatted)
         {
             return;
@@ -119,7 +119,7 @@ public sealed class SqlCodeView : UserControl
 
     private SolidColorBrush Brush(SqlTokenKind kind)
     {
-        if (!_brushes.TryGetValue(kind, out var brush))
+        if (!_brushes.TryGetValue(kind, out SolidColorBrush? brush))
         {
             brush = new SolidColorBrush(_palette.ForKind(kind));
             _brushes[kind] = brush;
@@ -137,15 +137,15 @@ public sealed class SqlCodeView : UserControl
         _rows.Clear();
         _highlighted.Clear();
 
-        var tokens = SqlTokenizer.Tokenize(Text);
-        var tokenIndex = 0;
-        var number = 0;
-        var position = 0;
+        IReadOnlyList<SqlToken> tokens = SqlTokenizer.Tokenize(Text);
+        int tokenIndex = 0;
+        int number = 0;
+        int position = 0;
 
         while (true)
         {
-            var newline = Text.IndexOf('\n', position);
-            var length = (newline < 0 ? Text.Length : newline) - position;
+            int newline = Text.IndexOf('\n', position);
+            int length = (newline < 0 ? Text.Length : newline) - position;
 
             if (++number > MaxRenderedLines)
             {
@@ -168,13 +168,13 @@ public sealed class SqlCodeView : UserControl
 
     private void AddLine(int number, int start, int length, IReadOnlyList<SqlToken> tokens, ref int tokenIndex)
     {
-        var end = start + length;
+        int end = start + length;
         while (tokenIndex < tokens.Count && tokens[tokenIndex].End <= start)
         {
             tokenIndex++;
         }
 
-        var code = new TextBlock
+        TextBlock code = new()
         {
             FontFamily = _mono,
             FontSize = 12,
@@ -185,11 +185,11 @@ public sealed class SqlCodeView : UserControl
 
         // A token can straddle the line break (a block comment, an indent run), so clip rather
         // than assume tokens and lines line up.
-        for (var probe = tokenIndex; probe < tokens.Count && tokens[probe].Start < end; probe++)
+        for (int probe = tokenIndex; probe < tokens.Count && tokens[probe].Start < end; probe++)
         {
-            var token = tokens[probe];
-            var from = Math.Max(token.Start, start);
-            var to = Math.Min(token.End, end);
+            SqlToken token = tokens[probe];
+            int from = Math.Max(token.Start, start);
+            int to = Math.Min(token.End, end);
             if (to > from)
             {
                 code.Inlines.Add(new Run { Text = Text[from..to], Foreground = Brush(token.Kind) });
@@ -202,14 +202,14 @@ public sealed class SqlCodeView : UserControl
             code.Inlines.Add(new Run { Text = " " });
         }
 
-        var accent = new Border { Width = 3, Background = _transparent };
+        Border accent = new() { Width = 3, Background = _transparent };
 
-        var row = new Grid { Background = _transparent };
+        Grid row = new() { Background = _transparent };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(GutterWidth) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var gutter = new TextBlock
+        TextBlock gutter = new()
         {
             FontFamily = _mono,
             FontSize = 12,
@@ -242,7 +242,7 @@ public sealed class SqlCodeView : UserControl
     {
         // Only the previously marked lines are cleared: touching every TextBlock in a long
         // statement on every operator click is the one thing that would make this pane feel slow.
-        foreach (var line in _highlighted)
+        foreach (CodeLine line in _highlighted)
         {
             line.Text.TextHighlighters.Clear();
             line.Row.Background = _transparent;
@@ -256,16 +256,16 @@ public sealed class SqlCodeView : UserControl
             return;
         }
 
-        var (spanStart, spanLength) = span;
-        var spanEnd = spanStart + spanLength;
+        (int spanStart, int spanLength) = span;
+        int spanEnd = spanStart + spanLength;
         FrameworkElement? target = null;
 
-        foreach (var line in _rows)
+        foreach (CodeLine line in _rows)
         {
-            var lineEnd = line.Start + line.Length;
+            int lineEnd = line.Start + line.Length;
 
             // A blank line inside the span still belongs to it, but has no characters to paint.
-            var touches = line.Length == 0
+            bool touches = line.Length == 0
                 ? spanStart <= line.Start && spanEnd > line.Start
                 : spanStart < lineEnd && spanEnd > line.Start;
             if (!touches)
@@ -273,11 +273,11 @@ public sealed class SqlCodeView : UserControl
                 continue;
             }
 
-            var from = Math.Max(0, spanStart - line.Start);
-            var to = Math.Min(line.Length, spanEnd - line.Start);
+            int from = Math.Max(0, spanStart - line.Start);
+            int to = Math.Min(line.Length, spanEnd - line.Start);
             if (to > from)
             {
-                var highlighter = new TextHighlighter { Background = _spanBrush };
+                TextHighlighter highlighter = new() { Background = _spanBrush };
                 highlighter.Ranges.Add(new TextRange { StartIndex = from, Length = to - from });
                 line.Text.TextHighlighters.Add(highlighter);
             }
@@ -313,8 +313,8 @@ public sealed class SqlCodeView : UserControl
             return false;
         }
 
-        var offset = row.TransformToVisual(_scroll).TransformPoint(new Point(0, 0)).Y + _scroll.VerticalOffset;
-        var centred = offset - Math.Max(0, (_scroll.ViewportHeight - row.ActualHeight) / 2);
+        double offset = row.TransformToVisual(_scroll).TransformPoint(new Point(0, 0)).Y + _scroll.VerticalOffset;
+        double centred = offset - Math.Max(0, (_scroll.ViewportHeight - row.ActualHeight) / 2);
         return _scroll.ChangeView(0, Math.Max(0, centred), null);
     }
 

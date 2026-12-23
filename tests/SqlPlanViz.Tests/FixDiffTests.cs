@@ -18,9 +18,9 @@ public sealed class FixDiffTests
     [Fact]
     public void Rewrite_shows_the_edited_line_removed_and_added_with_one_line_of_context()
     {
-        var edit = EditFor(Sql, "YEAR(o.OrderDate) = 2024", "o.OrderDate >= '2024-01-01' AND o.OrderDate < '2025-01-01'");
+        SqlEdit edit = EditFor(Sql, "YEAR(o.OrderDate) = 2024", "o.OrderDate >= '2024-01-01' AND o.OrderDate < '2025-01-01'");
 
-        var lines = FixDiff.ForEdits(Sql, [edit]);
+        IReadOnlyList<DiffLine> lines = FixDiff.ForEdits(Sql, [edit]);
 
         Assert.Collection(
             lines,
@@ -36,11 +36,11 @@ public sealed class FixDiffTests
     [Fact]
     public void An_edit_that_adds_lines_numbers_the_added_lines_after_the_change()
     {
-        var edit = EditFor(Sql, "YEAR(o.OrderDate) = 2024", "o.OrderDate >= '2024-01-01'\r\n  AND o.OrderDate < '2025-01-01'");
+        SqlEdit edit = EditFor(Sql, "YEAR(o.OrderDate) = 2024", "o.OrderDate >= '2024-01-01'\r\n  AND o.OrderDate < '2025-01-01'");
 
-        var lines = FixDiff.ForEdits(Sql, [edit]);
+        IReadOnlyList<DiffLine> lines = FixDiff.ForEdits(Sql, [edit]);
 
-        var added = lines.Where(l => l.Kind == DiffLineKind.Added).ToList();
+        List<DiffLine> added = lines.Where(l => l.Kind == DiffLineKind.Added).ToList();
         Assert.Equal([4, 5], added.Select(l => l.Number!.Value));
         Assert.Equal("  AND o.OrderDate < '2025-01-01'", added[1].Text);
 
@@ -52,11 +52,11 @@ public sealed class FixDiffTests
     [Fact]
     public void Distant_edits_become_separate_hunks_with_a_gap_row()
     {
-        var sql = string.Join("\n", Enumerable.Range(1, 10).Select(i => $"line {i}"));
-        var first = EditFor(sql, "line 2", "LINE 2");
-        var second = EditFor(sql, "line 9", "LINE 9");
+        string sql = string.Join("\n", Enumerable.Range(1, 10).Select(i => $"line {i}"));
+        SqlEdit first = EditFor(sql, "line 2", "LINE 2");
+        SqlEdit second = EditFor(sql, "line 9", "LINE 9");
 
-        var lines = FixDiff.ForEdits(sql, [second, first]);
+        IReadOnlyList<DiffLine> lines = FixDiff.ForEdits(sql, [second, first]);
 
         Assert.Single(lines, l => l.Kind == DiffLineKind.Gap);
         Assert.Equal(
@@ -67,8 +67,8 @@ public sealed class FixDiffTests
     [Fact]
     public void Adjacent_context_is_not_repeated_between_nearby_hunks()
     {
-        var sql = "a\nb\nc\nd\ne";
-        var lines = FixDiff.ForEdits(sql, [EditFor(sql, "b", "B"), EditFor(sql, "d", "D")]);
+        string sql = "a\nb\nc\nd\ne";
+        IReadOnlyList<DiffLine> lines = FixDiff.ForEdits(sql, [EditFor(sql, "b", "B"), EditFor(sql, "d", "D")]);
 
         Assert.DoesNotContain(lines, l => l.Kind == DiffLineKind.Gap);
         Assert.Single(lines, l => l.Kind == DiffLineKind.Context && l.Number == 3);
@@ -83,7 +83,7 @@ public sealed class FixDiffTests
     [Fact]
     public void Script_lines_are_all_added_and_numbered_from_one()
     {
-        var lines = FixDiff.ForScript("CREATE NONCLUSTERED INDEX [IX_Orders_CustomerId_OrderDate]\r\nON [dbo].[Orders] ([CustomerId], [OrderDate] DESC)\r\nINCLUDE ([Total]);\r\n");
+        IReadOnlyList<DiffLine> lines = FixDiff.ForScript("CREATE NONCLUSTERED INDEX [IX_Orders_CustomerId_OrderDate]\r\nON [dbo].[Orders] ([CustomerId], [OrderDate] DESC)\r\nINCLUDE ([Total]);\r\n");
 
         Assert.Equal(3, lines.Count);
         Assert.All(lines, l => Assert.Equal(DiffLineKind.Added, l.Kind));
@@ -93,7 +93,7 @@ public sealed class FixDiffTests
     [Fact]
     public void Copy_text_puts_the_query_first_then_each_script_after_go()
     {
-        var index = new ProposedChange
+        ProposedChange index = new()
         {
             Title = "Add one index",
             Kind = ChangeKind.Index,
@@ -102,7 +102,7 @@ public sealed class FixDiffTests
             Script = "CREATE INDEX IX ON dbo.Orders (CustomerId);",
         };
 
-        var text = FixDiff.ComposeCopyText("SELECT 1;", [index]);
+        string text = FixDiff.ComposeCopyText("SELECT 1;", [index]);
 
         Assert.Equal("SELECT 1;\r\nGO\r\n\r\n-- Add one index\r\nCREATE INDEX IX ON dbo.Orders (CustomerId);\r\n".Replace("\r\n", Environment.NewLine), text);
     }
@@ -110,7 +110,7 @@ public sealed class FixDiffTests
     [Fact]
     public void Batches_split_on_go_lines_only()
     {
-        var batches = FixDiff.SplitBatches("CREATE INDEX a ON t (c);\r\nGO\r\nUPDATE STATISTICS t;\ngo -- done\nSELECT 'GO';");
+        IReadOnlyList<string> batches = FixDiff.SplitBatches("CREATE INDEX a ON t (c);\r\nGO\r\nUPDATE STATISTICS t;\ngo -- done\nSELECT 'GO';");
 
         Assert.Equal(["CREATE INDEX a ON t (c);", "UPDATE STATISTICS t;", "SELECT 'GO';"], batches);
     }

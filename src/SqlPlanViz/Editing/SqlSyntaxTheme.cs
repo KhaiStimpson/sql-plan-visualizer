@@ -1,6 +1,7 @@
 using Microsoft.UI;
 using SqlPlanViz.Themes;
 using Windows.UI;
+using Windows.UI.ViewManagement;
 
 namespace SqlPlanViz.Editing;
 
@@ -116,12 +117,12 @@ public sealed class SqlSyntaxTheme
             return For(isDark);
         }
 
-        var ui = new Windows.UI.ViewManagement.UISettings();
-        var window = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.Window);
-        var text = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.WindowText);
-        var highlight = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.Highlight);
-        var gray = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.GrayText);
-        var link = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.Hotlight);
+        UISettings ui = new();
+        Color window = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.Window);
+        Color text = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.WindowText);
+        Color highlight = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.Highlight);
+        Color gray = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.GrayText);
+        Color link = ui.UIElementColor(Windows.UI.ViewManagement.UIElementType.Hotlight);
         return new SqlSyntaxTheme
         {
             IsDark = isDark,
@@ -170,7 +171,7 @@ public sealed class SqlSyntaxTheme
     /// </summary>
     public static SqlSyntaxTheme For(bool isDark)
     {
-        var t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
+        GaugeTokenSet t = isDark ? GaugeTokens.Dark : GaugeTokens.Light;
         return new SqlSyntaxTheme
         {
             IsDark = isDark,

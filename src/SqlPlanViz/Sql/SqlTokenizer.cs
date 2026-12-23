@@ -35,17 +35,17 @@ public static class SqlTokenizer
 {
     public static IReadOnlyList<SqlToken> Tokenize(string sql)
     {
-        var tokens = new List<SqlToken>();
+        List<SqlToken> tokens = new();
         if (string.IsNullOrEmpty(sql))
         {
             return tokens;
         }
 
-        var i = 0;
+        int i = 0;
         while (i < sql.Length)
         {
-            var start = i;
-            var c = sql[i];
+            int start = i;
+            char c = sql[i];
 
             void Add(SqlTokenKind kind) => tokens.Add(new SqlToken(kind, start, i - start));
 
@@ -76,7 +76,7 @@ public static class SqlTokenizer
                 i += 2;
 
                 // T-SQL block comments nest, so a naive scan to the first */ would end early.
-                var depth = 1;
+                int depth = 1;
                 while (i < sql.Length && depth > 0)
                 {
                     if (sql[i] == '/' && Peek(sql, i + 1) == '*')
@@ -208,7 +208,7 @@ public static class SqlTokenizer
 
                     if (i < sql.Length && sql[i] is 'e' or 'E')
                     {
-                        var beforeExponent = i;
+                        int beforeExponent = i;
                         i++;
                         if (i < sql.Length && sql[i] is '+' or '-')
                         {
@@ -256,7 +256,7 @@ public static class SqlTokenizer
                     i++;
                 }
 
-                var word = sql[start..i];
+                string word = sql[start..i];
                 Add(Classify(word, sql, i));
                 continue;
             }
@@ -289,7 +289,7 @@ public static class SqlTokenizer
     /// <summary>The next token that carries meaning — whitespace and comments skipped.</summary>
     public static int NextSignificant(IReadOnlyList<SqlToken> tokens, int index)
     {
-        for (var i = index; i < tokens.Count; i++)
+        for (int i = index; i < tokens.Count; i++)
         {
             if (tokens[i].Kind is not (SqlTokenKind.Whitespace or SqlTokenKind.Comment))
             {

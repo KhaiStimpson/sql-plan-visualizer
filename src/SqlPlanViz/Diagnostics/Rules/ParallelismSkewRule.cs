@@ -13,19 +13,19 @@ public sealed class ParallelismSkewRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
             if (!node.HasThreadSkew)
             {
                 continue;
             }
 
-            var mean = node.PerThread.Average(t => t.ActualRows);
-            var busiest = node.PerThread.OrderByDescending(t => t.ActualRows).First();
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = node.ObjectName ?? node.PhysicalOp;
+            double mean = node.PerThread.Average(t => t.ActualRows);
+            ThreadRuntime busiest = node.PerThread.OrderByDescending(t => t.ActualRows).First();
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = node.ObjectName ?? node.PhysicalOp;
 
             yield return new PlanFinding
             {

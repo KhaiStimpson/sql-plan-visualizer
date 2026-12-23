@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -31,7 +32,7 @@ public sealed partial class LoadingBar : UserControl
     {
         InitializeComponent();
 
-        var queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        DispatcherQueue queue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
 #pragma warning disable SR5000 // This is where LoadingGate gets its real clock; tests pass their own.
         _gate = new LoadingGate(SetShown, (delay, action) => Schedule(queue, delay, action), () => DateTime.UtcNow);
 #pragma warning restore SR5000
@@ -67,7 +68,7 @@ public sealed partial class LoadingBar : UserControl
     {
         _loop?.Stop();
         _loop = null;
-        var width = ActualWidth;
+        double width = ActualWidth;
         Segment.Width = Math.Max(8, width * SegmentFraction);
         Track.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, Math.Max(0, width), Math.Max(0, ActualHeight)) };
         if (Visibility != Visibility.Visible || width <= 0 || GaugeMotion.Reduced)
@@ -76,7 +77,7 @@ public sealed partial class LoadingBar : UserControl
             return;
         }
 
-        var animation = new DoubleAnimationUsingKeyFrames { RepeatBehavior = RepeatBehavior.Forever };
+        DoubleAnimationUsingKeyFrames animation = new() { RepeatBehavior = RepeatBehavior.Forever };
         animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = -Segment.Width });
         animation.KeyFrames.Add(new SplineDoubleKeyFrame
         {
@@ -93,7 +94,7 @@ public sealed partial class LoadingBar : UserControl
 
     private static IDisposable Schedule(Microsoft.UI.Dispatching.DispatcherQueue queue, TimeSpan delay, Action action)
     {
-        var timer = queue.CreateTimer();
+        DispatcherQueueTimer timer = queue.CreateTimer();
         timer.Interval = delay;
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>

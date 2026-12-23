@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using SqlPlanViz.Capture;
+using SqlPlanViz.Themes;
 
 namespace SqlPlanViz.Views;
 
@@ -46,7 +48,7 @@ public sealed partial class ConnectView : UserControl
     /// </summary>
     private void TryPrefillPassword(string server, string userId)
     {
-        var stored = _passwords.Retrieve(server, userId);
+        string? stored = _passwords.Retrieve(server, userId);
         if (stored is null)
         {
             return;
@@ -88,7 +90,7 @@ public sealed partial class ConnectView : UserControl
         set
         {
             _connectOnly = value;
-            var visibility = value ? Visibility.Collapsed : Visibility.Visible;
+            Visibility visibility = value ? Visibility.Collapsed : Visibility.Visible;
             QueryPanel.Visibility = visibility;
             ModePanel.Visibility = visibility;
         }
@@ -153,7 +155,7 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        var match = _recentConnections.FirstOrDefault(
+        RecentConnection? match = _recentConnections.FirstOrDefault(
             c => string.Equals(c.Server, server, StringComparison.OrdinalIgnoreCase));
         if (match is null)
         {
@@ -168,7 +170,7 @@ public sealed partial class ConnectView : UserControl
 
     private List<string> DistinctServers(string? term)
     {
-        var needle = term?.Trim() ?? string.Empty;
+        string needle = term?.Trim() ?? string.Empty;
         return _recentConnections
             .Select(c => c.Server)
             .Where(s => !string.IsNullOrWhiteSpace(s))
@@ -179,8 +181,8 @@ public sealed partial class ConnectView : UserControl
 
     private List<string> DistinctDatabases(string? server, string? term)
     {
-        var host = server?.Trim() ?? string.Empty;
-        var needle = term?.Trim() ?? string.Empty;
+        string host = server?.Trim() ?? string.Empty;
+        string needle = term?.Trim() ?? string.Empty;
         return _recentConnections
             .Where(c => host.Length == 0 || string.Equals(c.Server, host, StringComparison.OrdinalIgnoreCase))
             .Select(c => c.Database)
@@ -197,7 +199,7 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        var useRaw = EntryModeIndex == 1;
+        bool useRaw = EntryModeIndex == 1;
         DetailsPanel.Visibility = useRaw ? Visibility.Collapsed : Visibility.Visible;
         ConnectionStringPanel.Visibility = useRaw ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -273,7 +275,7 @@ public sealed partial class ConnectView : UserControl
 
     private void OnSaveProfile(object sender, RoutedEventArgs e)
     {
-        var name = ProfileNameBox.Text.Trim();
+        string name = ProfileNameBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
             ProfileResult.Text = "Enter a profile name.";
@@ -294,7 +296,7 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        var newName = ProfileNameBox.Text.Trim();
+        string newName = ProfileNameBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(newName))
         {
             ProfileResult.Text = "Type the new name in the profile-name box first.";
@@ -328,7 +330,7 @@ public sealed partial class ConnectView : UserControl
             return;
         }
 
-        var profile = _profiles.Get(name);
+        ConnectionProfile? profile = _profiles.Get(name);
         if (profile is null)
         {
             return;
@@ -379,15 +381,15 @@ public sealed partial class ConnectView : UserControl
     public async Task TestConnectionAsync()
     {
         Commit();
-        var tokens = Themes.GaugeTokens.For(ActualTheme);
+        GaugeTokenSet tokens = Themes.GaugeTokens.For(ActualTheme);
         TestResult.Visibility = Visibility.Visible;
         TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Fg2);
         TestResult.Text = "Connecting…";
 
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        Stopwatch stopwatch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
-            var banner = await _capture.TestConnectionAsync(_settings);
+            string banner = await _capture.TestConnectionAsync(_settings);
             TestResult.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(tokens.Fg1);
             TestResult.Text = $"Connected in {stopwatch.Elapsed.TotalSeconds:0.0} s";
             ToolTipService.SetToolTip(TestResult, banner);

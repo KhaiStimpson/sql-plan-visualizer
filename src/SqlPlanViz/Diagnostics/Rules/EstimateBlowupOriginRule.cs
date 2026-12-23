@@ -15,9 +15,9 @@ public sealed class EstimateBlowupOriginRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var node in statement.AllNodes)
+        foreach (PlanNode node in statement.AllNodes)
         {
             if (!node.HasBadEstimate)
             {
@@ -30,13 +30,13 @@ public sealed class EstimateBlowupOriginRule : IPlanRule
                 continue;
             }
 
-            var factor = node.EstimateErrorFactor!.Value;
-            var actual = node.ActualRows!.Value;
-            var estimated = node.EstimatedRowsTotal;
-            var direction = actual > estimated ? "under" : "over";
-            var target = node.ObjectName ?? node.PhysicalOp;
+            double factor = node.EstimateErrorFactor!.Value;
+            double actual = node.ActualRows!.Value;
+            double estimated = node.EstimatedRowsTotal;
+            string direction = actual > estimated ? "under" : "over";
+            string target = node.ObjectName ?? node.PhysicalOp;
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
 
             yield return new PlanFinding
             {

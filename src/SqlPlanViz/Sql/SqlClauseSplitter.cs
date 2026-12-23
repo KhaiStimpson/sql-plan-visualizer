@@ -28,20 +28,20 @@ public static class SqlClauseSplitter
             return [];
         }
 
-        var tokens = SqlTokenizer.Tokenize(sql);
-        var starts = new List<(int Offset, string Kind)>();
-        var depth = 0;
-        var previousUpper = string.Empty;
+        IReadOnlyList<SqlToken> tokens = SqlTokenizer.Tokenize(sql);
+        List<(int Offset, string Kind)> starts = new();
+        int depth = 0;
+        string previousUpper = string.Empty;
 
-        for (var index = 0; index < tokens.Count; index++)
+        for (int index = 0; index < tokens.Count; index++)
         {
-            var token = tokens[index];
+            SqlToken token = tokens[index];
             if (token.Kind is SqlTokenKind.Whitespace or SqlTokenKind.Comment)
             {
                 continue;
             }
 
-            var upper = token.Text(sql).ToUpperInvariant();
+            string upper = token.Text(sql).ToUpperInvariant();
 
             if (upper == "(")
             {
@@ -67,11 +67,11 @@ public static class SqlClauseSplitter
             return [new SqlClauseRegion(StatementKind, 0, sql.Length, Normalize(sql))];
         }
 
-        var regions = new List<SqlClauseRegion>(starts.Count);
-        for (var i = 0; i < starts.Count; i++)
+        List<SqlClauseRegion> regions = new(starts.Count);
+        for (int i = 0; i < starts.Count; i++)
         {
-            var start = starts[i].Offset;
-            var end = i + 1 < starts.Count ? starts[i + 1].Offset : sql.Length;
+            int start = starts[i].Offset;
+            int end = i + 1 < starts.Count ? starts[i + 1].Offset : sql.Length;
             while (end > start && (char.IsWhiteSpace(sql[end - 1]) || sql[end - 1] == ';'))
             {
                 end--;
@@ -92,8 +92,8 @@ public static class SqlClauseSplitter
     /// </summary>
     private static string Normalize(string text)
     {
-        var sb = new StringBuilder(text.Length);
-        foreach (var c in text)
+        StringBuilder sb = new(text.Length);
+        foreach (char c in text)
         {
             if (c is not ('[' or ']' or '"'))
             {
@@ -134,8 +134,8 @@ public static class SqlClauseSplitter
 
     private static bool LeadsToJoin(IReadOnlyList<SqlToken> tokens, int index, string sql)
     {
-        var probe = index;
-        for (var step = 0; step < 2; step++)
+        int probe = index;
+        for (int step = 0; step < 2; step++)
         {
             probe = SqlTokenizer.NextSignificant(tokens, probe + 1);
             if (probe < 0)
@@ -143,7 +143,7 @@ public static class SqlClauseSplitter
                 return false;
             }
 
-            var next = tokens[probe].Text(sql).ToUpperInvariant();
+            string next = tokens[probe].Text(sql).ToUpperInvariant();
             if (next is "JOIN" or "APPLY")
             {
                 return true;
@@ -160,7 +160,7 @@ public static class SqlClauseSplitter
 
     private static string NextSignificantUpper(IReadOnlyList<SqlToken> tokens, int index, string sql)
     {
-        var next = SqlTokenizer.NextSignificant(tokens, index + 1);
+        int next = SqlTokenizer.NextSignificant(tokens, index + 1);
         return next < 0 ? string.Empty : tokens[next].Text(sql).ToUpperInvariant();
     }
 

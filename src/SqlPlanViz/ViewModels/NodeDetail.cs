@@ -71,7 +71,7 @@ public sealed class NodeDetail
                 return $"Estimate was {Format.Factor(f)} out — worth a look, but not alarming.";
             }
 
-            var direction = (_node.ActualRows ?? 0) > _node.EstimatedRowsTotal ? "under" : "over";
+            string direction = (_node.ActualRows ?? 0) > _node.EstimatedRowsTotal ? "under" : "over";
             return $"Estimate {direction}shot by {Format.Factor(f)} — the classic bad-estimate signal.";
         }
     }
@@ -83,7 +83,7 @@ public sealed class NodeDetail
 
     private double Bar(double value)
     {
-        var max = Math.Max(_node.EstimatedRowsTotal, _node.ActualRows ?? 0);
+        double max = Math.Max(_node.EstimatedRowsTotal, _node.ActualRows ?? 0);
         if (max <= 0)
         {
             return 0;
@@ -107,7 +107,7 @@ public sealed class NodeDetail
     {
         get
         {
-            var total = _statement.Summary.TotalSubtreeCost;
+            double total = _statement.Summary.TotalSubtreeCost;
             return total <= 0
                 ? "–"
                 : Format.Percent(_node.EstimatedSubtreeCost / total) + " of the statement";
@@ -120,7 +120,7 @@ public sealed class NodeDetail
 
     private double CostSplit(double part)
     {
-        var total = _node.EstimatedCpuCost + _node.EstimatedIoCost;
+        double total = _node.EstimatedCpuCost + _node.EstimatedIoCost;
         return total <= 0 ? 0 : 100 * (part / total);
     }
 

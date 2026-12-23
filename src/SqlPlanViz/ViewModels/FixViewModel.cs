@@ -167,7 +167,7 @@ public sealed partial class FixViewModel : ObservableObject
         // fix was applied, never the session's pinned baseline: that may be a .sqlplan file
         // from another server, and comparing a live run against it claims a speed-up nobody
         // made.
-        var hasApplyComparison = _applyBaseline is not null
+        bool hasApplyComparison = _applyBaseline is not null
                                  && statement is not null
                                  && !ReferenceEquals(statement, _applyBaseline);
         _baseline = hasApplyComparison ? _applyBaseline : null;
@@ -182,7 +182,7 @@ public sealed partial class FixViewModel : ObservableObject
             ErrorMessage = null;
         }
 
-        var plan = statement is null ? FixPlan.Empty with { Verdict = string.Empty, Summary = string.Empty } : BuildPlan(statement, _sql, parserVersion);
+        FixPlan plan = statement is null ? FixPlan.Empty with { Verdict = string.Empty, Summary = string.Empty } : BuildPlan(statement, _sql, parserVersion);
 
         IReadOnlyList<ExecutionStep> today;
         IReadOnlyList<ExecutionStep> after = [];
@@ -213,7 +213,7 @@ public sealed partial class FixViewModel : ObservableObject
         }
 
         _sql = currentSql;
-        var plan = BuildPlan(_statement, currentSql, _parserVersion);
+        FixPlan plan = BuildPlan(_statement, currentSql, _parserVersion);
         Show(plan, _statement, [.. TodaySteps.Select(s => s.Step)], [.. AfterSteps.Select(s => s.Step)], Outcome);
         return plan;
     }
@@ -242,7 +242,7 @@ public sealed partial class FixViewModel : ObservableObject
         TextBeforeApply = textAfter is null ? null : textBefore;
         TextAfterApply = textAfter;
 
-        var causes = plan.Causes.Where(cause => cause.Changes.Any(applied.Contains)).ToList();
+        List<RootCause> causes = plan.Causes.Where(cause => cause.Changes.Any(applied.Contains)).ToList();
         if (causes.Count == 0)
         {
             causes = [.. plan.Causes];
@@ -281,34 +281,34 @@ public sealed partial class FixViewModel : ObservableObject
         Outcome = outcome;
 
         Changes.Clear();
-        var number = 1;
-        foreach (var change in plan.Changes)
+        int number = 1;
+        foreach (ProposedChange change in plan.Changes)
         {
             Changes.Add(new FixChangeItem(change, number++, plan.SourceSql));
         }
 
-        var isTime = statement?.HasRuntimeStats == true;
+        bool isTime = statement?.HasRuntimeStats == true;
         Causes.Clear();
         number = 1;
-        foreach (var cause in plan.Causes)
+        foreach (RootCause cause in plan.Causes)
         {
             Causes.Add(new RootCauseItem(cause, number++, isTime));
         }
 
         TodaySteps.Clear();
-        foreach (var step in today)
+        foreach (ExecutionStep step in today)
         {
             TodaySteps.Add(new StepItem(step, "TodayStep"));
         }
 
         AfterSteps.Clear();
-        foreach (var step in after)
+        foreach (ExecutionStep step in after)
         {
             AfterSteps.Add(new StepItem(step, "AfterStep"));
         }
 
         OutcomeMetrics.Clear();
-        foreach (var metric in outcome?.Metrics ?? [])
+        foreach (OutcomeMetric metric in outcome?.Metrics ?? [])
         {
             OutcomeMetrics.Add(new OutcomeMetricItem(metric));
         }
@@ -316,7 +316,7 @@ public sealed partial class FixViewModel : ObservableObject
         EstimateBars.Clear();
         if (plan.Estimate is { } estimate && plan.HasChanges)
         {
-            var format = estimate.IsTime ? (Func<double, string>)Format.Milliseconds : Format.Cost;
+            Func<double, string> format = estimate.IsTime ? (Func<double, string>)Format.Milliseconds : Format.Cost;
             EstimateBars.Add(new EstimateBarItem(estimate.IsTime ? "Time" : "Cost", estimate.Before, estimate.After, format));
             if (estimate.RowsReadBefore is double rowsBefore && estimate.RowsReadAfter is double rowsAfter)
             {
@@ -452,7 +452,7 @@ public sealed class RootCauseItem
             .Select((s, i) => new SymptomItem($"{i + 1}.", s.PlainTitle, s.Share > 0 ? Format.Percent(s.Share) : string.Empty))
             .ToList();
 
-        var technical = string.Join(
+        string technical = string.Join(
             " ",
             new[] { cause.TechnicalTitle, cause.Primary.Title }.Concat(cause.Symptoms.Select(s => s.Finding.Title)));
         IReadOnlyList<GlossaryTerm> terms;
@@ -580,7 +580,7 @@ public sealed class EstimateBarItem
         Label = label;
         BeforeText = format(before);
         AfterText = format(after);
-        var max = Math.Max(before, after);
+        double max = Math.Max(before, after);
         BeforeFraction = max > 0 ? before / max : 0;
         AfterFraction = max > 0 ? after / max : 0;
     }

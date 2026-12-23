@@ -15,7 +15,7 @@ public static class PlanNarrative
             return string.Empty;
         }
 
-        var opening = statement.Summary.QueryElapsedMs is double elapsed
+        string opening = statement.Summary.QueryElapsedMs is double elapsed
             ? $"This query completed in {Format.Milliseconds(elapsed)}"
             : $"This estimated plan contains {statement.AllNodes.Count} operators";
 
@@ -24,20 +24,20 @@ public static class PlanNarrative
             return $"{opening}. The diagnostic rules found no specific tuning problem in the available plan data.";
         }
 
-        var primary = statement.Findings[0];
+        PlanFinding primary = statement.Findings[0];
         if (verbosity == ExplanationVerbosity.Terse)
         {
             return $"{opening}. {TrimSentence(primary.Title)}.";
         }
-        var impact = primary.ImpactFraction > 0
+        string impact = primary.ImpactFraction > 0
             ? $" It represents about {Format.Percent(primary.ImpactFraction)} of the plan's measured impact."
             : string.Empty;
-        var nextStep = primary.Fixes.FirstOrDefault() is { } fix
+        string nextStep = primary.Fixes.FirstOrDefault() is { } fix
             ? $" Suggested next step: {TrimSentence(fix.Summary)}."
             : string.Empty;
 
-        var supporting = statement.Findings.Skip(1).FirstOrDefault();
-        var context = supporting is null
+        PlanFinding? supporting = statement.Findings.Skip(1).FirstOrDefault();
+        string context = supporting is null
             ? string.Empty
             : $" The next strongest signal is {LowercaseFirst(TrimSentence(supporting.Title))}.";
 
@@ -46,7 +46,7 @@ public static class PlanNarrative
 
     public static string GenerateMarkdown(PlanStatement statement, ExplanationVerbosity verbosity = ExplanationVerbosity.Expansive)
     {
-        var markdown = new StringBuilder();
+        StringBuilder markdown = new();
         markdown.AppendLine("## SQL plan diagnosis");
         markdown.AppendLine();
         markdown.AppendLine(Generate(statement, verbosity));
@@ -63,7 +63,7 @@ public static class PlanNarrative
             markdown.AppendLine($"- CPU: {Format.Milliseconds(cpu)}");
         }
 
-        foreach (var finding in statement.Findings)
+        foreach (PlanFinding finding in statement.Findings)
         {
             markdown.AppendLine();
             markdown.AppendLine($"### {finding.Title}");
@@ -72,7 +72,7 @@ public static class PlanNarrative
             markdown.AppendLine();
             markdown.AppendLine(verbosity == ExplanationVerbosity.Terse ? FirstSentence(finding.Why) : finding.Why);
 
-            foreach (var fix in finding.Fixes)
+            foreach (Fix fix in finding.Fixes)
             {
                 markdown.AppendLine();
                 markdown.AppendLine($"- **{fix.Kind}:** {fix.Summary}");
@@ -102,7 +102,7 @@ public static class PlanNarrative
 
     internal static string FirstSentence(string value)
     {
-        var end = value.IndexOfAny(['.', '!', '?']);
+        int end = value.IndexOfAny(['.', '!', '?']);
         return end < 0 ? value : value[..(end + 1)];
     }
 }

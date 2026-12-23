@@ -142,7 +142,7 @@ public sealed class ConnectionSettings
             return "Not connected";
         }
 
-        var database = string.IsNullOrWhiteSpace(Database) ? string.Empty : " · " + Database;
+        string database = string.IsNullOrWhiteSpace(Database) ? string.Empty : " · " + Database;
         return $"{Server}{database} · {AuthLabel(Auth)}";
     }
 
@@ -153,7 +153,7 @@ public sealed class ConnectionSettings
         {
             try
             {
-                var builder = new SqlConnectionStringBuilder(RawConnectionString);
+                SqlConnectionStringBuilder builder = new(RawConnectionString);
                 return string.IsNullOrWhiteSpace(builder.InitialCatalog)
                     ? builder.DataSource
                     : $"{builder.DataSource} · {builder.InitialCatalog}";
@@ -182,13 +182,13 @@ public sealed class ConnectionSettings
     {
         try
         {
-            var builder = new SqlConnectionStringBuilder(RawConnectionString);
+            SqlConnectionStringBuilder builder = new(RawConnectionString);
             if (string.IsNullOrWhiteSpace(builder.DataSource))
             {
                 return "Connection string";
             }
 
-            var database = string.IsNullOrWhiteSpace(builder.InitialCatalog)
+            string database = string.IsNullOrWhiteSpace(builder.InitialCatalog)
                 ? string.Empty
                 : " · " + builder.InitialCatalog;
             return $"{builder.DataSource}{database} · connection string";

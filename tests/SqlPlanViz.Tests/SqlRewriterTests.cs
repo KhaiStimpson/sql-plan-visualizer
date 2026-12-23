@@ -11,7 +11,7 @@ public class SqlRewriterTests
 {
     private static string Apply(string sql, IEnumerable<SqlRewrite> rewrites)
     {
-        foreach (var edit in rewrites.Select(r => r.Edit).OrderByDescending(e => e.Start))
+        foreach (SqlEdit? edit in rewrites.Select(r => r.Edit).OrderByDescending(e => e.Start))
         {
             sql = sql[..edit.Start] + edit.Replacement + sql[(edit.Start + edit.Length)..];
         }
@@ -21,7 +21,7 @@ public class SqlRewriterTests
 
     private static void AssertRewrites(string sql, string expected)
     {
-        var rewrites = SqlRewriter.FindSargableRewrites(sql);
+        IReadOnlyList<SqlRewrite> rewrites = SqlRewriter.FindSargableRewrites(sql);
         Assert.NotEmpty(rewrites);
         Assert.Equal(expected, Apply(sql, rewrites));
     }
@@ -31,7 +31,7 @@ public class SqlRewriterTests
     {
         const string sql = "SELECT o.OrderId FROM dbo.Orders AS o\r\nWHERE o.CustomerId = @c\r\n  AND YEAR(o.OrderDate) = 2024;";
 
-        var rewrite = Assert.Single(SqlRewriter.FindSargableRewrites(sql));
+        SqlRewrite rewrite = Assert.Single(SqlRewriter.FindSargableRewrites(sql));
 
         Assert.Equal("YEAR() wrapping a column", rewrite.Kind);
         Assert.Equal("o.OrderDate", rewrite.Column);
@@ -58,9 +58,9 @@ public class SqlRewriterTests
     [InlineData("YYYY")]
     public void DatePart_Year_BecomesDateRange(string part)
     {
-        var sql = $"SELECT * FROM t WHERE DATEPART({part}, t.d) = 2024";
+        string sql = $"SELECT * FROM t WHERE DATEPART({part}, t.d) = 2024";
 
-        var rewrite = Assert.Single(SqlRewriter.FindSargableRewrites(sql));
+        SqlRewrite rewrite = Assert.Single(SqlRewriter.FindSargableRewrites(sql));
 
         Assert.Equal("DATEPART(year) wrapping a column", rewrite.Kind);
         Assert.Equal("SELECT * FROM t WHERE t.d >= '2024-01-01' AND t.d < '2025-01-01'", Apply(sql, [rewrite]));
@@ -211,7 +211,7 @@ public class SqlRewriterTests
     {
         const string sql = "select * from [Sales].[Orders] as [o] where year( [o].[Order Date] ) = 2024";
 
-        var rewrite = Assert.Single(SqlRewriter.FindSargableRewrites(sql));
+        SqlRewrite rewrite = Assert.Single(SqlRewriter.FindSargableRewrites(sql));
 
         Assert.Equal("[o].[Order Date]", rewrite.Column);
         Assert.Equal("year( [o].[Order Date] ) = 2024", rewrite.Before);
@@ -227,7 +227,7 @@ public class SqlRewriterTests
             "SELECT * FROM t WHERE YEAR(t.d) = 2024 AND LEFT(t.c, 2) = 'AB';\n"
             + "SELECT * FROM u WHERE EXISTS (SELECT 1 FROM v WHERE v.k = u.k AND ISNULL(v.s, 0) = 1);";
 
-        var rewrites = SqlRewriter.FindSargableRewrites(sql);
+        IReadOnlyList<SqlRewrite> rewrites = SqlRewriter.FindSargableRewrites(sql);
 
         Assert.Equal(3, rewrites.Count);
         Assert.True(rewrites.Zip(rewrites.Skip(1)).All(p => p.First.Edit.Start + p.First.Edit.Length <= p.Second.Edit.Start));

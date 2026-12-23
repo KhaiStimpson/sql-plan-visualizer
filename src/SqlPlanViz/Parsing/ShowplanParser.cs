@@ -47,7 +47,7 @@ public static class ShowplanParser
             // Reading through a TextReader makes the reader ignore the declared encoding,
             // which matters because .sqlplan files routinely declare utf-16 while we hold
             // an already-decoded string.
-            using var reader = XmlReader.Create(
+            using XmlReader reader = XmlReader.Create(
                 new StringReader(xml.Trim()),
                 new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
             doc = XDocument.Load(reader);
@@ -64,7 +64,7 @@ public static class ShowplanParser
             throw new ShowplanParseException("The plan is empty.");
         }
 
-        var statements = doc.Descendants()
+        List<PlanStatement> statements = doc.Descendants()
             .Where(e => e.Name.LocalName == "QueryPlan")
             .Select(ParseStatement)
             .Where(s => s is not null)
@@ -73,7 +73,7 @@ public static class ShowplanParser
 
         if (statements.Count == 0)
         {
-            var hint = doc.Root.Name.LocalName is "ShowPlanXML"
+            string hint = doc.Root.Name.LocalName is "ShowPlanXML"
                 ? "It looks like Showplan XML but contains no QueryPlan element."
                 : $"Expected a ShowPlanXML document but the root element is <{doc.Root.Name.LocalName}>.";
             throw new ShowplanParseException($"No execution plan found. {hint}");
@@ -84,7 +84,7 @@ public static class ShowplanParser
 
     private static PlanStatement? ParseStatement(XElement queryPlan)
     {
-        var rootRelOp = queryPlan.Elem("RelOp");
+        XElement? rootRelOp = queryPlan.Elem("RelOp");
         if (rootRelOp is null)
         {
             // DML statements carry their plan under a nested element; fall back to the
@@ -96,12 +96,12 @@ public static class ShowplanParser
             }
         }
 
-        var stmt = queryPlan.Ancestors().FirstOrDefault(a => a.Name.LocalName.StartsWith("Stmt", StringComparison.Ordinal));
-        var timeStats = queryPlan.Elem("QueryTimeStats");
-        var memoryGrant = ParseMemoryGrant(queryPlan);
-        var root = ParseNode(rootRelOp, memoryGrant);
+        XElement? stmt = queryPlan.Ancestors().FirstOrDefault(a => a.Name.LocalName.StartsWith("Stmt", StringComparison.Ordinal));
+        XElement? timeStats = queryPlan.Elem("QueryTimeStats");
+        MemoryGrantInfo? memoryGrant = ParseMemoryGrant(queryPlan);
+        PlanNode root = ParseNode(rootRelOp, memoryGrant);
 
-        var summary = new PlanSummary
+        PlanSummary summary = new()
         {
             StatementText = stmt?.Attr("StatementText")?.Trim() ?? "(statement text not recorded in this plan)",
             TotalSubtreeCost = stmt?.DblOrNull("StatementSubTreeCost") ?? root.EstimatedSubtreeCost,
@@ -131,13 +131,13 @@ public static class ShowplanParser
     /// </summary>
     private static string DisplayPhysicalOp(XElement relOp, XElement? opElement)
     {
-        var physical = relOp.Attr("PhysicalOp") ?? opElement?.Name.LocalName ?? "Unknown";
+        string physical = relOp.Attr("PhysicalOp") ?? opElement?.Name.LocalName ?? "Unknown";
         return IsLookup(opElement) && physical == "Clustered Index Seek" ? "Key Lookup" : physical;
     }
 
     private static string DisplayLogicalOp(XElement relOp, XElement? opElement)
     {
-        var logical = relOp.Attr("LogicalOp") ?? string.Empty;
+        string logical = relOp.Attr("LogicalOp") ?? string.Empty;
         return IsLookup(opElement) && logical == "Clustered Index Seek" ? "Key Lookup" : logical;
     }
 
@@ -146,16 +146,16 @@ public static class ShowplanParser
 
     private static PlanNode ParseNode(XElement relOp, MemoryGrantInfo? memoryGrant = null)
     {
-        var children = ChildRelOps(relOp).Select(c => ParseNode(c)).ToList();
+        List<PlanNode> children = ChildRelOps(relOp).Select(c => ParseNode(c)).ToList();
 
         // The physical-op element (IndexScan, Hash, NestedLoops, …) holds the Object,
         // Predicate and friends; everything else under RelOp is bookkeeping.
-        var opElement = relOp.Elements()
+        XElement? opElement = relOp.Elements()
             .FirstOrDefault(e => !RelOpMetadata.Contains(e.Name.LocalName));
 
-        var runtime = ParseRuntime(relOp);
-        var subtreeCost = relOp.Dbl("EstimatedTotalSubtreeCost");
-        var objectParts = opElement is null ? default : ParseObjectParts(opElement);
+        (double? Rows, double? ElapsedMs, double? CpuMs, int? Executions) runtime = ParseRuntime(relOp);
+        double subtreeCost = relOp.Dbl("EstimatedTotalSubtreeCost");
+        ObjectParts objectParts = opElement is null ? default : ParseObjectParts(opElement);
 
         return new PlanNode
         {
@@ -194,7 +194,7 @@ public static class ShowplanParser
     /// </summary>
     private static List<ThreadRuntime> ParsePerThread(XElement relOp)
     {
-        var rti = relOp.Elem("RunTimeInformation") ?? relOp.FirstWithinOperator("RunTimeInformation");
+        XElement? rti = relOp.Elem("RunTimeInformation") ?? relOp.FirstWithinOperator("RunTimeInformation");
         if (rti is null)
         {
             return [];
@@ -217,7 +217,7 @@ public static class ShowplanParser
     /// </summary>
     private static MemoryGrantInfo? ParseMemoryGrant(XElement queryPlan)
     {
-        var mgi = queryPlan.Elem("MemoryGrantInfo");
+        XElement? mgi = queryPlan.Elem("MemoryGrantInfo");
         if (mgi is null)
         {
             return null;
@@ -241,8 +241,8 @@ public static class ShowplanParser
     /// </summary>
     private static List<XElement> ChildRelOps(XElement relOp)
     {
-        var acc = new List<XElement>();
-        foreach (var child in relOp.Elements())
+        List<XElement> acc = new();
+        foreach (XElement child in relOp.Elements())
         {
             Collect(child, acc);
         }
@@ -257,7 +257,7 @@ public static class ShowplanParser
                 return;
             }
 
-            foreach (var child in e.Elements())
+            foreach (XElement child in e.Elements())
             {
                 Collect(child, acc);
             }
@@ -266,13 +266,13 @@ public static class ShowplanParser
 
     private static (double? Rows, double? ElapsedMs, double? CpuMs, int? Executions) ParseRuntime(XElement relOp)
     {
-        var rti = relOp.Elem("RunTimeInformation") ?? relOp.FirstWithinOperator("RunTimeInformation");
+        XElement? rti = relOp.Elem("RunTimeInformation") ?? relOp.FirstWithinOperator("RunTimeInformation");
         if (rti is null)
         {
             return (null, null, null, null);
         }
 
-        var threads = rti.Elems("RunTimeCountersPerThread").ToList();
+        List<XElement> threads = rti.Elems("RunTimeCountersPerThread").ToList();
         if (threads.Count == 0)
         {
             return (null, null, null, null);
@@ -295,7 +295,7 @@ public static class ShowplanParser
     /// </summary>
     private static ObjectParts ParseObjectParts(XElement opElement)
     {
-        var obj = opElement.Name.LocalName == "Object"
+        XElement? obj = opElement.Name.LocalName == "Object"
             ? opElement
             : opElement.FirstWithinOperator("Object");
 
@@ -312,14 +312,14 @@ public static class ShowplanParser
 
     private static string? FormatObjectName(ObjectParts parts)
     {
-        var (schema, table, index, alias) = parts;
+        (string? schema, string? table, string? index, string? alias) = parts;
 
         if (string.IsNullOrEmpty(table))
         {
             return string.IsNullOrEmpty(index) ? null : index;
         }
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         if (!string.IsNullOrEmpty(schema))
         {
             sb.Append(schema).Append('.');
@@ -341,7 +341,7 @@ public static class ShowplanParser
 
     private static string? ParsePredicate(XElement opElement, string containerName)
     {
-        var container = opElement.Name.LocalName == containerName
+        XElement? container = opElement.Name.LocalName == containerName
             ? opElement
             : opElement.FirstWithinOperator(containerName);
         if (container is null)
@@ -349,7 +349,7 @@ public static class ShowplanParser
             return null;
         }
 
-        var strings = container.DescendantsWithinOperator()
+        List<string> strings = container.DescendantsWithinOperator()
             .Where(e => e.Name.LocalName == "ScalarOperator")
             .Select(e => e.Attr("ScalarString"))
             .Where(s => !string.IsNullOrWhiteSpace(s))
@@ -362,7 +362,7 @@ public static class ShowplanParser
 
     private static List<string> ParseOutputList(XElement relOp)
     {
-        var outputList = relOp.Elem("OutputList");
+        XElement? outputList = relOp.Elem("OutputList");
         return outputList is null
             ? []
             : outputList.Elems("ColumnReference").Select(FormatColumnReference).ToList();
@@ -370,10 +370,10 @@ public static class ShowplanParser
 
     private static string FormatColumnReference(XElement col)
     {
-        var column = col.Attr("Column").Unbracket();
-        var alias = col.Attr("Alias").Unbracket();
-        var table = col.Attr("Table").Unbracket();
-        var qualifier = !string.IsNullOrEmpty(alias) ? alias : table;
+        string column = col.Attr("Column").Unbracket();
+        string alias = col.Attr("Alias").Unbracket();
+        string table = col.Attr("Table").Unbracket();
+        string qualifier = !string.IsNullOrEmpty(alias) ? alias : table;
         return string.IsNullOrEmpty(qualifier) ? column : $"{qualifier}.{column}";
     }
 
@@ -385,7 +385,7 @@ public static class ShowplanParser
     /// </summary>
     private static List<WaitStat> ParseWaitStats(XElement queryPlan)
     {
-        var waitStats = queryPlan.Elem("QueryTimeStats")?.Elem("WaitStats")
+        XElement? waitStats = queryPlan.Elem("QueryTimeStats")?.Elem("WaitStats")
                          ?? queryPlan.Elem("WaitStats");
         if (waitStats is null)
         {
@@ -407,7 +407,7 @@ public static class ShowplanParser
     /// </summary>
     private static List<ParameterInfo> ParseParameters(XElement queryPlan)
     {
-        var list = queryPlan.Elem("ParameterList");
+        XElement? list = queryPlan.Elem("ParameterList");
         if (list is null)
         {
             return [];
@@ -431,7 +431,7 @@ public static class ShowplanParser
     /// </summary>
     private static List<StatisticsUsage> ParseStatisticsUsage(XElement queryPlan)
     {
-        var usage = queryPlan.Elem("OptimizerStatsUsage");
+        XElement? usage = queryPlan.Elem("OptimizerStatsUsage");
         if (usage is null)
         {
             return [];
@@ -447,12 +447,12 @@ public static class ShowplanParser
                 SamplingPercent = s.DblOrNull("SamplingPercent"),
                 LastUpdate = s.Attr("LastUpdate") is { } d && DateTime.TryParse(
                     d, System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.None, out var parsed)
+                    System.Globalization.DateTimeStyles.None, out DateTime parsed)
                     ? parsed
                     : null,
                 ModificationCount = s.Attr("ModificationCount") is { } m && long.TryParse(
                     m, System.Globalization.NumberStyles.Integer,
-                    System.Globalization.CultureInfo.InvariantCulture, out var mc)
+                    System.Globalization.CultureInfo.InvariantCulture, out long mc)
                     ? mc
                     : null,
             })
@@ -467,17 +467,17 @@ public static class ShowplanParser
     /// </summary>
     private static CompileInfo? ParseCompileInfo(XElement queryPlan, XElement? stmt)
     {
-        var compileTime = queryPlan.DblOrNull("CompileTime");
-        var compileCpu = queryPlan.DblOrNull("CompileCPU");
-        var compileMemory = queryPlan.DblOrNull("CompileMemory");
-        var earlyAbort = stmt?.Attr("StatementOptmEarlyAbortReason");
-        var ceVersion = queryPlan.Attr("CardinalityEstimationModelVersion");
-        var traceFlags = queryPlan.Elem("TraceFlags")?.Elems("TraceFlag")
+        double? compileTime = queryPlan.DblOrNull("CompileTime");
+        double? compileCpu = queryPlan.DblOrNull("CompileCPU");
+        double? compileMemory = queryPlan.DblOrNull("CompileMemory");
+        string? earlyAbort = stmt?.Attr("StatementOptmEarlyAbortReason");
+        string? ceVersion = queryPlan.Attr("CardinalityEstimationModelVersion");
+        List<string> traceFlags = queryPlan.Elem("TraceFlags")?.Elems("TraceFlag")
             .Select(f => f.Attr("Value"))
             .Where(v => !string.IsNullOrEmpty(v))
             .Select(v => v!)
             .ToList() ?? [];
-        var setOptions = stmt?.Elem("SetOptions")?.Attributes()
+        Dictionary<string, string> setOptions = stmt?.Elem("SetOptions")?.Attributes()
             .ToDictionary(a => a.Name.LocalName, a => a.Value)
             ?? new Dictionary<string, string>();
 
@@ -501,13 +501,13 @@ public static class ShowplanParser
 
     private static List<PlanWarning> ParseWarnings(XElement relOp)
     {
-        var warnings = relOp.Elem("Warnings");
+        XElement? warnings = relOp.Elem("Warnings");
         if (warnings is null)
         {
             return [];
         }
 
-        var result = new List<PlanWarning>();
+        List<PlanWarning> result = new();
 
         // Some warnings are attributes on <Warnings> itself rather than child elements.
         if (warnings.Bool("NoJoinPredicate"))
@@ -528,9 +528,9 @@ public static class ShowplanParser
             result.Add(new PlanWarning("FullUpdateForOnlineIndexBuild", WarningSeverity.Info, null));
         }
 
-        foreach (var w in warnings.Elements())
+        foreach (XElement w in warnings.Elements())
         {
-            var name = w.Name.LocalName;
+            string name = w.Name.LocalName;
             result.Add(name switch
             {
                 "SpillToTempDb" => new PlanWarning(
@@ -580,7 +580,7 @@ public static class ShowplanParser
 
     private static string FormatSpillDetails(XElement w)
     {
-        var parts = new List<string>();
+        List<string> parts = new();
         if (w.Attr("GrantedMemoryKb") is { } granted)
         {
             parts.Add($"granted {granted}KB");
@@ -606,21 +606,21 @@ public static class ShowplanParser
 
     private static List<MissingIndexSuggestion> ParseMissingIndexes(XElement queryPlan)
     {
-        var container = queryPlan.Elem("MissingIndexes");
+        XElement? container = queryPlan.Elem("MissingIndexes");
         if (container is null)
         {
             return [];
         }
 
-        var result = new List<MissingIndexSuggestion>();
-        foreach (var group in container.Elems("MissingIndexGroup"))
+        List<MissingIndexSuggestion> result = new();
+        foreach (XElement group in container.Elems("MissingIndexGroup"))
         {
-            var impact = group.Dbl("Impact");
-            foreach (var mi in group.Elems("MissingIndex"))
+            double impact = group.Dbl("Impact");
+            foreach (XElement mi in group.Elems("MissingIndex"))
             {
-                var equality = ColumnsFor(mi, "EQUALITY");
-                var inequality = ColumnsFor(mi, "INEQUALITY");
-                var included = ColumnsFor(mi, "INCLUDE");
+                List<string> equality = ColumnsFor(mi, "EQUALITY");
+                List<string> inequality = ColumnsFor(mi, "INEQUALITY");
+                List<string> included = ColumnsFor(mi, "INCLUDE");
 
                 result.Add(new MissingIndexSuggestion
                 {
@@ -663,15 +663,15 @@ public static class ShowplanParser
         IReadOnlyList<string> inequality,
         IReadOnlyList<string> included)
     {
-        var keys = equality.Concat(inequality).ToList();
-        var nameParts = keys.Concat(included.Take(2)).Take(4);
-        var indexName = $"IX_{table}_{string.Join("_", nameParts)}";
+        List<string> keys = equality.Concat(inequality).ToList();
+        IEnumerable<string> nameParts = keys.Concat(included.Take(2)).Take(4);
+        string indexName = $"IX_{table}_{string.Join("_", nameParts)}";
         if (indexName.Length > 120)
         {
             indexName = indexName[..120];
         }
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new();
         sb.AppendLine($"CREATE NONCLUSTERED INDEX [{indexName}]");
         sb.Append($"ON [{schema}].[{table}] (");
         sb.Append(string.Join(", ", keys.Select(k => $"[{k}]")));

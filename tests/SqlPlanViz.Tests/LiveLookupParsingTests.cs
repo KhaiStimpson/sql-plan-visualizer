@@ -1,4 +1,5 @@
 using SqlPlanViz.Diagnostics;
+using SqlPlanViz.Model;
 using SqlPlanViz.Parsing;
 using Xunit;
 
@@ -22,8 +23,8 @@ public class LiveLookupParsingTests
     [Fact]
     public void LookupFlaggedClusteredSeek_IsParsedAsKeyLookup()
     {
-        var statement = Load();
-        var lookup = Assert.Single(statement.AllNodes, n => n.PhysicalOp == "Key Lookup");
+        PlanStatement statement = Load();
+        PlanNode lookup = Assert.Single(statement.AllNodes, n => n.PhysicalOp == "Key Lookup");
         Assert.Equal(50_000, lookup.ActualExecutions);
         Assert.Contains(statement.Findings, f => f.RuleId == "key-lookup-storm");
     }
@@ -31,13 +32,13 @@ public class LiveLookupParsingTests
     [Fact]
     public void LiveCapture_GetsTheRewriteAndTheCoveringIndex()
     {
-        var plan = FixPlanner.Build(Load(), Sql);
+        FixPlan plan = FixPlanner.Build(Load(), Sql);
 
-        var rewrite = Assert.Single(plan.Changes, c => c.Kind == ChangeKind.QueryRewrite);
+        ProposedChange rewrite = Assert.Single(plan.Changes, c => c.Kind == ChangeKind.QueryRewrite);
         Assert.Equal(4, rewrite.Line);
         Assert.Contains("o.OrderDate >= '2024-01-01' AND o.OrderDate < '2025-01-01'", plan.ApplyEdits());
 
-        var index = Assert.Single(plan.Changes, c => c.Kind == ChangeKind.Index);
+        ProposedChange index = Assert.Single(plan.Changes, c => c.Kind == ChangeKind.Index);
         Assert.True(index.Script!.Contains("([CustomerId], [OrderDate] DESC)"), index.Script);
         Assert.True(index.Script.Contains("INCLUDE ([Total])"), index.Script);
     }
@@ -60,9 +61,9 @@ public class LiveAfterFixTests
     [Fact]
     public void DynamicSeekRange_ReadsAsOneStep()
     {
-        var steps = ExecutionSteps.Build(After());
+        IReadOnlyList<ExecutionStep> steps = ExecutionSteps.Build(After());
 
-        var range = Assert.Single(steps, s => s.Sentence == "Work out the range of values to search for");
+        ExecutionStep range = Assert.Single(steps, s => s.Sentence == "Work out the range of values to search for");
         Assert.Contains("Merge Interval", range.Technical);
         Assert.DoesNotContain(steps, s => s.Node.PhysicalOp is "Constant Scan" or "Compute Scalar" or "Concatenation");
         Assert.Equal(3, steps.Count); // range, index seek, nested loops
@@ -72,7 +73,7 @@ public class LiveAfterFixTests
     [Fact]
     public void Fix_IsMeasuredAsBetter()
     {
-        var outcome = OutcomeComparison.Compare(Before(), After());
+        OutcomeComparison? outcome = OutcomeComparison.Compare(Before(), After());
 
         Assert.NotNull(outcome);
         Assert.True(outcome.IsMeasured);
@@ -87,11 +88,11 @@ public class LiveAfterFixWordingTests
     [Fact]
     public void DynamicSeekSteps_HideInternalExpressions()
     {
-        var statement = ShowplanParser.Parse(SampleLoader.Load("sql2019-after-fix-actual.sqlplan")).Statements
+        PlanStatement statement = ShowplanParser.Parse(SampleLoader.Load("sql2019-after-fix-actual.sqlplan")).Statements
             .OrderByDescending(s => s.Summary.TotalSubtreeCost).First();
-        var sql = "SELECT o.OrderId, o.OrderDate, o.Total\r\nFROM dbo.Orders AS o\r\nWHERE o.CustomerId = @CustomerId\r\n  AND o.OrderDate >= '2024-01-01' AND o.OrderDate < '2025-01-01'\r\nORDER BY o.OrderDate DESC;";
+        string sql = "SELECT o.OrderId, o.OrderDate, o.Total\r\nFROM dbo.Orders AS o\r\nWHERE o.CustomerId = @CustomerId\r\n  AND o.OrderDate >= '2024-01-01' AND o.OrderDate < '2025-01-01'\r\nORDER BY o.OrderDate DESC;";
 
-        var steps = ExecutionSteps.Build(statement, sql);
+        IReadOnlyList<ExecutionStep> steps = ExecutionSteps.Build(statement, sql);
 
         Assert.All(steps, s => Assert.DoesNotMatch(@"\bExpr\d+\b", s.Sentence));
         Assert.Contains(steps, s => s.Sentence.Contains("within the range worked out in the step before"));

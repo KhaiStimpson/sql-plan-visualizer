@@ -46,8 +46,8 @@ public static class TimeAttribution
 {
     public static TimeAttributionResult Build(PlanStatement statement, TimeAttributionBasis basis)
     {
-        var frames = new List<TimeAttributionFrame>();
-        var clamped = 0;
+        List<TimeAttributionFrame> frames = new();
+        int clamped = 0;
 
         if (statement.HasRuntimeStats)
         {
@@ -74,17 +74,17 @@ public static class TimeAttribution
         List<TimeAttributionFrame> frames,
         ref int clamped)
     {
-        var width = Width(node, basis);
+        double width = Width(node, basis);
 
         // Elapsed time under a parallel operator is a max-across-threads figure, so sibling
         // widths laid out end-to-end don't actually partition the parent's span — the layout
         // is still drawn, but flagged. CPU and row counts are conserved regardless of
         // concurrency, so they're never approximate.
-        var isApproximate = basis == TimeAttributionBasis.Elapsed && ancestorParallel;
+        bool isApproximate = basis == TimeAttributionBasis.Elapsed && ancestorParallel;
 
         frames.Add(new TimeAttributionFrame(node.NodeId, depth, offset, width, basis, isApproximate));
 
-        var childrenTotal = node.Children.Sum(c => Width(c, basis));
+        double childrenTotal = node.Children.Sum(c => Width(c, basis));
         if (childrenTotal > width)
         {
             // This node's implicit self-share (width minus children) would be negative —
@@ -93,9 +93,9 @@ public static class TimeAttribution
             clamped++;
         }
 
-        var childOffset = offset;
-        var childAncestorParallel = ancestorParallel || node.Parallel;
-        foreach (var child in node.Children)
+        double childOffset = offset;
+        bool childAncestorParallel = ancestorParallel || node.Parallel;
+        foreach (PlanNode child in node.Children)
         {
             Visit(child, depth + 1, childOffset, childAncestorParallel, basis, frames, ref clamped);
             childOffset += Width(child, basis);

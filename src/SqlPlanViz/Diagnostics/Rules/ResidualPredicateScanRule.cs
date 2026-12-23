@@ -16,9 +16,9 @@ public sealed class ResidualPredicateScanRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var totalCost = statement.Summary.TotalSubtreeCost;
+        double totalCost = statement.Summary.TotalSubtreeCost;
 
-        foreach (var (parent, node) in WalkWithParent(statement.Root))
+        foreach ((PlanNode? parent, PlanNode? node) in WalkWithParent(statement.Root))
         {
             if (parent is null)
             {
@@ -41,14 +41,14 @@ public sealed class ResidualPredicateScanRule : IPlanRule
                 continue;
             }
 
-            var ratio = rows / Math.Max(parentRows, 1);
+            double ratio = rows / Math.Max(parentRows, 1);
             if (ratio < MinSelectivityRatio)
             {
                 continue;
             }
 
-            var impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-            var target = node.ObjectName ?? node.PhysicalOp;
+            double impact = totalCost > 0 ? Math.Clamp(node.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+            string target = node.ObjectName ?? node.PhysicalOp;
 
             yield return new PlanFinding
             {
@@ -77,17 +77,17 @@ public sealed class ResidualPredicateScanRule : IPlanRule
     private static IEnumerable<(PlanNode? Parent, PlanNode Node)> WalkWithParent(PlanNode root)
     {
         yield return (null, root);
-        foreach (var pair in WalkChildren(root))
+        foreach ((PlanNode? Parent, PlanNode Node) pair in WalkChildren(root))
         {
             yield return pair;
         }
 
         static IEnumerable<(PlanNode? Parent, PlanNode Node)> WalkChildren(PlanNode node)
         {
-            foreach (var child in node.Children)
+            foreach (PlanNode child in node.Children)
             {
                 yield return (node, child);
-                foreach (var pair in WalkChildren(child))
+                foreach ((PlanNode? Parent, PlanNode Node) pair in WalkChildren(child))
                 {
                     yield return pair;
                 }

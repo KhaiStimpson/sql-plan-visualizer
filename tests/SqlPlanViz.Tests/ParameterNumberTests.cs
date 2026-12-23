@@ -13,11 +13,11 @@ public class ParameterNumberTests
     [Fact]
     public void TheBatchCarriesEachKeystrokeAndNeverRewritesTheText()
     {
-        var editor = Editor("int");
-        var parameter = Assert.Single(editor.Parameters);
+        SqlEditorViewModel editor = Editor("int");
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
         parameter.Value = "7";
 
-        foreach (var typed in new[] { "4", "42", "042" })
+        foreach (string? typed in new[] { "4", "42", "042" })
         {
             parameter.Value = typed;
 
@@ -41,8 +41,8 @@ public class ParameterNumberTests
     [InlineData("decimal(9, 2)", "1.005")]
     public void AnUnfinishedOrInvalidNumberStaysVisibleAndBlocksTheRun(string dataType, string typed)
     {
-        var editor = Editor(dataType);
-        var parameter = Assert.Single(editor.Parameters);
+        SqlEditorViewModel editor = Editor(dataType);
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
 
         parameter.Value = typed;
 
@@ -127,7 +127,7 @@ public class ParameterNumberTests
     [InlineData("sv-SE")]
     public void TheRegionNeverChangesWhatANumberMeans(string culture)
     {
-        var before = CultureInfo.CurrentCulture;
+        CultureInfo before = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
         try
         {
@@ -160,8 +160,8 @@ public class ParameterNumberTests
     [Fact]
     public void AnEmptyNumberNeedsAValueAndNullDoesNot()
     {
-        var editor = Editor("bigint");
-        var parameter = Assert.Single(editor.Parameters);
+        SqlEditorViewModel editor = Editor("bigint");
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
 
         parameter.Value = string.Empty;
         Assert.False(editor.CanReplan);
@@ -174,7 +174,7 @@ public class ParameterNumberTests
     [Fact]
     public void ResettingPutsBackThePlansNumberDigitForDigit()
     {
-        var parameter = new ParameterBindingItem(
+        ParameterBindingItem parameter = new(
             new RequiredParameter { Name = "@p", DataType = "bigint", PlanCompiledValue = "9007199254740993" },
             _clock);
         Assert.Equal("9007199254740993", parameter.Value);
@@ -189,12 +189,12 @@ public class ParameterNumberTests
     [Fact]
     public void ATableGridWithTheSameColumnsIsLeftAsItIs()
     {
-        var parameter = new ParameterBindingItem(
+        ParameterBindingItem parameter = new(
             new RequiredParameter { Name = "@ids", DataType = "dbo.IdList", IsTableValued = true }, _clock);
         TvpColumn[] columns = [new() { Name = "Id", DataType = "bigint" }];
 
         Assert.True(parameter.SetTableColumns(columns));
-        var column = Assert.Single(parameter.Columns);
+        TvpColumnItem column = Assert.Single(parameter.Columns);
 
         Assert.False(parameter.SetTableColumns(columns));
         Assert.Same(column, Assert.Single(parameter.Columns));
@@ -203,23 +203,23 @@ public class ParameterNumberTests
 
     private static void AssertLiteral(string literal, string typed, string dataType)
     {
-        var result = SqlLiteral.Format(typed, dataType, isNull: false);
+        LiteralResult result = SqlLiteral.Format(typed, dataType, isNull: false);
         Assert.Null(result.Error);
         Assert.Equal(literal, result.Text);
     }
 
     private static string AssertInvalid(string typed, string dataType)
     {
-        var result = SqlLiteral.Format(typed, dataType, isNull: false);
+        LiteralResult result = SqlLiteral.Format(typed, dataType, isNull: false);
         Assert.False(result.IsValid, $"{typed} became {result.Text}");
         return result.Error!;
     }
 
     private SqlEditorViewModel Editor(string dataType)
     {
-        var editor = new SqlEditorViewModel(_clock) { Text = "SELECT 1 WHERE @p > 0" };
+        SqlEditorViewModel editor = new(_clock) { Text = "SELECT 1 WHERE @p > 0" };
         editor.RefreshParameters();
-        var parameter = Assert.Single(editor.Parameters);
+        ParameterBindingItem parameter = Assert.Single(editor.Parameters);
         parameter.DataType = dataType;
         parameter.IsNull = false;
         return editor;

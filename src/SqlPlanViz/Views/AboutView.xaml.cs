@@ -32,7 +32,7 @@ public sealed partial class AboutView : UserControl
 
     private void OnCopyVersionInfo(object sender, RoutedEventArgs e)
     {
-        var package = new DataPackage();
+        DataPackage package = new();
         package.SetText(AppInfo.VersionInfo());
         Clipboard.SetContent(package);
         CopiedText.Opacity = 1;

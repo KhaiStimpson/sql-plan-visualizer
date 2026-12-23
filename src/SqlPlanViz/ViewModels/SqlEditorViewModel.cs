@@ -97,19 +97,19 @@ public sealed partial class SqlEditorViewModel : ObservableObject
     /// </summary>
     public void RefreshParameters()
     {
-        var required = SqlParameterExtractor.Extract(Text, SourceStatement, ParserVersion);
-        var existing = Parameters.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<RequiredParameter> required = SqlParameterExtractor.Extract(Text, SourceStatement, ParserVersion);
+        Dictionary<string, ParameterBindingItem> existing = Parameters.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var parameter in Parameters)
+        foreach (ParameterBindingItem parameter in Parameters)
         {
             parameter.PropertyChanged -= OnParameterChanged;
         }
 
         Parameters.Clear();
 
-        foreach (var parameter in required)
+        foreach (RequiredParameter parameter in required)
         {
-            var item = existing.TryGetValue(parameter.Name, out var previous)
+            ParameterBindingItem item = existing.TryGetValue(parameter.Name, out ParameterBindingItem? previous)
                        && previous.IsTableValued == parameter.IsTableValued
                 ? previous
                 : new ParameterBindingItem(parameter, _timeProvider);
@@ -119,7 +119,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject
         }
 
         ScalarParameters.Clear();
-        foreach (var parameter in Parameters.Where(p => p.IsScalar))
+        foreach (ParameterBindingItem? parameter in Parameters.Where(p => p.IsScalar))
         {
             parameter.RowIndex = ScalarParameters.Count;
             ScalarParameters.Add(parameter);
@@ -135,7 +135,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject
 
     public void ResetParametersToPlanValues()
     {
-        foreach (var parameter in Parameters)
+        foreach (ParameterBindingItem parameter in Parameters)
         {
             parameter.ResetToPlanValue();
         }
@@ -166,12 +166,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject
     /// </summary>
     public void ApplyCaptureError(PlanCaptureException exception, ComposedBatch batch)
     {
-        var squiggles = new List<EditorSquiggle>();
-        var messages = new List<string>();
+        List<EditorSquiggle> squiggles = new();
+        List<string> messages = new();
 
-        foreach (var error in exception.Errors)
+        foreach (SqlErrorDetail error in exception.Errors)
         {
-            var message = error.LineNumber > 0 && !batch.IsPreludeLine(error.LineNumber)
+            string message = error.LineNumber > 0 && !batch.IsPreludeLine(error.LineNumber)
                 ? $"Line {batch.ToEditorLine(error.LineNumber) + 1}: {error.Message}"
                 : error.Message;
 
@@ -185,8 +185,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject
                 continue;
             }
 
-            var line = batch.ToEditorLine(error.LineNumber);
-            var (start, length) = LineRange(line);
+            int line = batch.ToEditorLine(error.LineNumber);
+            (int start, int length) = LineRange(line);
             if (length > 0 && !squiggles.Any(s => s.Start == start))
             {
                 squiggles.Add(new EditorSquiggle { Start = start, Length = length, Message = error.Message });
@@ -216,12 +216,12 @@ public sealed partial class SqlEditorViewModel : ObservableObject
     /// <summary>Start and length of a zero-based line in <see cref="Text"/>, excluding its newline.</summary>
     private (int Start, int Length) LineRange(int line)
     {
-        var start = 0;
-        var current = 0;
+        int start = 0;
+        int current = 0;
 
         while (current < line && start < Text.Length)
         {
-            var next = Text.IndexOf('\n', start);
+            int next = Text.IndexOf('\n', start);
             if (next < 0)
             {
                 return (Math.Max(0, Text.Length - 1), 1);
@@ -231,7 +231,7 @@ public sealed partial class SqlEditorViewModel : ObservableObject
             current++;
         }
 
-        var end = Text.IndexOf('\n', start);
+        int end = Text.IndexOf('\n', start);
         if (end < 0)
         {
             end = Text.Length;
@@ -248,8 +248,8 @@ public sealed partial class SqlEditorViewModel : ObservableObject
 
     private int LineOf(int offset)
     {
-        var line = 0;
-        for (var i = 0; i < offset && i < Text.Length; i++)
+        int line = 0;
+        for (int i = 0; i < offset && i < Text.Length; i++)
         {
             if (Text[i] == '\n')
             {

@@ -68,7 +68,7 @@ public sealed class CompletionPopup
             Visibility = Visibility.Collapsed,
         };
 
-        var panel = new StackPanel();
+        StackPanel panel = new();
         panel.Children.Add(_list);
         panel.Children.Add(_documentationBorder);
 
@@ -120,9 +120,9 @@ public sealed class CompletionPopup
         _popup.XamlRoot = xamlRoot;
         Rebuild();
 
-        var estimatedHeight = Math.Min(MaxListHeight, (items.Count * 26) + 8) + 44;
-        var below = caretInRoot.Bottom + 2;
-        var flip = below + estimatedHeight > xamlRoot.Size.Height && caretInRoot.Top > estimatedHeight;
+        double estimatedHeight = Math.Min(MaxListHeight, (items.Count * 26) + 8) + 44;
+        double below = caretInRoot.Bottom + 2;
+        bool flip = below + estimatedHeight > xamlRoot.Size.Height && caretInRoot.Top > estimatedHeight;
 
         _popup.HorizontalOffset = Math.Max(
             0,
@@ -146,7 +146,7 @@ public sealed class CompletionPopup
             return;
         }
 
-        var index = _list.SelectedIndex < 0 ? 0 : _list.SelectedIndex + delta;
+        int index = _list.SelectedIndex < 0 ? 0 : _list.SelectedIndex + delta;
         if (index < 0)
         {
             index = _list.Items.Count - 1;
@@ -164,7 +164,7 @@ public sealed class CompletionPopup
     {
         _list.Items.Clear();
 
-        foreach (var item in _items)
+        foreach (CompletionItem item in _items)
         {
             _list.Items.Add(BuildRow(item));
         }
@@ -179,12 +179,12 @@ public sealed class CompletionPopup
 
     private ListViewItem BuildRow(CompletionItem item)
     {
-        var grid = new Grid { ColumnSpacing = 8 };
+        Grid grid = new() { ColumnSpacing = 8 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var glyph = new TextBlock
+        TextBlock glyph = new()
         {
             Text = item.KindGlyph,
             FontFamily = Themes.GaugeFonts.Mono,
@@ -193,7 +193,7 @@ public sealed class CompletionPopup
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var label = new TextBlock
+        TextBlock label = new()
         {
             Text = item.Label,
             FontFamily = Themes.GaugeFonts.Mono,
@@ -210,7 +210,7 @@ public sealed class CompletionPopup
             glyph.Foreground = label.Foreground;
         }
 
-        var detail = new TextBlock
+        TextBlock detail = new()
         {
             Text = item.Detail,
             FontSize = 12,
@@ -238,7 +238,7 @@ public sealed class CompletionPopup
 
     private void UpdateDocumentation()
     {
-        var documentation = SelectedItem?.Documentation ?? string.Empty;
+        string documentation = SelectedItem?.Documentation ?? string.Empty;
         _documentation.Text = documentation;
         _documentationBorder.Visibility = string.IsNullOrWhiteSpace(documentation)
             ? Visibility.Collapsed

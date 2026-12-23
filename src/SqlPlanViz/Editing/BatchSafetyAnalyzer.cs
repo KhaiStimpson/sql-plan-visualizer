@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.SqlServer.TransactSql.ScriptDom;
 
 namespace SqlPlanViz.Editing;
@@ -79,7 +80,7 @@ public static class BatchSafetyAnalyzer
             return new BatchSafetyReport();
         }
 
-        var fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
+        TSqlFragment? fragment = TSqlParserFactory.TryParse(sql, out _, parserVersion);
         if (fragment is null)
         {
             // Unparseable means unclassified, and unclassified means unsafe. Failing open
@@ -87,7 +88,7 @@ public static class BatchSafetyAnalyzer
             return new BatchSafetyReport { ParseFailed = true };
         }
 
-        var visitor = new SafetyVisitor();
+        SafetyVisitor visitor = new();
         fragment.Accept(visitor);
         return new BatchSafetyReport { Statements = visitor.Statements };
     }
@@ -98,8 +99,8 @@ public static class BatchSafetyAnalyzer
 
         public override void Visit(TSqlStatement node)
         {
-            var type = node.GetType().Name;
-            var (risk, kind, target) = Classify(node, type);
+            string type = node.GetType().Name;
+            (StatementRisk risk, string? kind, string? target) = Classify(node, type);
             Statements.Add(new RiskyStatement(risk, kind, target, node.StartLine));
         }
 
@@ -194,14 +195,14 @@ public static class BatchSafetyAnalyzer
         /// <summary>"CreateIndexStatement" → "CREATE INDEX".</summary>
         private static string Humanise(string typeName)
         {
-            var text = typeName.EndsWith("Statement", StringComparison.Ordinal)
+            string text = typeName.EndsWith("Statement", StringComparison.Ordinal)
                 ? typeName[..^"Statement".Length]
                 : typeName;
 
-            var words = new List<string>();
-            var current = new System.Text.StringBuilder();
+            List<string> words = new();
+            StringBuilder current = new();
 
-            foreach (var c in text)
+            foreach (char c in text)
             {
                 if (char.IsUpper(c) && current.Length > 0)
                 {

@@ -33,8 +33,8 @@ public static partial class NarrativeBuilder
             return [];
         }
 
-        var paragraphs = new List<NarrativeParagraph>();
-        var opening = new List<NarrativeRun>();
+        List<NarrativeParagraph> paragraphs = new();
+        List<NarrativeRun> opening = new();
         if (statement.Summary.QueryElapsedMs is double elapsed)
         {
             opening.Add(new("Completed in ", NarrativeRunKind.Plain));
@@ -53,7 +53,7 @@ public static partial class NarrativeBuilder
             return paragraphs;
         }
 
-        var primary = statement.Findings[0];
+        PlanFinding primary = statement.Findings[0];
         opening.AddRange(Linkify(TrimSentence(primary.Title), primary.Nodes));
         if (verbosity == ExplanationVerbosity.Expansive && primary.ImpactFraction > 0)
         {
@@ -75,7 +75,7 @@ public static partial class NarrativeBuilder
 
         if (statement.Findings.Skip(1).FirstOrDefault() is { } supporting)
         {
-            var runs = new List<NarrativeRun> { new("Next strongest signal: ", NarrativeRunKind.Plain) };
+            List<NarrativeRun> runs = new() { new("Next strongest signal: ", NarrativeRunKind.Plain) };
             runs.AddRange(Linkify(LowercaseFirst(TrimSentence(supporting.Title)), supporting.Nodes));
             runs.Add(new(".", NarrativeRunKind.Plain));
             paragraphs.Add(new(runs));
@@ -83,7 +83,7 @@ public static partial class NarrativeBuilder
 
         if (primary.Fixes.FirstOrDefault() is { } fix)
         {
-            var runs = new List<NarrativeRun> { new("Next step:", NarrativeRunKind.Bold), new(" ", NarrativeRunKind.Plain) };
+            List<NarrativeRun> runs = new() { new("Next step:", NarrativeRunKind.Bold), new(" ", NarrativeRunKind.Plain) };
             runs.AddRange(Linkify(LowercaseFirst(TrimSentence(fix.Summary)), primary.Nodes));
             runs.Add(new(".", NarrativeRunKind.Plain));
             paragraphs.Add(new(runs));
@@ -98,15 +98,15 @@ public static partial class NarrativeBuilder
     /// </summary>
     private static IEnumerable<NarrativeRun> Linkify(string text, IReadOnlyList<PlanNode> nodes)
     {
-        var marks = new List<(int Start, int Length, NarrativeRunKind Kind, PlanNode? Node)>();
+        List<(int Start, int Length, NarrativeRunKind Kind, PlanNode? Node)> marks = new();
 
-        foreach (var node in nodes.DistinctBy(n => n.PhysicalOp))
+        foreach (PlanNode? node in nodes.DistinctBy(n => n.PhysicalOp))
         {
             // Rule titles sometimes use the singular ("Nested Loop" for Nested Loops).
-            var names = new[] { node.PhysicalOp, node.LogicalOp, node.PhysicalOp.TrimEnd('s') };
-            foreach (var name in names.Where(n => !string.IsNullOrEmpty(n)).Distinct())
+            string[] names = new[] { node.PhysicalOp, node.LogicalOp, node.PhysicalOp.TrimEnd('s') };
+            foreach (string? name in names.Where(n => !string.IsNullOrEmpty(n)).Distinct())
             {
-                var at = text.IndexOf(name, StringComparison.Ordinal);
+                int at = text.IndexOf(name, StringComparison.Ordinal);
                 if (at >= 0 && !marks.Any(m => Overlaps(m.Start, m.Length, at, name.Length)))
                 {
                     marks.Add((at, name.Length, NarrativeRunKind.Entity, node));
@@ -131,8 +131,8 @@ public static partial class NarrativeBuilder
             }
         }
 
-        var cursor = 0;
-        foreach (var mark in marks.OrderBy(m => m.Start))
+        int cursor = 0;
+        foreach ((int Start, int Length, NarrativeRunKind Kind, PlanNode? Node) mark in marks.OrderBy(m => m.Start))
         {
             if (mark.Start > cursor)
             {

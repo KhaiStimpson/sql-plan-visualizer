@@ -55,7 +55,7 @@ public static partial class GaugeMotion
             systemReduced = false;
         }
 
-        var reduced = _preference switch
+        bool reduced = _preference switch
         {
             ReducedMotionPreference.On => true,
             ReducedMotionPreference.Off => false,
@@ -87,7 +87,7 @@ public static partial class GaugeMotion
 
         // Bisect for the curve parameter whose x is t; x is monotonic for the kit's easings.
         double lo = 0, hi = 1, mid = t;
-        for (var i = 0; i < 30; i++)
+        for (int i = 0; i < 30; i++)
         {
             mid = (lo + hi) / 2;
             if (X(mid) < t)

@@ -13,13 +13,13 @@ public sealed class ParameterSniffingRule : IPlanRule
 
     public IEnumerable<PlanFinding> Analyse(PlanStatement statement)
     {
-        var sniffed = statement.Summary.Parameters.Where(p => p.Sniffed).ToList();
+        List<ParameterInfo> sniffed = statement.Summary.Parameters.Where(p => p.Sniffed).ToList();
         if (sniffed.Count == 0)
         {
             return [];
         }
 
-        var badEstimateNode = statement.AllNodes
+        PlanNode? badEstimateNode = statement.AllNodes
             .Where(n => n.HasBadEstimate)
             .OrderByDescending(n => n.EstimateErrorFactor)
             .FirstOrDefault();
@@ -29,11 +29,11 @@ public sealed class ParameterSniffingRule : IPlanRule
             return [];
         }
 
-        var totalCost = statement.Summary.TotalSubtreeCost;
-        var impact = totalCost > 0 ? Math.Clamp(badEstimateNode.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
-        var names = string.Join(", ", sniffed.Select(p => p.Name));
+        double totalCost = statement.Summary.TotalSubtreeCost;
+        double impact = totalCost > 0 ? Math.Clamp(badEstimateNode.EstimatedSubtreeCost / totalCost, 0, 1) : 0;
+        string names = string.Join(", ", sniffed.Select(p => p.Name));
 
-        var finding = new PlanFinding
+        PlanFinding finding = new()
         {
             RuleId = RuleId,
             Title = $"Parameter sniffing likely — {names} compiled for a different value than it ran with",

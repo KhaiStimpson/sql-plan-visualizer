@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -31,9 +32,9 @@ public sealed partial class MainPage
         // Tunnelling, so a chord's second key never also acts on the canvas (G F is Fix, not fit).
         PreviewKeyDown += OnPagePreviewKeyDown;
 
-        foreach (var (key, direction) in new[] { (VirtualKey.Left, -1), (VirtualKey.Right, 1) })
+        foreach ((VirtualKey key, int direction) in new[] { (VirtualKey.Left, -1), (VirtualKey.Right, 1) })
         {
-            var accelerator = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Menu };
+            KeyboardAccelerator accelerator = new() { Key = key, Modifiers = VirtualKeyModifiers.Menu };
             accelerator.Invoked += (_, args) =>
             {
                 args.Handled = true;
@@ -45,7 +46,7 @@ public sealed partial class MainPage
         // The mouse's back and forward buttons do the same.
         PointerPressed += (_, e) =>
         {
-            var properties = e.GetCurrentPoint(this).Properties;
+            PointerPointProperties properties = e.GetCurrentPoint(this).Properties;
             if (properties.IsXButton1Pressed || properties.IsXButton2Pressed)
             {
                 e.Handled = true;
@@ -78,7 +79,7 @@ public sealed partial class MainPage
     /// <summary>Text fields and the SQL editor keep their letters (and G-chords never start there).</summary>
     private bool FocusIsInTextInput()
     {
-        for (var element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+        for (DependencyObject? element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
              element is not null;
              element = VisualTreeHelper.GetParent(element))
         {
@@ -118,8 +119,8 @@ public sealed partial class MainPage
             return;
         }
 
-        var letter = (char)('A' + (e.Key - VirtualKey.A));
-        if (_chord.Press(letter, out var consumed) is char view)
+        char letter = (char)('A' + (e.Key - VirtualKey.A));
+        if (_chord.Press(letter, out bool consumed) is char view)
         {
             GoToChord(view);
         }
@@ -177,14 +178,14 @@ public sealed partial class MainPage
 
     private void StepFinding(int direction)
     {
-        var findings = ViewModel.Findings;
+        ObservableCollection<FindingItem> findings = ViewModel.Findings;
         if (findings.Count == 0)
         {
             return;
         }
 
-        var index = ViewModel.SelectedFinding is { } current ? findings.IndexOf(current) : -1;
-        var next = findings[Math.Clamp(index + direction, 0, findings.Count - 1)];
+        int index = ViewModel.SelectedFinding is { } current ? findings.IndexOf(current) : -1;
+        FindingItem next = findings[Math.Clamp(index + direction, 0, findings.Count - 1)];
         ViewModel.SelectedFinding = next;
         if (next.PrimaryNode is { } node)
         {
@@ -194,20 +195,20 @@ public sealed partial class MainPage
 
     private void StepNode(IReadOnlyList<PlanNode?> nodes, int direction)
     {
-        var candidates = nodes.Where(n => n is not null).ToList();
+        List<PlanNode?> candidates = nodes.Where(n => n is not null).ToList();
         if (candidates.Count == 0)
         {
             return;
         }
 
-        var index = ViewModel.SelectedNode is { } current ? candidates.IndexOf(current) : -1;
+        int index = ViewModel.SelectedNode is { } current ? candidates.IndexOf(current) : -1;
         ViewModel.SelectedNode = candidates[Math.Clamp(index + direction, 0, candidates.Count - 1)];
     }
 
     /// <summary>Moves keyboard focus between a list's row buttons (lists with no selection of their own).</summary>
     private void StepFocus(DependencyObject list, int direction)
     {
-        var rows = new List<Control>();
+        List<Control> rows = new();
         void Collect(DependencyObject element)
         {
             if (element is Button row)
@@ -216,7 +217,7 @@ public sealed partial class MainPage
                 return;
             }
 
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(element); i++)
             {
                 Collect(VisualTreeHelper.GetChild(element, i));
             }
@@ -228,8 +229,8 @@ public sealed partial class MainPage
             return;
         }
 
-        var focused = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot);
-        var index = rows.FindIndex(r => ReferenceEquals(r, focused));
+        object? focused = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot);
+        int index = rows.FindIndex(r => ReferenceEquals(r, focused));
         rows[Math.Clamp(index + direction, 0, rows.Count - 1)].Focus(FocusState.Keyboard);
     }
 
@@ -268,7 +269,7 @@ public sealed partial class MainPage
 
     private int? RegionOf(DependencyObject element)
     {
-        for (var current = element; current is not null; current = VisualTreeHelper.GetParent(current))
+        for (DependencyObject? current = element; current is not null; current = VisualTreeHelper.GetParent(current))
         {
             if (ReferenceEquals(current, ViewRail))
             {
@@ -302,12 +303,12 @@ public sealed partial class MainPage
 
     private void MoveRegion(int direction)
     {
-        var regions = Regions;
-        var focused = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
-        var current = focused is null ? -1 : RegionOf(focused) ?? -1;
-        for (var step = 1; step <= regions.Length; step++)
+        UIElement[] regions = Regions;
+        DependencyObject? focused = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+        int current = focused is null ? -1 : RegionOf(focused) ?? -1;
+        for (int step = 1; step <= regions.Length; step++)
         {
-            var index = ((current + (direction * step)) % regions.Length + regions.Length) % regions.Length;
+            int index = ((current + (direction * step)) % regions.Length + regions.Length) % regions.Length;
             if (index == 1 && !(CentreRegion().Visibility == Visibility.Visible))
             {
                 continue;
@@ -327,8 +328,8 @@ public sealed partial class MainPage
 
     private bool FocusRegion(int index)
     {
-        if (_regionFocus.TryGetValue(index, out var remembered)
-            && remembered.TryGetTarget(out var target)
+        if (_regionFocus.TryGetValue(index, out WeakReference<DependencyObject>? remembered)
+            && remembered.TryGetTarget(out DependencyObject? target)
             && target is Control { Visibility: Visibility.Visible, IsEnabled: true } rememberedControl
             && RegionOf(rememberedControl) == index
             && (index != 1 || IsInside(rememberedControl, CentrePane()))
@@ -349,7 +350,7 @@ public sealed partial class MainPage
 
     private static bool IsInside(DependencyObject element, DependencyObject root)
     {
-        for (var current = element; current is not null; current = VisualTreeHelper.GetParent(current))
+        for (DependencyObject? current = element; current is not null; current = VisualTreeHelper.GetParent(current))
         {
             if (ReferenceEquals(current, root))
             {
@@ -373,7 +374,7 @@ public sealed partial class MainPage
             return control;
         }
 
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             if (FirstFocusable(VisualTreeHelper.GetChild(root, i)) is { } found)
             {

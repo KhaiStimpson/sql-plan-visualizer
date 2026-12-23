@@ -99,16 +99,16 @@ public sealed class CompletionContext
         bool explicitInvoke = false,
         SqlParserVersion? parserVersion = null)
     {
-        var text = document.Text;
+        string text = document.Text;
         caretOffset = Math.Clamp(caretOffset, 0, text.Length);
 
-        var (prefixStart, prefixLength) = PrefixAt(text, caretOffset);
-        var prefix = text.Substring(prefixStart, prefixLength);
-        var qualifier = QualifierBefore(text, prefixStart);
+        (int prefixStart, int prefixLength) = PrefixAt(text, caretOffset);
+        string prefix = text.Substring(prefixStart, prefixLength);
+        string qualifier = QualifierBefore(text, prefixStart);
 
-        var tokens = Lex(text, parserVersion);
-        var clause = DetectClause(tokens, caretOffset);
-        var tables = TablesFromAst(text, caretOffset, parserVersion);
+        IReadOnlyList<TSqlParserToken> tokens = Lex(text, parserVersion);
+        SqlClause clause = DetectClause(tokens, caretOffset);
+        List<TableInScope> tables = TablesFromAst(text, caretOffset, parserVersion);
         if (tables.Count == 0)
         {
             tables = TablesFromTokens(tokens, caretOffset);
@@ -134,7 +134,7 @@ public sealed class CompletionContext
     {
         try
         {
-            using var reader = new StringReader(text);
+            using StringReader reader = new(text);
             return [.. TSqlParserFactory.Create(version).GetTokenStream(reader, out _)];
         }
         catch (Exception)
@@ -146,7 +146,7 @@ public sealed class CompletionContext
     /// <summary>The identifier characters immediately before the caret. Includes a leading '@'.</summary>
     private static (int Start, int Length) PrefixAt(string text, int caret)
     {
-        var start = caret;
+        int start = caret;
         while (start > 0 && IsIdentifierChar(text[start - 1]))
         {
             start--;
@@ -169,7 +169,7 @@ public sealed class CompletionContext
     /// </summary>
     private static string QualifierBefore(string text, int prefixStart)
     {
-        var i = prefixStart;
+        int i = prefixStart;
         while (i > 0 && text[i - 1] is ' ' or '\t')
         {
             i--;
@@ -180,7 +180,7 @@ public sealed class CompletionContext
             return string.Empty;
         }
 
-        var parts = new List<string>();
+        List<string> parts = new();
         while (i > 0 && text[i - 1] == '.')
         {
             i--;
@@ -191,8 +191,8 @@ public sealed class CompletionContext
 
             if (i > 0 && text[i - 1] == ']')
             {
-                var close = i - 1;
-                var open = text.LastIndexOf('[', close);
+                int close = i - 1;
+                int open = text.LastIndexOf('[', close);
                 if (open < 0)
                 {
                     break;
@@ -203,7 +203,7 @@ public sealed class CompletionContext
             }
             else
             {
-                var end = i;
+                int end = i;
                 while (i > 0 && IsIdentifierChar(text[i - 1]))
                 {
                     i--;
@@ -253,12 +253,12 @@ public sealed class CompletionContext
     /// </summary>
     private static SqlClause DetectClause(IReadOnlyList<TSqlParserToken> tokens, int caret)
     {
-        var index = LastTokenBefore(tokens, caret);
-        var depth = 0;
+        int index = LastTokenBefore(tokens, caret);
+        int depth = 0;
 
-        for (var i = index; i >= 0; i--)
+        for (int i = index; i >= 0; i--)
         {
-            var type = tokens[i].TokenType;
+            TSqlTokenType type = tokens[i].TokenType;
 
             if (type == TSqlTokenType.RightParenthesis)
             {
@@ -284,7 +284,7 @@ public sealed class CompletionContext
                 return SqlClause.Unknown;
             }
 
-            if (ClauseKeywords.TryGetValue(type, out var clause))
+            if (ClauseKeywords.TryGetValue(type, out SqlClause clause))
             {
                 return clause;
             }
@@ -300,8 +300,8 @@ public sealed class CompletionContext
 
     private static int LastTokenBefore(IReadOnlyList<TSqlParserToken> tokens, int caret)
     {
-        var index = -1;
-        for (var i = 0; i < tokens.Count; i++)
+        int index = -1;
+        for (int i = 0; i < tokens.Count; i++)
         {
             if (tokens[i].Offset >= caret)
             {
@@ -319,8 +319,8 @@ public sealed class CompletionContext
 
     private static List<string> VariablesBefore(IReadOnlyList<TSqlParserToken> tokens, int caret)
     {
-        var names = new List<string>();
-        foreach (var token in tokens)
+        List<string> names = new();
+        foreach (TSqlParserToken token in tokens)
         {
             if (token.Offset >= caret)
             {
@@ -344,13 +344,13 @@ public sealed class CompletionContext
     /// </summary>
     private static List<TableInScope> TablesFromAst(string text, int caret, SqlParserVersion? version)
     {
-        var fragment = TSqlParserFactory.TryParse(text, out _, version);
+        TSqlFragment? fragment = TSqlParserFactory.TryParse(text, out _, version);
         if (fragment is null)
         {
             return [];
         }
 
-        var visitor = new ScopeVisitor(caret);
+        ScopeVisitor visitor = new(caret);
         fragment.Accept(visitor);
         return visitor.Result;
     }
@@ -387,7 +387,7 @@ public sealed class CompletionContext
             Result.Clear();
             if (from is not null)
             {
-                foreach (var reference in from.TableReferences)
+                foreach (TableReference? reference in from.TableReferences)
                 {
                     Collect(reference, Result);
                 }
@@ -443,19 +443,19 @@ public sealed class CompletionContext
     /// </summary>
     private static List<TableInScope> TablesFromTokens(IReadOnlyList<TSqlParserToken> tokens, int caret)
     {
-        var result = new List<TableInScope>();
-        var (scanFrom, scanTo) = ScopeRange(tokens, caret);
+        List<TableInScope> result = new();
+        (int scanFrom, int scanTo) = ScopeRange(tokens, caret);
 
-        for (var i = scanFrom; i <= scanTo && i < tokens.Count; i++)
+        for (int i = scanFrom; i <= scanTo && i < tokens.Count; i++)
         {
-            var type = tokens[i].TokenType;
+            TSqlTokenType type = tokens[i].TokenType;
             if (type is not (TSqlTokenType.From or TSqlTokenType.Join) && !IsApply(tokens[i]))
             {
                 continue;
             }
 
-            var parts = new List<string>();
-            var j = Next(tokens, i);
+            List<string> parts = new();
+            int j = Next(tokens, i);
             while (j >= 0 && IsNamePart(tokens[j].TokenType))
             {
                 parts.Add(Unbracket(tokens[j].Text ?? string.Empty));
@@ -474,7 +474,7 @@ public sealed class CompletionContext
                 continue;
             }
 
-            var alias = string.Empty;
+            string alias = string.Empty;
             if (j >= 0 && tokens[j].TokenType == TSqlTokenType.As)
             {
                 j = Next(tokens, j);
@@ -504,10 +504,10 @@ public sealed class CompletionContext
     /// </summary>
     private static (int From, int To) ScopeRange(IReadOnlyList<TSqlParserToken> tokens, int caret)
     {
-        var statementFrom = 0;
-        var statementTo = tokens.Count - 1;
+        int statementFrom = 0;
+        int statementTo = tokens.Count - 1;
 
-        for (var i = 0; i < tokens.Count; i++)
+        for (int i = 0; i < tokens.Count; i++)
         {
             if (tokens[i].TokenType != TSqlTokenType.Semicolon)
             {
@@ -526,9 +526,9 @@ public sealed class CompletionContext
         }
 
         // Every paren group that encloses the caret, innermost first.
-        var open = new Stack<int>();
-        var enclosing = new List<(int From, int To)>();
-        for (var i = statementFrom; i <= statementTo && i < tokens.Count; i++)
+        Stack<int> open = new();
+        List<(int From, int To)> enclosing = new();
+        for (int i = statementFrom; i <= statementTo && i < tokens.Count; i++)
         {
             switch (tokens[i].TokenType)
             {
@@ -538,7 +538,7 @@ public sealed class CompletionContext
 
                 case TSqlTokenType.RightParenthesis when open.Count > 0:
                     {
-                        var start = open.Pop();
+                        int start = open.Pop();
                         if (tokens[start].Offset < caret && tokens[i].Offset >= caret)
                         {
                             enclosing.Add((start + 1, i - 1));
@@ -550,7 +550,7 @@ public sealed class CompletionContext
         }
 
         // Groups still open at the caret are enclosing too, and are the innermost of all.
-        foreach (var start in open)
+        foreach (int start in open)
         {
             if (tokens[start].Offset < caret)
             {
@@ -560,9 +560,9 @@ public sealed class CompletionContext
 
         enclosing.Sort((a, b) => (a.To - a.From).CompareTo(b.To - b.From));
 
-        foreach (var range in enclosing)
+        foreach ((int From, int To) range in enclosing)
         {
-            for (var i = range.From; i <= range.To && i < tokens.Count; i++)
+            for (int i = range.From; i <= range.To && i < tokens.Count; i++)
             {
                 if (tokens[i].TokenType == TSqlTokenType.From)
                 {
@@ -584,7 +584,7 @@ public sealed class CompletionContext
 
     private static int Next(IReadOnlyList<TSqlParserToken> tokens, int index)
     {
-        for (var i = index + 1; i < tokens.Count; i++)
+        for (int i = index + 1; i < tokens.Count; i++)
         {
             if (tokens[i].TokenType is not (TSqlTokenType.WhiteSpace
                 or TSqlTokenType.SingleLineComment or TSqlTokenType.MultilineComment))
