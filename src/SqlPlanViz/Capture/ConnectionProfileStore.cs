@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using SqlPlanViz.Common;
 
 namespace SqlPlanViz.Capture;
@@ -76,13 +74,7 @@ public sealed class ConnectionProfile
 /// </summary>
 public sealed class ConnectionProfileStore
 {
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() },
-    };
-
-    private readonly string _filePath;
+    private readonly JsonListFile<ConnectionProfile> _file;
 
     public ConnectionProfileStore()
         : this(DefaultFilePath())
@@ -90,114 +82,92 @@ public sealed class ConnectionProfileStore
     }
 
     /// <summary>Test/override seam — point the store at an explicit file.</summary>
-    public ConnectionProfileStore(string filePath) => _filePath = filePath;
+    public ConnectionProfileStore(string filePath)
+    {
+        FilePath = filePath;
+        _file = new JsonListFile<ConnectionProfile>(filePath);
+    }
 
-    public string FilePath => _filePath;
+    public string FilePath { get; }
 
     public static string DefaultFilePath() => AppPaths.In("connection-profiles.json");
 
+    /// <summary>All saved profiles, ordered by name (case-insensitive). Never throws.</summary>
+    public IReadOnlyList<ConnectionProfile> Load() => Load(out _);
+
     /// <summary>
-    /// All saved profiles, ordered by name (case-insensitive). Never throws — a missing or
-    /// corrupt file yields an empty list.
+    /// All saved profiles, ordered by name (case-insensitive). Never throws: when the file can't
+    /// be used the list is empty and <paramref name="problem"/> says why, in words for the user.
     /// </summary>
-    public IReadOnlyList<ConnectionProfile> Load()
+    public IReadOnlyList<ConnectionProfile> Load(out string? problem)
     {
-        if (!File.Exists(_filePath))
+        IReadOnlyList<ConnectionProfile> loaded = _file.Load(out JsonListState state, out string? error);
+        problem = state switch
         {
-            return Array.Empty<ConnectionProfile>();
-        }
-
-        try
-        {
-            List<ConnectionProfile>? loaded = JsonSerializer.Deserialize<List<ConnectionProfile>>(File.ReadAllText(_filePath), Options);
-            return loaded is null
-                ? Array.Empty<ConnectionProfile>()
-                : loaded.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-        {
-            return Array.Empty<ConnectionProfile>();
-        }
+            JsonListState.Unreadable => $"Could not read your saved profiles: {error}",
+            JsonListState.Damaged => "Your saved profiles file is damaged, so it can't be read. If you save a profile, a copy of the damaged file is kept.",
+            _ => null,
+        };
+        return loaded.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
-
-    /// <summary>The profile with this name (case-insensitive), or null.</summary>
-    public ConnectionProfile? Get(string name) =>
-        string.IsNullOrWhiteSpace(name)
-            ? null
-            : Load().FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Adds <paramref name="profile"/>, replacing any existing profile of the same name
-    /// (case-insensitive). No-ops on a blank name.
+    /// (case-insensitive). No-ops on a blank name. Returns the path of the copy kept when the old
+    /// file was damaged. Throws <see cref="IOException"/> or
+    /// <see cref="UnauthorizedAccessException"/>, changing nothing, when it can't be saved.
     /// </summary>
-    public void Save(ConnectionProfile profile)
+    public string? Save(ConnectionProfile profile)
     {
         if (profile is null || string.IsNullOrWhiteSpace(profile.Name))
         {
-            return;
+            return null;
         }
 
-        List<ConnectionProfile> updated = Load().Where(p => !SameName(p.Name, profile.Name)).ToList();
-        updated.Add(profile);
-        Write(updated);
+        return _file.Update(all => Ordered(all.Where(p => !SameName(p.Name, profile.Name)).Append(profile)));
     }
 
     /// <summary>
-    /// Renames the profile <paramref name="oldName"/> to <paramref name="newName"/>. No-ops when
-    /// the source is missing, the new name is blank, or the new name collides with a different
-    /// existing profile.
+    /// Renames the profile <paramref name="oldName"/> to <paramref name="newName"/>, unless a
+    /// different profile already has that name. Throws like <see cref="Save"/>.
     /// </summary>
-    public void Rename(string oldName, string newName)
+    public ProfileRenameResult Rename(string oldName, string newName)
     {
-        if (string.IsNullOrWhiteSpace(newName))
+        ProfileRenameResult result = ProfileRenameResult.NotFound;
+        _file.Update(all =>
         {
-            return;
-        }
+            if (all.FirstOrDefault(p => SameName(p.Name, oldName)) is not { } source || string.IsNullOrWhiteSpace(newName))
+            {
+                return null;
+            }
 
-        List<ConnectionProfile> all = Load().ToList();
-        ConnectionProfile? source = all.FirstOrDefault(p => SameName(p.Name, oldName));
-        if (source is null)
-        {
-            return;
-        }
+            if (all.Any(p => SameName(p.Name, newName) && !SameName(p.Name, oldName)))
+            {
+                result = ProfileRenameResult.NameInUse;
+                return null;
+            }
 
-        if (all.Any(p => SameName(p.Name, newName) && !SameName(p.Name, oldName)))
-        {
-            return;
-        }
-
-        List<ConnectionProfile> updated = all.Where(p => !SameName(p.Name, oldName))
-            .Append(source.WithName(newName))
-            .ToList();
-        Write(updated);
+            result = ProfileRenameResult.Renamed;
+            return Ordered(all.Where(p => !SameName(p.Name, oldName)).Append(source.WithName(newName)));
+        });
+        return result;
     }
 
-    /// <summary>Deletes the named profile. Safe when it does not exist.</summary>
-    public void Delete(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return;
-        }
+    /// <summary>Deletes the named profile. Safe when it does not exist. Throws like <see cref="Save"/>.</summary>
+    public void Delete(string name) =>
+        _file.Update(all => all.Any(p => SameName(p.Name, name)) ? all.Where(p => !SameName(p.Name, name)) : null);
 
-        List<ConnectionProfile> updated = Load().Where(p => !SameName(p.Name, name)).ToList();
-        Write(updated);
-    }
-
-    private void Write(IEnumerable<ConnectionProfile> profiles)
-    {
-        List<ConnectionProfile> list = profiles.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-            File.WriteAllText(_filePath, JsonSerializer.Serialize(list, Options));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Saving profiles is a convenience — never let a disk failure break connecting.
-        }
-    }
+    private static IEnumerable<ConnectionProfile> Ordered(IEnumerable<ConnectionProfile> profiles) =>
+        profiles.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase);
 
     private static bool SameName(string a, string b) =>
         string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>What <see cref="ConnectionProfileStore.Rename"/> did.</summary>
+public enum ProfileRenameResult
+{
+    Renamed,
+    NameInUse,
+    NotFound,
 }

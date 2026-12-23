@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using SqlPlanViz.Common;
 
 namespace SqlPlanViz.Capture;
@@ -22,13 +20,7 @@ public sealed class RecentConnectionsStore
 {
     public const int MaxEntries = 10;
 
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() },
-    };
-
-    private readonly string _filePath;
+    private readonly JsonListFile<RecentConnection> _file;
 
     public RecentConnectionsStore()
         : this(DefaultFilePath())
@@ -36,32 +28,18 @@ public sealed class RecentConnectionsStore
     }
 
     /// <summary>Test/override seam — point the store at an explicit file.</summary>
-    public RecentConnectionsStore(string filePath) => _filePath = filePath;
+    public RecentConnectionsStore(string filePath)
+    {
+        FilePath = filePath;
+        _file = new JsonListFile<RecentConnection>(filePath);
+    }
 
-    public string FilePath => _filePath;
+    public string FilePath { get; }
 
     public static string DefaultFilePath() => AppPaths.In("recent-connections.json");
 
     /// <summary>Most-recent-first. Never throws — a missing or corrupt file yields an empty list.</summary>
-    public IReadOnlyList<RecentConnection> Load()
-    {
-        if (!File.Exists(_filePath))
-        {
-            return Array.Empty<RecentConnection>();
-        }
-
-        try
-        {
-            List<RecentConnection>? loaded = JsonSerializer.Deserialize<List<RecentConnection>>(File.ReadAllText(_filePath), Options);
-            return loaded is null
-                ? Array.Empty<RecentConnection>()
-                : loaded.Take(MaxEntries).ToList();
-        }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
-        {
-            return Array.Empty<RecentConnection>();
-        }
-    }
+    public IReadOnlyList<RecentConnection> Load() => _file.Load(out _, out _).Take(MaxEntries).ToList();
 
     /// <summary>
     /// Moves <paramref name="entry"/> to the front, de-duplicated by server + database
@@ -74,19 +52,9 @@ public sealed class RecentConnectionsStore
             return;
         }
 
-        List<RecentConnection> updated = new() { entry };
-        updated.AddRange(Load().Where(existing => !SameTarget(existing, entry)));
-
-        Save(updated.Take(MaxEntries).ToList());
-    }
-
-    public void Save(IEnumerable<RecentConnection> entries)
-    {
-        List<RecentConnection> list = entries.Take(MaxEntries).ToList();
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-            File.WriteAllText(_filePath, JsonSerializer.Serialize(list, Options));
+            _file.Update(all => all.Where(existing => !SameTarget(existing, entry)).Prepend(entry).Take(MaxEntries));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

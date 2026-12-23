@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using SqlPlanViz.Capture;
+using SqlPlanViz.Common;
 using SqlPlanViz.Controls;
 using SqlPlanViz.Diagnostics;
 using SqlPlanViz.Editing;
@@ -410,10 +411,13 @@ public sealed partial class MainPage : Page
     /// <summary>Saved connection profiles offered as one-click connect buttons in the empty state.</summary>
     public ObservableCollection<ConnectionProfile> ConnectionProfiles { get; } = new();
 
+    /// <summary>Why the saved profiles couldn't be read, or null.</summary>
+    private string? _profilesProblem;
+
     private void RefreshConnectionProfiles()
     {
         ConnectionProfiles.Clear();
-        foreach (ConnectionProfile profile in _profileStore.Load())
+        foreach (ConnectionProfile profile in _profileStore.Load(out _profilesProblem))
         {
             ConnectionProfiles.Add(profile);
         }
@@ -433,10 +437,21 @@ public sealed partial class MainPage : Page
 
     private void ConnectProfile(ConnectionProfile profile)
     {
-        string? password = profile.PasswordIsVaulted
-            ? _profilePasswords.Retrieve(profile.Server, profile.UserId)
-            : null;
+        string? password = null;
+        string? problem = null;
+        if (profile.PasswordIsVaulted)
+        {
+            try
+            {
+                password = _profilePasswords.Retrieve(profile.Server, profile.UserId);
+            }
+            catch (PasswordVaultException ex)
+            {
+                problem = $"{ex.Message} It was kept; choose Connect and type it.";
+            }
+        }
 
+        ShowPasswordProblem(problem);
         ViewModel.Connection.ApplyProfile(profile, password);
         ViewModel.NotifyConnectionChanged();
         _ = RefreshCatalogAsync(forceRefresh: false);
@@ -785,7 +800,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        view.Commit();
+        ShowPasswordProblem(view.Commit());
         RefreshConnectionProfiles();
         ViewModel.NotifyConnectionChanged();
 
@@ -839,7 +854,7 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        view.Commit();
+        ShowPasswordProblem(view.Commit());
         RefreshConnectionProfiles();
         await ViewModel.CaptureAsync(view.Query, view.Mode);
 
@@ -1007,7 +1022,8 @@ public sealed partial class MainPage : Page
         ApplyInspectorLayout();
         if (mode == ViewMode.Settings)
         {
-            SettingsPane.Refresh(ConnectionProfiles.ToList());
+            RefreshConnectionProfiles();
+            SettingsPane.Refresh(ConnectionProfiles.ToList(), _profilesProblem);
         }
 
         if (mode == ViewMode.History)
@@ -1133,14 +1149,9 @@ public sealed partial class MainPage : Page
             return;
         }
 
-        if (profile.PasswordIsVaulted)
-        {
-            _profilePasswords.Remove(profile.Server, profile.UserId);
-        }
-
-        _profileStore.Delete(profile.Name);
+        string? problem = ProfileRemoval.Remove(profile, _profileStore, _profilePasswords);
         RefreshConnectionProfiles();
-        SettingsPane.Refresh(ConnectionProfiles.ToList());
+        SettingsPane.Refresh(ConnectionProfiles.ToList(), problem ?? _profilesProblem);
     }
 
     private void OnRailItemChecked(object sender, RoutedEventArgs e)
@@ -1349,6 +1360,18 @@ public sealed partial class MainPage : Page
     }
 
     private void OnDismissError(object sender, RoutedEventArgs e) => ViewModel.ErrorMessage = null;
+
+    /// <summary>Shows what went wrong with a saved password, or clears it. The connection goes ahead either way.</summary>
+    private void ShowPasswordProblem(string? problem)
+    {
+        ViewModel.PasswordProblem = problem;
+        if (problem is not null)
+        {
+            LiveRegion.Announce(PasswordProblemText);
+        }
+    }
+
+    private void OnDismissPasswordProblem(object sender, RoutedEventArgs e) => ViewModel.PasswordProblem = null;
 
     #endregion
 

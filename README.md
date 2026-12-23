@@ -22,7 +22,7 @@ Windows SmartScreen may warn about an unrecognised app the first time, because t
 
 Open `samples\nested-loop-lookup-storm.sqlplan` from the extracted folder (**Open**, or drag it onto the window). You don't need SQL Server for this.
 
-From a clone of this repository instead, install the .NET 8 SDK and run:
+From a clone of this repository instead, install the .NET 10 SDK named in [`global.json`](global.json) and run:
 
 ```powershell
 dotnet run --project src/SqlPlanViz -- samples/nested-loop-lookup-storm.sqlplan
@@ -145,6 +145,8 @@ dotnet run --project src/SqlPlanViz
 PlanLens keeps its settings in `%LOCALAPPDATA%\Sagaro\PlanLens\settings.json` (theme, reduced
 motion and the inspector width), next to saved connection profiles, recent connections and the
 crash log. Saved passwords are in Windows Credential Manager under "Sagaro PlanLens".
+If the profiles or recent connections file is damaged, PlanLens keeps a copy beside it, such as
+`connection-profiles.damaged.json`, before it writes a new one.
 
 **Upgrading from an earlier version:** your theme carries over, but saved connections start
 fresh, so enter them again once. The old `%LOCALAPPDATA%\SqlPlanViz\` folder and any `SqlPlanViz`
@@ -217,7 +219,7 @@ dotnet sagaro-rules list                       # the rules, and where each one r
 dotnet sagaro-rules check                      # the findings, without a build
 ```
 
-Code style is in [`.editorconfig`](.editorconfig). Every warning fails the build (`TreatWarningsAsErrors`), and so do the rules marked `error` there, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. The SDK analyzers run at `latest-recommended`. The few of their rules that stay suggestions are listed there with the reason, such as CA1031 (catching general exceptions) and CA1849 (blocking calls in async code), where a fix can change behaviour.
+Code style is in [`.editorconfig`](.editorconfig). Every warning fails the build (`TreatWarningsAsErrors`), and so do the rules marked `error` there, including explicit types instead of `var`, braces and formatting. `dotnet format` fixes most of them. [`global.json`](global.json) pins the SDK to .NET 10, here and in CI, so a new major version can't add rules and break the build. The SDK analyzers run at `latest-recommended`. The few of their rules that stay suggestions are listed there with the reason, such as CA1031 (catching general exceptions) and CA1849 (blocking calls in async code), where a fix can change behaviour.
 
 Text files are LF in every checkout, on Windows too ([`.gitattributes`](.gitattributes)). A checkout from before that rule still has CRLF files, and the build reports IDE0055 on them. Commit your changes, then refresh it once:
 

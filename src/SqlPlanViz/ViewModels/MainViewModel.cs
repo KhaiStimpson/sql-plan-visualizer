@@ -210,6 +210,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
 
+    /// <summary>What went wrong with a saved password. Separate from the error, which a capture clears.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPasswordProblem))]
+    private string? _passwordProblem;
+
+    public bool HasPasswordProblem => !string.IsNullOrEmpty(PasswordProblem);
+
     public NodeDetail? SelectedDetail =>
         SelectedNode is { } n && SelectedStatement is { } s ? new NodeDetail(n, s) : null;
 
@@ -384,6 +391,7 @@ public sealed partial class MainViewModel : ObservableObject
         CatalogMessage = "Connect to a server to complete real tables and columns.";
 
         Connection.Reset();
+        PasswordProblem = null;
         QueryStorePlans.Clear();
         SelectedObjectContext = null;
         QueryStoreMessage = null;

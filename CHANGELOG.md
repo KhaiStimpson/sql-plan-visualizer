@@ -6,6 +6,19 @@ All notable changes to Sagaro PlanLens are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Saving, renaming or deleting a connection profile now says so when it fails. Before, a failed save
+  still said "Saved".
+- A connection profiles file that can't be read is no longer replaced by the next save, and a damaged
+  one is copied to `connection-profiles.damaged.json` first. Recent connections are protected the same way.
+- Renaming a profile to a name that is already in use now says so. Before, it said "Renamed".
+- A saved password that can't be read, saved or deleted in Windows Credential Manager is now reported, and
+  never stops you connecting. A failed save keeps the old password, a failed read no longer deletes the
+  stored one, and a profile whose password can't be deleted is kept so you can try again.
+- Loading a profile without a saved password clears the password field. Before, it kept the password of
+  the profile you loaded before it.
+
 ## [0.1.0] - 2026-12-16
 
 The first public release, under the name Sagaro PlanLens (formerly SQL Plan Visualizer). A portable,
